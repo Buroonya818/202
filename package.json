@@ -1,0 +1,26 @@
+{
+  "name": "cpt202_g",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start:front": "cd frontend/cpt202-frontend && npm run dev",
+    "start:back": "cd backend && mvnw.cmd spring-boot:run",
+    "dev": "concurrently -k -c \"bgBlue.bold,bgGreen.bold\" -n \"BACKEND,FRONTEND\" \"npm run start:back\" \"npm run start:front\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tokisaka23/temp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tokisaka23/temp/issues"
+  },
+  "homepage": "https://github.com/tokisaka23/temp#readme",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

@@ -121,6 +121,7 @@ public class AccountService {
         );
     }
 
+    @Transactional
     public Result<LoginResponseDTO> login(LoginRequestDTO request) {
         Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(
             request.getLoginId(),
@@ -163,6 +164,7 @@ public class AccountService {
         );
     }
 
+    @Transactional
     public Result<UserInfoResponseDTO> getCurrentUserInfo(Long accountId) {
         Optional<Account> accountOptional = accountRepository.findById(accountId);
         if (accountOptional.isEmpty()) {
