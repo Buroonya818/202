@@ -1,0 +1,1258 @@
+{
+    "students":  [
+                     {
+                         "username":  "kanon.zhang24",
+                         "password":  "Password123!",
+                         "name":  "Kanon Zhang",
+                         "email":  "kanon.zhang@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000000",
+                         "department":  "\\u4ea7\\u91d1\\u878d\\u5408\\u5b66\\u9662",
+                         "major":  "\\u4f9b\\u5e94\\u94fe\\u7ba1\\u7406",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Turns coursework into practical prototypes.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/kanon.zhang24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/kanon.zhang24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "li.hua24",
+                         "password":  "Password123!",
+                         "name":  "Li Hua",
+                         "email":  "li.hua@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000001",
+                         "department":  "\\u8bbe\\u8ba1\\u5b66\\u9662",
+                         "major":  "\\u5efa\\u7b51\\u5de5\\u7a0b",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "MATLAB",
+                                        "Python",
+                                        "CAD"
+                                    ],
+                         "profileSummary":  "Strong interest in data-driven research.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/li.hua24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/li.hua24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "yuki.chen24",
+                         "password":  "Password123!",
+                         "name":  "Yuki Chen",
+                         "email":  "yuki.chen@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000002",
+                         "department":  "\\u897f\\u6d66\\u6167\\u6e56\\u836f\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u7edf\\u8ba1\\u5b66",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Excel",
+                                        "Statistics",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Learns fast and reproduces experiments well.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/yuki.chen24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/yuki.chen24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "ethan.li24",
+                         "password":  "Password123!",
+                         "name":  "Ethan Li",
+                         "email":  "ethan.li@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000003",
+                         "department":  "\\u667a\\u80fd\\u673a\\u5668\\u4eba\\u5b66\\u9662",
+                         "major":  "\\u673a\\u5668\\u4eba\\u5de5\\u7a0b",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Looks for rigorous, high-output projects.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/ethan.li24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/ethan.li24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "mia.wang24",
+                         "password":  "Password123!",
+                         "name":  "Mia Wang",
+                         "email":  "mia.wang@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000004",
+                         "department":  "\\u82af\\u7247\\u5b66\\u9662",
+                         "major":  "\\u5fae\\u7535\\u5b50\\u79d1\\u5b66\\u4e0e\\u5de5\\u7a0b",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Communicates clearly in technical teams.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/mia.wang24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/mia.wang24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "aaron.zhou24",
+                         "password":  "Password123!",
+                         "name":  "Aaron Zhou",
+                         "email":  "aaron.zhou@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000005",
+                         "department":  "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u6280\\u672f",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Enjoys interdisciplinary problem solving.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/aaron.zhou24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/aaron.zhou24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "irene.sun24",
+                         "password":  "Password123!",
+                         "name":  "Irene Sun",
+                         "email":  "irene.sun@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000006",
+                         "department":  "\\u897f\\u6d66\\u56fd\\u9645\\u5546\\u5b66\\u9662",
+                         "major":  "\\u56fd\\u9645\\u5546\\u52a1",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Validates ideas with data and demos.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/irene.sun24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/irene.sun24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "kevin.xu24",
+                         "password":  "Password123!",
+                         "name":  "Kevin Xu",
+                         "email":  "kevin.xu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000007",
+                         "department":  "\\u7269\\u8054\\u7f51\\u5b66\\u9662",
+                         "major":  "\\u7269\\u8054\\u7f51\\u5de5\\u7a0b",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Wants deeper research and engineering growth.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/kevin.xu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/kevin.xu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "nora.gu24",
+                         "password":  "Password123!",
+                         "name":  "Nora Gu",
+                         "email":  "nora.gu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000008",
+                         "department":  "\\u5f71\\u89c6\\u4e0e\\u521b\\u610f\\u79d1\\u6280\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u827a\\u672f",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Figma",
+                                        "Adobe Creative Suite",
+                                        "Presentation",
+                                        "Research"
+                                    ],
+                         "profileSummary":  "Balances theory depth with execution.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/nora.gu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/nora.gu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "ian.he24",
+                         "password":  "Password123!",
+                         "name":  "Ian He",
+                         "email":  "ian.he@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000009",
+                         "department":  "\\u7406\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u5316\\u5b66",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "R"
+                                    ],
+                         "profileSummary":  "Improving modelling and system skills.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/ian.he24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/ian.he24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "zoe.liu24",
+                         "password":  "Password123!",
+                         "name":  "Zoe Liu",
+                         "email":  "zoe.liu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000010",
+                         "department":  "\\u6570\\u5b66\\u7269\\u7406\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u7edf\\u8ba1\\u5b66",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Excel",
+                                        "Statistics"
+                                    ],
+                         "profileSummary":  "Turns coursework into practical prototypes.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/zoe.liu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/zoe.liu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "felix.gao24",
+                         "password":  "Password123!",
+                         "name":  "Felix Gao",
+                         "email":  "felix.gao@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000011",
+                         "department":  "\\u4eba\\u6587\\u793e\\u79d1\\u5b66\\u9662",
+                         "major":  "\\u56fd\\u9645\\u4e8b\\u52a1\\u4e0e\\u56fd\\u9645\\u5173\\u7cfb",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Academic Writing",
+                                        "Presentation",
+                                        "Data Analysis",
+                                        "Research"
+                                    ],
+                         "profileSummary":  "Strong interest in data-driven research.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/felix.gao24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/felix.gao24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "celine.fan24",
+                         "password":  "Password123!",
+                         "name":  "Celine Fan",
+                         "email":  "celine.fan@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000012",
+                         "department":  "\\u4eba\\u5de5\\u667a\\u80fd\\u4e0e\\u5148\\u8fdb\\u8ba1\\u7b97\\u5b66\\u9662",
+                         "major":  "\\u6570\\u636e\\u79d1\\u5b66\\u4e0e\\u5927\\u6570\\u636e\\u6280\\u672f",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Learns fast and reproduces experiments well.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/celine.fan24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/celine.fan24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "oscar.ren24",
+                         "password":  "Password123!",
+                         "name":  "Oscar Ren",
+                         "email":  "oscar.ren@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000013",
+                         "department":  "\\u667a\\u9020\\u751f\\u6001\\u5b66\\u9662",
+                         "major":  "\\u667a\\u80fd\\u5236\\u9020\\u5de5\\u7a0b",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "MATLAB",
+                                        "Python",
+                                        "CAD"
+                                    ],
+                         "profileSummary":  "Looks for rigorous, high-output projects.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/oscar.ren24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/oscar.ren24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "luna.qin24",
+                         "password":  "Password123!",
+                         "name":  "Luna Qin",
+                         "email":  "luna.qin@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000014",
+                         "department":  "\\u4ea7\\u91d1\\u878d\\u5408\\u5b66\\u9662",
+                         "major":  "\\u4f9b\\u5e94\\u94fe\\u7ba1\\u7406",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL",
+                                        "Data Analysis",
+                                        "Presentation"
+                                    ],
+                         "profileSummary":  "Communicates clearly in technical teams.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/luna.qin24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/luna.qin24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "derek.tan24",
+                         "password":  "Password123!",
+                         "name":  "Derek Tan",
+                         "email":  "derek.tan@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000015",
+                         "department":  "\\u8bbe\\u8ba1\\u5b66\\u9662",
+                         "major":  "\\u57ce\\u4e61\\u89c4\\u5212",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Research"
+                                    ],
+                         "profileSummary":  "Enjoys interdisciplinary problem solving.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/derek.tan24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/derek.tan24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "amy.shen24",
+                         "password":  "Password123!",
+                         "name":  "Amy Shen",
+                         "email":  "amy.shen@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000016",
+                         "department":  "\\u897f\\u6d66\\u6167\\u6e56\\u836f\\u5b66\\u9662",
+                         "major":  "\\u836f\\u5b66",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Python",
+                                        "R",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Validates ideas with data and demos.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/amy.shen24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/amy.shen24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "jason.yu24",
+                         "password":  "Password123!",
+                         "name":  "Jason Yu",
+                         "email":  "jason.yu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000017",
+                         "department":  "\\u667a\\u80fd\\u673a\\u5668\\u4eba\\u5b66\\u9662",
+                         "major":  "\\u673a\\u5668\\u4eba\\u5de5\\u7a0b",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Wants deeper research and engineering growth.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/jason.yu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/jason.yu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "sophia.kong24",
+                         "password":  "Password123!",
+                         "name":  "Sophia Kong",
+                         "email":  "sophia.kong@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000018",
+                         "department":  "\\u82af\\u7247\\u5b66\\u9662",
+                         "major":  "\\u5fae\\u7535\\u5b50\\u79d1\\u5b66\\u4e0e\\u5de5\\u7a0b",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Balances theory depth with execution.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/sophia.kong24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/sophia.kong24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "bruce.ding24",
+                         "password":  "Password123!",
+                         "name":  "Bruce Ding",
+                         "email":  "bruce.ding@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000019",
+                         "department":  "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u6280\\u672f",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Improving modelling and system skills.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/bruce.ding24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/bruce.ding24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "vivian.luo24",
+                         "password":  "Password123!",
+                         "name":  "Vivian Luo",
+                         "email":  "vivian.luo@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000020",
+                         "department":  "\\u897f\\u6d66\\u56fd\\u9645\\u5546\\u5b66\\u9662",
+                         "major":  "\\u5e02\\u573a\\u8425\\u9500",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL",
+                                        "Data Analysis",
+                                        "Presentation"
+                                    ],
+                         "profileSummary":  "Turns coursework into practical prototypes.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/vivian.luo24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/vivian.luo24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "vincent.peng24",
+                         "password":  "Password123!",
+                         "name":  "Vincent Peng",
+                         "email":  "vincent.peng@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000021",
+                         "department":  "\\u7269\\u8054\\u7f51\\u5b66\\u9662",
+                         "major":  "\\u7269\\u8054\\u7f51\\u5de5\\u7a0b",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Strong interest in data-driven research.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/vincent.peng24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/vincent.peng24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "flora.han24",
+                         "password":  "Password123!",
+                         "name":  "Flora Han",
+                         "email":  "flora.han@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000022",
+                         "department":  "\\u5f71\\u89c6\\u4e0e\\u521b\\u610f\\u79d1\\u6280\\u5b66\\u9662",
+                         "major":  "\\u5e7f\\u64ad\\u7535\\u89c6\\u5b66",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Figma",
+                                        "Adobe Creative Suite",
+                                        "Presentation"
+                                    ],
+                         "profileSummary":  "Learns fast and reproduces experiments well.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/flora.han24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/flora.han24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "owen.yao24",
+                         "password":  "Password123!",
+                         "name":  "Owen Yao",
+                         "email":  "owen.yao@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000023",
+                         "department":  "\\u7406\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u5316\\u5b66",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "R",
+                                        "Data Analysis",
+                                        "Literature Review"
+                                    ],
+                         "profileSummary":  "Looks for rigorous, high-output projects.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/owen.yao24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/owen.yao24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "grace.lin24",
+                         "password":  "Password123!",
+                         "name":  "Grace Lin",
+                         "email":  "grace.lin@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000024",
+                         "department":  "\\u6570\\u5b66\\u7269\\u7406\\u5b66\\u9662",
+                         "major":  "\\u91d1\\u878d\\u6570\\u5b66",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Excel"
+                                    ],
+                         "profileSummary":  "Communicates clearly in technical teams.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/grace.lin24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/grace.lin24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "martin.cai24",
+                         "password":  "Password123!",
+                         "name":  "Martin Cai",
+                         "email":  "martin.cai@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000025",
+                         "department":  "\\u4eba\\u6587\\u793e\\u79d1\\u5b66\\u9662",
+                         "major":  "\\u56fd\\u9645\\u5546\\u52a1\\u82f1\\u8bed",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Academic Writing",
+                                        "Presentation",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Enjoys interdisciplinary problem solving.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/martin.cai24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/martin.cai24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "ella.su24",
+                         "password":  "Password123!",
+                         "name":  "Ella Su",
+                         "email":  "ella.su@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000026",
+                         "department":  "\\u4eba\\u5de5\\u667a\\u80fd\\u4e0e\\u5148\\u8fdb\\u8ba1\\u7b97\\u5b66\\u9662",
+                         "major":  "\\u6570\\u636e\\u79d1\\u5b66\\u4e0e\\u5927\\u6570\\u636e\\u6280\\u672f",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Validates ideas with data and demos.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/ella.su24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/ella.su24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "terry.ma24",
+                         "password":  "Password123!",
+                         "name":  "Terry Ma",
+                         "email":  "terry.ma@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000027",
+                         "department":  "\\u667a\\u9020\\u751f\\u6001\\u5b66\\u9662",
+                         "major":  "\\u667a\\u80fd\\u5236\\u9020\\u5de5\\u7a0b",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "MATLAB",
+                                        "Python"
+                                    ],
+                         "profileSummary":  "Wants deeper research and engineering growth.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/terry.ma24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/terry.ma24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "claire.du24",
+                         "password":  "Password123!",
+                         "name":  "Claire Du",
+                         "email":  "claire.du@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000028",
+                         "department":  "\\u4ea7\\u91d1\\u878d\\u5408\\u5b66\\u9662",
+                         "major":  "\\u4f9b\\u5e94\\u94fe\\u7ba1\\u7406",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Balances theory depth with execution.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/claire.du24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/claire.du24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "adrian.jin24",
+                         "password":  "Password123!",
+                         "name":  "Adrian Jin",
+                         "email":  "adrian.jin@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000029",
+                         "department":  "\\u8bbe\\u8ba1\\u5b66\\u9662",
+                         "major":  "\\u5efa\\u7b51\\u5b66",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Figma",
+                                        "Adobe Creative Suite",
+                                        "Presentation",
+                                        "Research"
+                                    ],
+                         "profileSummary":  "Improving modelling and system skills.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/adrian.jin24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/adrian.jin24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "hazel.song24",
+                         "password":  "Password123!",
+                         "name":  "Hazel Song",
+                         "email":  "hazel.song@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000030",
+                         "department":  "\\u897f\\u6d66\\u6167\\u6e56\\u836f\\u5b66\\u9662",
+                         "major":  "\\u751f\\u7269\\u5236\\u836f",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "R"
+                                    ],
+                         "profileSummary":  "Turns coursework into practical prototypes.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/hazel.song24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/hazel.song24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "leo.tong24",
+                         "password":  "Password123!",
+                         "name":  "Leo Tong",
+                         "email":  "leo.tong@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000031",
+                         "department":  "\\u667a\\u80fd\\u673a\\u5668\\u4eba\\u5b66\\u9662",
+                         "major":  "\\u673a\\u5668\\u4eba\\u5de5\\u7a0b",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Strong interest in data-driven research.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/leo.tong24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/leo.tong24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "fiona.zheng24",
+                         "password":  "Password123!",
+                         "name":  "Fiona Zheng",
+                         "email":  "fiona.zheng@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000032",
+                         "department":  "\\u82af\\u7247\\u5b66\\u9662",
+                         "major":  "\\u5fae\\u7535\\u5b50\\u79d1\\u5b66\\u4e0e\\u5de5\\u7a0b",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Learns fast and reproduces experiments well.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/fiona.zheng24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/fiona.zheng24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "eric.jiang24",
+                         "password":  "Password123!",
+                         "name":  "Eric Jiang",
+                         "email":  "eric.jiang@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000033",
+                         "department":  "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u6280\\u672f",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Looks for rigorous, high-output projects.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/eric.jiang24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/eric.jiang24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "stella.dai24",
+                         "password":  "Password123!",
+                         "name":  "Stella Dai",
+                         "email":  "stella.dai@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000034",
+                         "department":  "\\u897f\\u6d66\\u56fd\\u9645\\u5546\\u5b66\\u9662",
+                         "major":  "\\u4fe1\\u606f\\u7ba1\\u7406\\u4e0e\\u4fe1\\u606f\\u7cfb\\u7edf",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Communicates clearly in technical teams.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/stella.dai24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/stella.dai24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "ryan.xie24",
+                         "password":  "Password123!",
+                         "name":  "Ryan Xie",
+                         "email":  "ryan.xie@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000035",
+                         "department":  "\\u7269\\u8054\\u7f51\\u5b66\\u9662",
+                         "major":  "\\u7269\\u8054\\u7f51\\u5de5\\u7a0b",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Enjoys interdisciplinary problem solving.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/ryan.xie24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/ryan.xie24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "naomi.kang24",
+                         "password":  "Password123!",
+                         "name":  "Naomi Kang",
+                         "email":  "naomi.kang@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000036",
+                         "department":  "\\u5f71\\u89c6\\u4e0e\\u521b\\u610f\\u79d1\\u6280\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u827a\\u672f",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Figma",
+                                        "Adobe Creative Suite"
+                                    ],
+                         "profileSummary":  "Validates ideas with data and demos.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/naomi.kang24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/naomi.kang24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "colin.mo24",
+                         "password":  "Password123!",
+                         "name":  "Colin Mo",
+                         "email":  "colin.mo@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000037",
+                         "department":  "\\u7406\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u5316\\u5b66",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "R",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Wants deeper research and engineering growth.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/colin.mo24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/colin.mo24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "ruby.wu24",
+                         "password":  "Password123!",
+                         "name":  "Ruby Wu",
+                         "email":  "ruby.wu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000038",
+                         "department":  "\\u6570\\u5b66\\u7269\\u7406\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u7edf\\u8ba1\\u5b66",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Excel",
+                                        "Statistics",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Balances theory depth with execution.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/ruby.wu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/ruby.wu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "sean.zhu24",
+                         "password":  "Password123!",
+                         "name":  "Sean Zhu",
+                         "email":  "sean.zhu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000039",
+                         "department":  "\\u4eba\\u6587\\u793e\\u79d1\\u5b66\\u9662",
+                         "major":  "\\u91d1\\u878d\\u82f1\\u8bed",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Excel"
+                                    ],
+                         "profileSummary":  "Improving modelling and system skills.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/sean.zhu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/sean.zhu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "bella.ye24",
+                         "password":  "Password123!",
+                         "name":  "Bella Ye",
+                         "email":  "bella.ye@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000040",
+                         "department":  "\\u4eba\\u5de5\\u667a\\u80fd\\u4e0e\\u5148\\u8fdb\\u8ba1\\u7b97\\u5b66\\u9662",
+                         "major":  "\\u6570\\u636e\\u79d1\\u5b66\\u4e0e\\u5927\\u6570\\u636e\\u6280\\u672f",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Turns coursework into practical prototypes.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/bella.ye24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/bella.ye24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "gavin.hou24",
+                         "password":  "Password123!",
+                         "name":  "Gavin Hou",
+                         "email":  "gavin.hou@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000041",
+                         "department":  "\\u667a\\u9020\\u751f\\u6001\\u5b66\\u9662",
+                         "major":  "\\u667a\\u80fd\\u5236\\u9020\\u5de5\\u7a0b",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "MATLAB",
+                                        "Python",
+                                        "CAD",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Strong interest in data-driven research.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/gavin.hou24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/gavin.hou24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "tina.lai24",
+                         "password":  "Password123!",
+                         "name":  "Tina Lai",
+                         "email":  "tina.lai@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000042",
+                         "department":  "\\u4ea7\\u91d1\\u878d\\u5408\\u5b66\\u9662",
+                         "major":  "\\u4f9b\\u5e94\\u94fe\\u7ba1\\u7406",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Excel",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Learns fast and reproduces experiments well.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/tina.lai24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/tina.lai24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "allen.fu24",
+                         "password":  "Password123!",
+                         "name":  "Allen Fu",
+                         "email":  "allen.fu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000043",
+                         "department":  "\\u8bbe\\u8ba1\\u5b66\\u9662",
+                         "major":  "\\u571f\\u6728\\u5de5\\u7a0b",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "MATLAB",
+                                        "Python",
+                                        "CAD"
+                                    ],
+                         "profileSummary":  "Looks for rigorous, high-output projects.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/allen.fu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/allen.fu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "selena.chu24",
+                         "password":  "Password123!",
+                         "name":  "Selena Chu",
+                         "email":  "selena.chu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000044",
+                         "department":  "\\u897f\\u6d66\\u6167\\u6e56\\u836f\\u5b66\\u9662",
+                         "major":  "\\u5e94\\u7528\\u7edf\\u8ba1\\u5b66",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Excel",
+                                        "Statistics",
+                                        "Data Analysis"
+                                    ],
+                         "profileSummary":  "Communicates clearly in technical teams.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/selena.chu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/selena.chu24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "patrick.shi24",
+                         "password":  "Password123!",
+                         "name":  "Patrick Shi",
+                         "email":  "patrick.shi@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000045",
+                         "department":  "\\u667a\\u80fd\\u673a\\u5668\\u4eba\\u5b66\\u9662",
+                         "major":  "\\u673a\\u5668\\u4eba\\u5de5\\u7a0b",
+                         "grade":  "FRESHMAN",
+                         "skills":  [
+                                        "Python",
+                                        "Java"
+                                    ],
+                         "profileSummary":  "Enjoys interdisciplinary problem solving.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/patrick.shi24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/patrick.shi24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "daisy.bai24",
+                         "password":  "Password123!",
+                         "name":  "Daisy Bai",
+                         "email":  "daisy.bai@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000046",
+                         "department":  "\\u82af\\u7247\\u5b66\\u9662",
+                         "major":  "\\u5fae\\u7535\\u5b50\\u79d1\\u5b66\\u4e0e\\u5de5\\u7a0b",
+                         "grade":  "SOPHOMORE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Validates ideas with data and demos.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/daisy.bai24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/daisy.bai24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "edwin.kou24",
+                         "password":  "Password123!",
+                         "name":  "Edwin Kou",
+                         "email":  "edwin.kou@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000047",
+                         "department":  "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+                         "major":  "\\u6570\\u5b57\\u5a92\\u4f53\\u6280\\u672f",
+                         "grade":  "JUNIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL",
+                                        "Git"
+                                    ],
+                         "profileSummary":  "Wants deeper research and engineering growth.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/edwin.kou24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/edwin.kou24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "julia.nie24",
+                         "password":  "Password123!",
+                         "name":  "Julia Nie",
+                         "email":  "julia.nie@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000048",
+                         "department":  "\\u897f\\u6d66\\u56fd\\u9645\\u5546\\u5b66\\u9662",
+                         "major":  "\\u7ecf\\u6d4e\\u5b66",
+                         "grade":  "SENIOR",
+                         "skills":  [
+                                        "Python",
+                                        "Excel"
+                                    ],
+                         "profileSummary":  "Balances theory depth with execution.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/julia.nie24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/julia.nie24.pdf"
+                                         ]
+                     },
+                     {
+                         "username":  "quentin.lu24",
+                         "password":  "Password123!",
+                         "name":  "Quentin Lu",
+                         "email":  "quentin.lu@student.xjtlu.edu.cn",
+                         "phone":  "+86 13910000049",
+                         "department":  "\\u7269\\u8054\\u7f51\\u5b66\\u9662",
+                         "major":  "\\u7269\\u8054\\u7f51\\u5de5\\u7a0b",
+                         "grade":  "GRADUATE",
+                         "skills":  [
+                                        "Python",
+                                        "Java",
+                                        "SQL"
+                                    ],
+                         "profileSummary":  "Improving modelling and system skills.",
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/students/quentin.lu24.jpg",
+                         "resumeLinks":  [
+                                             "https://xjtlu.example.edu/resume/quentin.lu24.pdf"
+                                         ]
+                     }
+                 ],
+    "teachers":  [
+                     {
+                         "username":  "prof.wang",
+                         "password":  "Password123!",
+                         "name":  "Dr. Wei Wang",
+                         "email":  "wei.wang@xjtlu.edu.cn",
+                         "phone":  "+86 512 8816 1001",
+                         "department":  "\\u4eba\\u5de5\\u667a\\u80fd\\u4e0e\\u5148\\u8fdb\\u8ba1\\u7b97\\u5b66\\u9662",
+                         "profileSummary":  "Researches large model systems, trustworthy AI, and cross-modal reasoning with a strong record in scalable academic computing.",
+                         "privacySettings":  {
+                                                 "show_phone":  false,
+                                                 "show_email":  true
+                                             },
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/teachers/prof.wang.jpg",
+                         "resumeUrl":  "https://xjtlu.example.edu/faculty/wei-wang.pdf"
+                     },
+                     {
+                         "username":  "prof.chen",
+                         "password":  "Password123!",
+                         "name":  "Dr. Yilin Chen",
+                         "email":  "yilin.chen@xjtlu.edu.cn",
+                         "phone":  "+86 512 8816 1002",
+                         "department":  "\\u897f\\u6d66\\u56fd\\u9645\\u5546\\u5b66\\u9662",
+                         "profileSummary":  "Works on econometrics, platform strategy, and supply chain resilience, combining rigorous empirical modeling with business data governance.",
+                         "privacySettings":  {
+                                                 "show_phone":  false,
+                                                 "show_email":  true
+                                             },
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/teachers/prof.chen.jpg",
+                         "resumeUrl":  "https://xjtlu.example.edu/faculty/yilin-chen.pdf"
+                     },
+                     {
+                         "username":  "prof.zhao",
+                         "password":  "Password123!",
+                         "name":  "Dr. Ming Zhao",
+                         "email":  "ming.zhao@xjtlu.edu.cn",
+                         "phone":  "+86 512 8816 1003",
+                         "department":  "\\u7269\\u8054\\u7f51\\u5b66\\u9662",
+                         "profileSummary":  "Focuses on edge computing, industrial IoT protocols, and low-power sensing systems for deployable cyber-physical infrastructure.",
+                         "privacySettings":  {
+                                                 "show_phone":  false,
+                                                 "show_email":  true
+                                             },
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/teachers/prof.zhao.jpg",
+                         "resumeUrl":  "https://xjtlu.example.edu/faculty/ming-zhao.pdf"
+                     },
+                     {
+                         "username":  "prof.liu",
+                         "password":  "Password123!",
+                         "name":  "Dr. Serena Liu",
+                         "email":  "serena.liu@xjtlu.edu.cn",
+                         "phone":  "+86 512 8816 1004",
+                         "department":  "\\u7406\\u5b66\\u9662",
+                         "profileSummary":  "Specialises in bioinformatics, systems biology, and omics data fusion for interpretable disease prediction and mechanism discovery.",
+                         "privacySettings":  {
+                                                 "show_phone":  false,
+                                                 "show_email":  true
+                                             },
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/teachers/prof.liu.jpg",
+                         "resumeUrl":  "https://xjtlu.example.edu/faculty/serena-liu.pdf"
+                     },
+                     {
+                         "username":  "prof.sun",
+                         "password":  "Password123!",
+                         "name":  "Dr. Haoran Sun",
+                         "email":  "haoran.sun@xjtlu.edu.cn",
+                         "phone":  "+86 512 8816 1005",
+                         "department":  "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+                         "profileSummary":  "Studies robotics control, digital twins, and autonomous systems with emphasis on robust deployment in complex engineering settings.",
+                         "privacySettings":  {
+                                                 "show_phone":  false,
+                                                 "show_email":  true
+                                             },
+                         "avatarUrl":  "https://xjtlu.example.edu/avatar/teachers/prof.sun.jpg",
+                         "resumeUrl":  "https://xjtlu.example.edu/faculty/haoran-sun.pdf"
+                     }
+                 ],
+    "projects":  [
+                     {
+                         "teacherIndex":  0,
+                         "title":  "Multi-Agent LLM Decision Engine for Research Matching",
+                         "description":  "This project studies how multi-agent large language model systems can support project matching, task decomposition, and feedback analysis in a university research environment. Students will build a full pipeline covering data cleaning, retrieval augmented generation, evaluation design, and prompt governance. The goal is to produce an explainable and auditable academic decision engine with measurable gains in recommendation quality and operational efficiency.",
+                         "requiredSkills":  [
+                                                "Python",
+                                                "LLM Fine-tuning",
+                                                "RAG",
+                                                "PyTorch",
+                                                "Experiment Design"
+                                            ],
+                         "capacity":  6,
+                         "currentMembers":  0,
+                         "raPositions":  2,
+                         "tags":  [
+                                      "AI",
+                                      "LLM",
+                                      "Multi-Agent"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-01.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  0,
+                         "title":  "Cross-Modal Academic Understanding with Knowledge Graph Ranking",
+                         "description":  "The project explores semantic alignment across project briefs, posters, and structured metadata. Team members will compare vector retrieval, graph-enhanced ranking, and generative reranking methods for academic recommendation. Work includes dataset construction, error analysis, system visualisation, and deployment validation. Students should be ready to read current NLP and knowledge engineering papers and convert research ideas into a robust prototype.",
+                         "requiredSkills":  [
+                                                "Python",
+                                                "Knowledge Graph",
+                                                "NLP",
+                                                "Vector Database",
+                                                "Deep Learning"
+                                            ],
+                         "capacity":  5,
+                         "currentMembers":  0,
+                         "raPositions":  1,
+                         "tags":  [
+                                      "Knowledge Graph",
+                                      "NLP",
+                                      "Recommender"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-02.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  1,
+                         "title":  "Supply Chain Resilience and Risk Diffusion on Digital Platforms",
+                         "description":  "This project investigates how shocks propagate through complex commercial networks by integrating transaction data, macro indicators, and corporate disclosures. Students will build panel datasets, specify econometric models, and examine intervention strategies for resilience management. The study aims to connect rigorous business analytics with practical project allocation and resource planning decisions in digital platform settings.",
+                         "requiredSkills":  [
+                                                "Econometrics",
+                                                "Python",
+                                                "Data Analysis",
+                                                "Stata",
+                                                "Visualization"
+                                            ],
+                         "capacity":  4,
+                         "currentMembers":  0,
+                         "raPositions":  1,
+                         "tags":  [
+                                      "Business Analytics",
+                                      "Supply Chain",
+                                      "Risk"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-03.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  1,
+                         "title":  "Explainable Credit Scoring and Financial Anomaly Detection",
+                         "description":  "The project targets explainable credit risk assessment under regulatory constraints and high-dimensional behavioral data. Team members will conduct feature engineering, compare scorecard and ensemble approaches, and evaluate fairness across customer groups. A secondary goal is to build an anomaly detection workflow that remains interpretable for audit purposes while still delivering strong predictive performance in realistic financial technology scenarios.",
+                         "requiredSkills":  [
+                                                "Machine Learning",
+                                                "SQL",
+                                                "Python",
+                                                "Statistics",
+                                                "Model Explainability"
+                                            ],
+                         "capacity":  5,
+                         "currentMembers":  0,
+                         "raPositions":  0,
+                         "tags":  [
+                                      "FinTech",
+                                      "Explainable AI",
+                                      "Anomaly Detection"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-04.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  2,
+                         "title":  "Edge Intelligence Platform for Smart Campus IoT Sensing",
+                         "description":  "This project designs a multi-node sensing platform for classrooms, laboratories, and shared campus spaces. Students will work on sensor integration, stream processing, rule engines, and lightweight edge deployment under unstable network conditions. The research focus is on resilient orchestration, message efficiency, and recoverable device state management, with evaluation based on scalability, latency, and maintainability in real operational environments.",
+                         "requiredSkills":  [
+                                                "IoT",
+                                                "MQTT",
+                                                "Embedded Systems",
+                                                "Python",
+                                                "Edge Computing"
+                                            ],
+                         "capacity":  7,
+                         "currentMembers":  0,
+                         "raPositions":  2,
+                         "tags":  [
+                                      "IoT",
+                                      "Edge AI",
+                                      "Smart Campus"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-05.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  3,
+                         "title":  "Omics Data Fusion for Biomarker Discovery and Prognosis",
+                         "description":  "The project combines transcriptomic, proteomic, and clinical phenotype data to identify biomarkers, refine subtype discovery, and improve outcome prediction. Students will curate public datasets, conduct feature selection, compare integration strategies, and investigate model interpretability. The work is suitable for applicants interested in bioinformatics, health AI, and computational life science with strong expectations for data discipline and scientific reasoning.",
+                         "requiredSkills":  [
+                                                "Bioinformatics",
+                                                "R",
+                                                "Python",
+                                                "Machine Learning",
+                                                "Statistics"
+                                            ],
+                         "capacity":  4,
+                         "currentMembers":  0,
+                         "raPositions":  1,
+                         "tags":  [
+                                      "Bioinformatics",
+                                      "Omics",
+                                      "Healthcare AI"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-06.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  4,
+                         "title":  "Digital Twin and Path Planning for Cooperative Robotics",
+                         "description":  "This project studies cooperative perception, path planning, and task allocation for multiple robots in dynamic indoor environments. The team will build a digital twin simulation stack, integrate sensor fusion with SLAM, and compare planning strategies under resource and obstacle constraints. Deliverables include reproducible experiments, controller tuning, and a prototype suitable for inspection, logistics, and smart manufacturing scenarios.",
+                         "requiredSkills":  [
+                                                "ROS",
+                                                "SLAM",
+                                                "C++",
+                                                "Control Systems",
+                                                "Simulation"
+                                            ],
+                         "capacity":  6,
+                         "currentMembers":  0,
+                         "raPositions":  2,
+                         "tags":  [
+                                      "Robotics",
+                                      "Digital Twin",
+                                      "Autonomy"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-07.jpg",
+                         "status":  "AVAILABLE"
+                     },
+                     {
+                         "teacherIndex":  4,
+                         "title":  "Lightweight Visual Defect Detection for Intelligent Manufacturing",
+                         "description":  "This project develops a deployable defect detection system for industrial inspection with emphasis on limited compute budgets. Students will define annotation protocols, train and compress visual models, accelerate inference, and analyse difficult false positive cases. The final outcome should be an end-to-end workflow from acquisition to monitoring, suitable for manufacturing quality control and edge-side deployment.",
+                         "requiredSkills":  [
+                                                "Computer Vision",
+                                                "PyTorch",
+                                                "Model Compression",
+                                                "OpenCV",
+                                                "MLOps"
+                                            ],
+                         "capacity":  5,
+                         "currentMembers":  0,
+                         "raPositions":  1,
+                         "tags":  [
+                                      "Computer Vision",
+                                      "Manufacturing",
+                                      "Deployment"
+                                  ],
+                         "posterUrl":  "https://xjtlu.example.edu/posters/project-08.jpg",
+                         "status":  "AVAILABLE"
+                     }
+                 ]
+}

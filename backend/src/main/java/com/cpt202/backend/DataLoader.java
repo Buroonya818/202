@@ -1,0 +1,226 @@
+package com.cpt202.backend;
+
+import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.Student;
+import com.cpt202.backend.entity.Teacher;
+import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ProjectStatus;
+import com.cpt202.backend.enums.StudentGrade;
+import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.StudentRepository;
+import com.cpt202.backend.repository.TeacherRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import lombok.Data;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+public class DataLoader implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataLoader.class);
+
+    private final AccountRepository accountRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final ProjectRepository projectRepository;
+    private final ObjectMapper objectMapper;
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    public DataLoader(
+        AccountRepository accountRepository,
+        StudentRepository studentRepository,
+        TeacherRepository teacherRepository,
+        ProjectRepository projectRepository,
+        ObjectMapper objectMapper,
+        BCryptPasswordEncoder passwordEncoder
+    ) {
+        this.accountRepository = accountRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.projectRepository = projectRepository;
+        this.objectMapper = objectMapper;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Override
+    @Transactional
+    public void run(String... args) {
+        if (accountRepository.count() > 0) {
+            return;
+        }
+
+        try {
+            ClassPathResource resource = new ClassPathResource("init-data.json");
+            InitDataWrapper initData;
+            try (InputStream inputStream = resource.getInputStream()) {
+                initData = objectMapper.readValue(inputStream, InitDataWrapper.class);
+            }
+
+            List<Teacher> savedTeachers = new ArrayList<>();
+
+            List<TeacherDTO> teacherDTOs = initData.getTeachers() == null ? List.of() : initData.getTeachers();
+            for (TeacherDTO teacherDTO : teacherDTOs) {
+                Teacher teacher = Teacher.builder()
+                    .name(teacherDTO.getName())
+                    .department(teacherDTO.getDepartment())
+                    .avatarUrl(teacherDTO.getAvatarUrl())
+                    .profileSummary(teacherDTO.getProfileSummary())
+                    .resumeUrl(teacherDTO.getResumeUrl())
+                    .phone(teacherDTO.getPhone())
+                    .email(teacherDTO.getEmail())
+                    .privacySettings(teacherDTO.getPrivacySettings())
+                    .build();
+
+                Teacher savedTeacher = teacherRepository.save(teacher);
+                savedTeachers.add(savedTeacher);
+
+                Account teacherAccount = Account.builder()
+                    .username(teacherDTO.getUsername())
+                    .password(passwordEncoder.encode(teacherDTO.getPassword()))
+                    .email(teacherDTO.getEmail())
+                    .phone(teacherDTO.getPhone())
+                    .identity(AccountIdentity.TEACHER)
+                    .teacher(savedTeacher)
+                    .isActive(true)
+                    .build();
+                accountRepository.save(teacherAccount);
+            }
+
+            List<StudentDTO> studentDTOs = initData.getStudents() == null ? List.of() : initData.getStudents();
+            for (StudentDTO studentDTO : studentDTOs) {
+                Student student = Student.builder()
+                    .name(studentDTO.getName())
+                    .department(studentDTO.getDepartment())
+                    .major(studentDTO.getMajor())
+                    .grade(StudentGrade.valueOf(studentDTO.getGrade()))
+                    .skills(studentDTO.getSkills())
+                    .avatarUrl(studentDTO.getAvatarUrl())
+                    .profileSummary(studentDTO.getProfileSummary())
+                    .resumeLinks(studentDTO.getResumeLinks())
+                    .build();
+
+                Student savedStudent = studentRepository.save(student);
+
+                Account studentAccount = Account.builder()
+                    .username(studentDTO.getUsername())
+                    .password(passwordEncoder.encode(studentDTO.getPassword()))
+                    .email(studentDTO.getEmail())
+                    .phone(studentDTO.getPhone())
+                    .identity(AccountIdentity.STUDENT)
+                    .student(savedStudent)
+                    .isActive(true)
+                    .build();
+                accountRepository.save(studentAccount);
+            }
+
+            log.info("Mock email activation: all imported accounts are activated by default");
+            log.info("Mock captcha verification: import process bypassed external verification service");
+
+            Account adminAccount = Account.builder()
+                .username("ADMIN")
+                .password(passwordEncoder.encode("Xjtu2026!"))
+                .email("admin@xjtlu.edu.cn")
+                .phone("+86 512 0000 0000")
+                .identity(AccountIdentity.ADMIN)
+                .isActive(true)
+                .build();
+            accountRepository.save(adminAccount);
+
+            List<ProjectDTO> projectDTOs = initData.getProjects() == null ? List.of() : initData.getProjects();
+            for (ProjectDTO projectDTO : projectDTOs) {
+                Integer teacherIndex = projectDTO.getTeacherIndex();
+                if (teacherIndex == null || teacherIndex < 0 || teacherIndex >= savedTeachers.size()) {
+                    throw new IllegalArgumentException(
+                        "Invalid teacherIndex for project: " + projectDTO.getTitle() + ", teacherIndex=" + teacherIndex
+                    );
+                }
+
+                Project project = Project.builder()
+                    .title(projectDTO.getTitle())
+                    .description(projectDTO.getDescription())
+                    .requiredSkills(projectDTO.getRequiredSkills())
+                    .capacity(projectDTO.getCapacity())
+                    .currentMembers(projectDTO.getCurrentMembers() == null ? 0 : projectDTO.getCurrentMembers())
+                    .raPositions(projectDTO.getRaPositions())
+                    .tags(projectDTO.getTags())
+                    .posterUrl(projectDTO.getPosterUrl())
+                    .status(ProjectStatus.AVAILABLE)
+                    .teacher(savedTeachers.get(teacherIndex))
+                    .build();
+
+                projectRepository.save(project);
+            }
+
+            log.info(
+                "Init data loaded successfully: teachers={}, students={}, projects={}, admin=1",
+                savedTeachers.size(),
+                studentDTOs.size(),
+                projectDTOs.size()
+            );
+        } catch (Exception exception) {
+            log.error("Failed to load init-data.json into database", exception);
+        }
+    }
+
+    @Data
+    private static class InitDataWrapper {
+        private List<StudentDTO> students;
+        private List<TeacherDTO> teachers;
+        private List<ProjectDTO> projects;
+    }
+
+    @Data
+    private static class StudentDTO {
+        private String username;
+        private String password;
+        private String name;
+        private String email;
+        private String phone;
+        private String department;
+        private String major;
+        private String grade;
+        private List<String> skills;
+        private String profileSummary;
+        private String avatarUrl;
+        private List<String> resumeLinks;
+    }
+
+    @Data
+    private static class TeacherDTO {
+        private String username;
+        private String password;
+        private String name;
+        private String email;
+        private String phone;
+        private String department;
+        private String profileSummary;
+        private Map<String, Object> privacySettings;
+        private String avatarUrl;
+        private String resumeUrl;
+    }
+
+    @Data
+    private static class ProjectDTO {
+        private Integer teacherIndex;
+        private String title;
+        private String description;
+        private List<String> requiredSkills;
+        private Integer capacity;
+        private Integer currentMembers;
+        private Integer raPositions;
+        private List<String> tags;
+        private String posterUrl;
+        private String status;
+    }
+}

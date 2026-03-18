@@ -1,0 +1,291 @@
+package com.cpt202.backend.service;
+
+import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.auth.LoginRequestDTO;
+import com.cpt202.backend.dto.auth.LoginResponseDTO;
+import com.cpt202.backend.dto.auth.RegisterRequestDTO;
+import com.cpt202.backend.dto.auth.RegisterResponseDTO;
+import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
+import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Student;
+import com.cpt202.backend.entity.Teacher;
+import com.cpt202.backend.enums.AccountIdentity;
+import java.util.ArrayList;
+import java.util.Collections;
+import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.StudentRepository;
+import com.cpt202.backend.repository.TeacherRepository;
+import com.cpt202.backend.util.JwtUtils;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AccountService {
+
+    private static final Logger log = LoggerFactory.getLogger(AccountService.class);
+
+    private final AccountRepository accountRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
+    private final JwtUtils jwtUtils;
+
+    public AccountService(
+        AccountRepository accountRepository,
+        StudentRepository studentRepository,
+        TeacherRepository teacherRepository,
+        BCryptPasswordEncoder passwordEncoder,
+        JwtUtils jwtUtils
+    ) {
+        this.accountRepository = accountRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtils = jwtUtils;
+    }
+
+    @Transactional
+    public Result<RegisterResponseDTO> register(RegisterRequestDTO request) {
+        if (request.getIdentity() == AccountIdentity.ADMIN) {
+            return Result.failure(400, "ADMIN registration is not allowed");
+        }
+
+        if (accountRepository.existsByUsername(request.getUsername())) {
+            return Result.failure(400, "Username already exists");
+        }
+        if (accountRepository.existsByEmail(request.getEmail())) {
+            return Result.failure(400, "Email already exists");
+        }
+        if (accountRepository.findByUsernameOrEmailOrPhone(request.getPhone(), request.getPhone(), request.getPhone()).isPresent()) {
+            return Result.failure(400, "Phone already exists");
+        }
+
+        Student student = null;
+        Teacher teacher = null;
+        if (request.getIdentity() == AccountIdentity.STUDENT) {
+            student = studentRepository.save(
+                Student.builder()
+                    .name(resolveDisplayName(request))
+                    .department(resolveDepartment(request))
+                    .major(request.getMajor())
+                    .profileSummary(request.getProfileSummary())
+                    .avatarUrl(request.getAvatarUrl())
+                    .resumeLinks(request.getResumeLinks())
+                    .build()
+            );
+        } else if (request.getIdentity() == AccountIdentity.TEACHER) {
+            teacher = teacherRepository.save(
+                Teacher.builder()
+                    .name(resolveDisplayName(request))
+                    .department(resolveDepartment(request))
+                    .profileSummary(request.getProfileSummary())
+                    .avatarUrl(request.getAvatarUrl())
+                    .resumeUrl(request.getResumeUrl())
+                    .email(request.getEmail())
+                    .phone(request.getPhone())
+                    .build()
+            );
+        }
+
+        Account account = Account.builder()
+            .username(request.getUsername())
+            .password(passwordEncoder.encode(request.getPassword()))
+            .email(request.getEmail())
+            .phone(request.getPhone())
+            .identity(request.getIdentity())
+            .student(student)
+            .teacher(teacher)
+            .isActive(true)
+            .build();
+        Account savedAccount = accountRepository.save(account);
+
+        log.info("Mock captcha verification passed for username={}", request.getUsername());
+        log.info("Mock email activation sent to {}, account activated immediately", request.getEmail());
+
+        return Result.success(
+            "Register success",
+            new RegisterResponseDTO(
+                savedAccount.getAccountId(),
+                savedAccount.getUsername(),
+                savedAccount.getIdentity(),
+                savedAccount.getIsActive()
+            )
+        );
+    }
+
+    public Result<LoginResponseDTO> login(LoginRequestDTO request) {
+        Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(
+            request.getLoginId(),
+            request.getLoginId(),
+            request.getLoginId()
+        );
+
+        if (accountOptional.isEmpty()) {
+            return Result.failure(401, "Invalid credentials");
+        }
+
+        Account account = accountOptional.get();
+        if (!Boolean.TRUE.equals(account.getIsActive())) {
+            return Result.failure(403, "Account is inactive");
+        }
+        if (!passwordEncoder.matches(request.getPassword(), account.getPassword())) {
+            return Result.failure(401, "Invalid credentials");
+        }
+
+        String token = jwtUtils.generateToken(account);
+        String displayName = account.getUsername();
+        if (account.getStudent() != null) {
+            displayName = account.getStudent().getName();
+        } else if (account.getTeacher() != null) {
+            displayName = account.getTeacher().getName();
+        }
+
+        return Result.success(
+            "Login success",
+            new LoginResponseDTO(
+                token,
+                account.getAccountId(),
+                account.getUsername(),
+                account.getEmail(),
+                account.getPhone(),
+                account.getIdentity(),
+                account.getIsActive(),
+                displayName
+            )
+        );
+    }
+
+    public Result<UserInfoResponseDTO> getCurrentUserInfo(Long accountId) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+
+        Account account = accountOptional.get();
+        UserInfoResponseDTO.UserInfoResponseDTOBuilder builder = UserInfoResponseDTO.builder()
+            .accountId(account.getAccountId())
+            .username(account.getUsername())
+            .email(account.getEmail())
+            .phone(account.getPhone())
+            .identity(account.getIdentity())
+            .isActive(account.getIsActive());
+
+        if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
+            Student student = account.getStudent();
+            builder
+                .studentId(student.getStudentId())
+                .name(student.getName())
+                .department(student.getDepartment())
+                .major(student.getMajor())
+                .grade(student.getGrade())
+                .skills(student.getSkills())
+                .avatarUrl(student.getAvatarUrl())
+                .profileSummary(student.getProfileSummary())
+                .resumeLinks(student.getResumeLinks());
+        } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
+            Teacher teacher = account.getTeacher();
+            builder
+                .teacherId(teacher.getTeacherId())
+                .name(teacher.getName())
+                .department(teacher.getDepartment())
+                .avatarUrl(teacher.getAvatarUrl())
+                .profileSummary(teacher.getProfileSummary())
+                .resumeUrl(teacher.getResumeUrl())
+                .privacySettings(teacher.getPrivacySettings());
+        } else {
+            builder.name(account.getUsername());
+        }
+
+        return Result.success("Current user info fetched", builder.build());
+    }
+
+    @Transactional
+    public Result<Void> setSecurityQuestions(Long accountId, Map<String, String> securityQuestions) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+        if (securityQuestions == null || securityQuestions.size() != 3) {
+            return Result.failure(400, "Exactly 3 security questions are required");
+        }
+
+        Map<String, String> encodedQuestions = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : securityQuestions.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null || entry.getValue().isBlank()) {
+                return Result.failure(400, "Security question and answer cannot be blank");
+            }
+            encodedQuestions.put(entry.getKey(), passwordEncoder.encode(entry.getValue()));
+        }
+
+        Account account = accountOptional.get();
+        account.setSecurityQuestions(encodedQuestions);
+        accountRepository.save(account);
+        return Result.success("Security questions updated", null);
+    }
+
+    public Result<List<String>> getResetSecurityQuestions(String loginId) {
+        Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(loginId, loginId, loginId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+
+        Map<String, String> storedQuestions = accountOptional.get().getSecurityQuestions();
+        if (storedQuestions == null || storedQuestions.size() < 2) {
+            return Result.failure(400, "Security questions have not been configured");
+        }
+
+        List<String> questions = new ArrayList<>(storedQuestions.keySet());
+        Collections.shuffle(questions, ThreadLocalRandom.current());
+        return Result.success("Security questions fetched", questions.subList(0, 2));
+    }
+
+    @Transactional
+    public Result<Void> resetPassword(String loginId, Map<String, String> securityQuestions, String newPassword) {
+        Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(loginId, loginId, loginId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+        if (securityQuestions == null || securityQuestions.size() != 2) {
+            return Result.failure(400, "Exactly 2 answers are required");
+        }
+
+        Account account = accountOptional.get();
+        Map<String, String> storedQuestions = account.getSecurityQuestions();
+        if (storedQuestions == null || storedQuestions.size() < 2) {
+            return Result.failure(400, "Security questions have not been configured");
+        }
+
+        for (Map.Entry<String, String> entry : securityQuestions.entrySet()) {
+            String storedHash = storedQuestions.get(entry.getKey());
+            if (storedHash == null || entry.getValue() == null || !passwordEncoder.matches(entry.getValue(), storedHash)) {
+                return Result.failure(400, "Security question verification failed");
+            }
+        }
+
+        account.setPassword(passwordEncoder.encode(newPassword));
+        accountRepository.save(account);
+        return Result.success("Password reset success", null);
+    }
+
+    private String resolveDisplayName(RegisterRequestDTO request) {
+        if (request.getName() != null && !request.getName().isBlank()) {
+            return request.getName();
+        }
+        return request.getUsername();
+    }
+
+    private String resolveDepartment(RegisterRequestDTO request) {
+        if (request.getDepartment() != null && !request.getDepartment().isBlank()) {
+            return request.getDepartment();
+        }
+        return "UNASSIGNED";
+    }
+}
