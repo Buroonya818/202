@@ -16,11 +16,12 @@
           background-color="transparent"
           text-color="#334155"
           active-text-color="#0f172a"
+          router
         >
           <el-menu-item
             v-for="item in menuItems"
             :key="item.index"
-            :index="item.index"
+            :index="item.route"
           >
             <el-icon><component :is="item.icon" /></el-icon>
             <span>{{ item.label }}</span>
@@ -56,10 +57,15 @@
         </el-main>
       </el-container>
     </el-container>
+
+    <!-- 强制个人信息完善弹窗 -->
+    <ProfileCompletionDialog />
   </div>
 </template>
-
 <script setup>
+import { computed } from 'vue'
+import { useUserStore } from '@/stores/user'
+import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import {
   ChatDotSquare,
   DataAnalysis,
@@ -68,20 +74,23 @@ import {
   Medal,
   Operation,
   UserFilled,
+  Search,
   User
 } from '@element-plus/icons-vue'
 
-const currentUser = '教师用户'
-const activeMenu = 'profile'
+const userStore = useUserStore()
+const currentUser = computed(() => userStore.username || '教师用户')
+const activeMenu = computed(() => '/teacher/search')
 
 const menuItems = [
-  { index: 'profile', label: '个人信息管理', icon: User },
-  { index: 'projects', label: '我的项目管理', icon: Files },
-  { index: 'resume', label: '简历审核 (带技能高亮)', icon: Document },
-  { index: 'admission', label: '面试与录取发放', icon: Medal },
-  { index: 'team', label: '团队人员配置 (RA/Leader)', icon: DataAnalysis },
-  { index: 'qa', label: 'Q&A 答疑台', icon: ChatDotSquare },
-  { index: 'advanced', label: '高阶操作 (导出报表 / 权限移交)', icon: Operation }
+  { route: '/teacher/search', label: '智能搜索', icon: Search },
+  { route: '/teacher/profile', label: '个人中心', icon: User },
+  { route: '/teacher/projects', label: '项目管理', icon: Files },
+  { route: '/teacher/resume', label: '简历审核', icon: Document },
+  { route: '/teacher/admission', label: '录取管理', icon: Medal },
+  { route: '/teacher/team', label: '团队配置', icon: DataAnalysis },
+  { route: '/teacher/qa', label: '问答列表', icon: ChatDotSquare },
+  { route: '/teacher/advanced', label: '高级设置', icon: Operation }
 ]
 </script>
 

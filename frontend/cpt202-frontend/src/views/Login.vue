@@ -34,15 +34,20 @@
           />
         </el-form-item>
 
-        <el-button
-          class="login-button"
-          type="primary"
-          size="large"
-          :loading="loading"
-          @click="handleLogin"
-        >
-          登录
-        </el-button>
+        <div class="actions">
+          <el-button
+            class="login-button"
+            type="primary"
+            size="large"
+            :loading="loading"
+            @click="handleLogin"
+          >
+            登录
+          </el-button>
+          <div class="register-link">
+            还没有账号？<router-link to="/register">立即注册</router-link>
+          </div>
+        </div>
       </el-form>
     </div>
   </div>
@@ -205,6 +210,11 @@ async function handleLogin() {
   margin-top: 28px;
 }
 
+.actions {
+  margin-top: 28px;
+  text-align: center;
+}
+
 .login-button {
   width: 100%;
   height: 48px;
@@ -212,6 +222,23 @@ async function handleLogin() {
   border-radius: 18px;
   background: linear-gradient(135deg, #38bdf8, #2563eb);
   box-shadow: 0 14px 28px rgba(37, 99, 235, 0.34);
+}
+
+.register-link {
+  margin-top: 16px;
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+.register-link a {
+  color: #38bdf8;
+  text-decoration: none;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.register-link a:hover {
+  text-decoration: underline;
 }
 
 :deep(.el-form-item) {

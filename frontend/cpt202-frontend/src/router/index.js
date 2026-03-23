@@ -13,13 +13,24 @@ const router = createRouter({
       component: () => import('../views/Login.vue')
     },
     {
+      path: '/register',
+      name: 'register',
+      component: () => import('../views/Register.vue')
+    },
+    {
       path: '/student',
       name: 'student',
       component: () => import('../views/StudentDashboard.vue'),
+      redirect: '/student/search',
       children: [
         {
-          path: '',
-          name: 'student-home',
+          path: 'search',
+          name: 'student-search',
+          component: () => import('../views/SearchView.vue')
+        },
+        {
+          path: 'profile',
+          name: 'student-profile',
           component: () => import('../views/StudentWelcomeView.vue')
         }
       ]
@@ -28,10 +39,16 @@ const router = createRouter({
       path: '/teacher',
       name: 'teacher',
       component: () => import('../views/TeacherDashboard.vue'),
+      redirect: '/teacher/search',
       children: [
         {
-          path: '',
-          name: 'teacher-home',
+          path: 'search',
+          name: 'teacher-search',
+          component: () => import('../views/SearchView.vue')
+        },
+        {
+          path: 'profile',
+          name: 'teacher-profile',
           component: () => import('../views/TeacherWelcomeView.vue')
         }
       ]

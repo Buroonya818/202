@@ -34,6 +34,7 @@ export const useUserStore = defineStore('user', () => {
   const accountId = ref(storedUser.accountId)
   const identity = ref(storedUser.identity || '')
   const username = ref(storedUser.username || '')
+  const isProfileComplete = ref(false)
 
   function persistUserInfo() {
     localStorage.setItem(
@@ -57,10 +58,24 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(TOKEN_KEY)
   }
 
+  function setIsProfileComplete(value) {
+    isProfileComplete.value = !!value
+  }
+
   function setUserInfo(info = {}) {
     accountId.value = info.accountId ?? null
     identity.value = info.identity ?? ''
     username.value = info.username ?? info.displayName ?? ''
+
+    // 逻辑：检查关键字段是否已填写
+    if (info.identity === 'STUDENT') {
+      isProfileComplete.value = !!(info.name && info.department && info.major)
+    } else if (info.identity === 'TEACHER') {
+      isProfileComplete.value = !!(info.name && info.department)
+    } else {
+      isProfileComplete.value = true // ADMIN 默认完成
+    }
+
     persistUserInfo()
   }
 
@@ -69,6 +84,7 @@ export const useUserStore = defineStore('user', () => {
     accountId.value = null
     identity.value = ''
     username.value = ''
+    isProfileComplete.value = false
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_INFO_KEY)
   }
@@ -78,8 +94,10 @@ export const useUserStore = defineStore('user', () => {
     accountId,
     identity,
     username,
+    isProfileComplete,
     setToken,
     setUserInfo,
+    setIsProfileComplete,
     logout
   }
 })

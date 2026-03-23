@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.auth.RegisterRequestDTO;
 import com.cpt202.backend.dto.auth.RegisterResponseDTO;
 import com.cpt202.backend.dto.auth.ResetPasswordRequestDTO;
 import com.cpt202.backend.dto.auth.SecurityQuestionsRequestDTO;
+import com.cpt202.backend.dto.auth.ProfileUpdateRequestDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
 import com.cpt202.backend.service.AccountService;
 import com.cpt202.backend.util.JwtUtils;
@@ -64,6 +65,29 @@ public class AuthController {
         }
 
         return accountService.getCurrentUserInfo(accountIdValue.longValue());
+    }
+
+    @PostMapping("/profile")
+    public Result<UserInfoResponseDTO> updateProfile(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @Valid @RequestBody ProfileUpdateRequestDTO request
+    ) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Result.failure(401, "Missing or invalid Authorization header");
+        }
+
+        String token = authorization.substring(7);
+        if (!jwtUtils.validateToken(token)) {
+            return Result.failure(401, "Invalid or expired token");
+        }
+
+        Claims claims = jwtUtils.parseToken(token);
+        Number accountIdValue = claims.get("accountId", Number.class);
+        if (accountIdValue == null) {
+            return Result.failure(401, "Invalid token payload");
+        }
+
+        return accountService.updateProfile(accountIdValue.longValue(), request);
     }
 
     @PostMapping("/security-questions")

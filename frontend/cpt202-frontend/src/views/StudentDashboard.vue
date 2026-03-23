@@ -16,11 +16,12 @@
           background-color="transparent"
           text-color="#35506b"
           active-text-color="#0f172a"
+          router
         >
           <el-menu-item
             v-for="item in menuItems"
             :key="item.index"
-            :index="item.index"
+            :index="item.route"
           >
             <el-icon><component :is="item.icon" /></el-icon>
             <span>{{ item.label }}</span>
@@ -53,10 +54,15 @@
         </el-main>
       </el-container>
     </el-container>
+
+    <!-- 强制个人信息完善弹窗 -->
+    <ProfileCompletionDialog />
   </div>
 </template>
-
 <script setup>
+import { computed } from 'vue'
+import { useUserStore } from '@/stores/user'
+import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import {
   ChatDotRound,
   Collection,
@@ -64,19 +70,22 @@ import {
   DocumentChecked,
   Promotion,
   UserFilled,
+  Search,
   User
 } from '@element-plus/icons-vue'
 
-const currentUser = '学生用户'
-const activeMenu = 'profile'
+const userStore = useUserStore()
+const currentUser = computed(() => userStore.username || '学生用户')
+const activeMenu = computed(() => '/student/search')
 
 const menuItems = [
-  { index: 'profile', label: '完善个人档案', icon: User },
-  { index: 'hall', label: '项目大厅 (发现与推荐)', icon: Compass },
-  { index: 'favorites', label: '我的收藏夹', icon: Collection },
-  { index: 'tracker', label: '申请追踪器 (带时间轴)', icon: DocumentChecked },
-  { index: 'offer', label: '面试与 Offer 处理', icon: Promotion },
-  { index: 'qa', label: 'Q&A 提问台', icon: ChatDotRound }
+  { route: '/student/search', label: '搜索大厅', icon: Search },
+  { route: '/student/profile', label: '个人资料', icon: User },
+  { route: '/student/hall', label: '项目大厅', icon: Compass },
+  { route: '/student/favorites', label: '我的收藏夹', icon: Collection },
+  { route: '/student/tracker', label: '申请追踪', icon: DocumentChecked },
+  { route: '/student/offer', label: '面试与录取', icon: Promotion },
+  { route: '/student/qa', label: '问答社区', icon: ChatDotRound }
 ]
 </script>
 
