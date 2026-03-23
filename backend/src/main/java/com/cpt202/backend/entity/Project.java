@@ -50,6 +50,15 @@ public class Project {
     @Column(name = "description", length = 2000)
     private String description;
 
+    @Column(name = "keywords", length = 1000)
+    private String keywords;
+
+    @Column(name = "topic_area", length = 100)
+    private String topicArea;
+
+    @Column(name = "cycle_code", length = 50)
+    private String cycleCode;
+
     @Lob
     @Convert(converter = JpaConverterJson.class)
     @Column(name = "required_skills")
@@ -105,6 +114,9 @@ public class Project {
         }
         if (status == null) {
             status = ProjectStatus.AVAILABLE;
+        }
+        if (cycleCode == null || cycleCode.isBlank()) {
+            cycleCode = "2026-Spring";
         }
     }
 }

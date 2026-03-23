@@ -14,8 +14,11 @@ import com.cpt202.backend.repository.TeacherRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,13 +152,16 @@ public class DataLoader implements CommandLineRunner {
                 Project project = Project.builder()
                     .title(projectDTO.getTitle())
                     .description(projectDTO.getDescription())
+                    .keywords(resolveKeywords(projectDTO))
+                    .topicArea(resolveTopicArea(projectDTO))
+                    .cycleCode(resolveCycleCode())
                     .requiredSkills(projectDTO.getRequiredSkills())
                     .capacity(projectDTO.getCapacity())
                     .currentMembers(projectDTO.getCurrentMembers() == null ? 0 : projectDTO.getCurrentMembers())
                     .raPositions(projectDTO.getRaPositions())
                     .tags(projectDTO.getTags())
                     .posterUrl(projectDTO.getPosterUrl())
-                    .status(ProjectStatus.AVAILABLE)
+                    .status(resolveProjectStatus(projectDTO.getStatus()))
                     .teacher(savedTeachers.get(teacherIndex))
                     .build();
 
@@ -170,6 +176,54 @@ public class DataLoader implements CommandLineRunner {
             );
         } catch (Exception exception) {
             log.error("Failed to load init-data.json into database", exception);
+        }
+    }
+
+    private String resolveKeywords(ProjectDTO projectDTO) {
+        return java.util.stream.Stream.concat(
+                projectDTO.getRequiredSkills() == null ? java.util.stream.Stream.empty() : projectDTO.getRequiredSkills().stream(),
+                projectDTO.getTags() == null ? java.util.stream.Stream.empty() : projectDTO.getTags().stream()
+            )
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(value -> !value.isBlank())
+            .collect(Collectors.collectingAndThen(
+                Collectors.toCollection(LinkedHashSet::new),
+                values -> String.join(", ", values)
+            ));
+    }
+
+    private String resolveTopicArea(ProjectDTO projectDTO) {
+        if (projectDTO.getTags() != null) {
+            for (String tag : projectDTO.getTags()) {
+                if (tag != null && !tag.isBlank()) {
+                    return tag.trim();
+                }
+            }
+        }
+        if (projectDTO.getRequiredSkills() != null) {
+            for (String skill : projectDTO.getRequiredSkills()) {
+                if (skill != null && !skill.isBlank()) {
+                    return skill.trim();
+                }
+            }
+        }
+        return "General";
+    }
+
+    private String resolveCycleCode() {
+        return "2026-Spring";
+    }
+
+    private ProjectStatus resolveProjectStatus(String rawStatus) {
+        if (rawStatus == null || rawStatus.isBlank()) {
+            return ProjectStatus.AVAILABLE;
+        }
+        try {
+            return ProjectStatus.valueOf(rawStatus.trim().toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            log.warn("Unknown project status '{}' in init-data.json, falling back to AVAILABLE", rawStatus);
+            return ProjectStatus.AVAILABLE;
         }
     }
 

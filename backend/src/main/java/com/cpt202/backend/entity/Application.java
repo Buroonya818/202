@@ -60,6 +60,21 @@ public class Application {
     @Column(name = "cover_letter", length = 1000)
     private String coverLetter;
 
+    @Column(name = "selected_resume_ref", length = 255)
+    private String selectedResumeRef;
+
+    @Column(name = "selected_resume_label", length = 100)
+    private String selectedResumeLabel;
+
+    @Column(name = "motivation", length = 2000)
+    private String motivation;
+
+    @Column(name = "note", length = 1000)
+    private String note;
+
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_code", nullable = false)
     private Project project;

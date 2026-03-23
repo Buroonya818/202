@@ -6,7 +6,7 @@
           <div class="brand-mark">S</div>
           <div>
             <p class="brand-title">Student Hub</p>
-            <p class="brand-subtitle">Smart campus workspace</p>
+            <p class="brand-subtitle">Module 4 workspace</p>
           </div>
         </div>
 
@@ -16,6 +16,7 @@
           background-color="transparent"
           text-color="#35506b"
           active-text-color="#0f172a"
+          @select="handleMenuSelect"
         >
           <el-menu-item
             v-for="item in menuItems"
@@ -31,8 +32,8 @@
       <el-container class="content-area">
         <el-header class="topbar">
           <div>
-            <p class="welcome-tag">Today's workspace</p>
-            <h1 class="page-title">Student Dashboard</h1>
+            <p class="welcome-tag">Student workflow</p>
+            <h1 class="page-title">{{ pageTitle }}</h1>
           </div>
 
           <div class="header-actions">
@@ -40,8 +41,8 @@
               <el-icon><UserFilled /></el-icon>
               <span>{{ currentUser }}</span>
             </div>
-            <el-button class="logout-button" round type="primary" plain>
-              退出登录
+            <el-button class="logout-button" round type="primary" plain @click="handleLogout">
+              Log Out
             </el-button>
           </div>
         </el-header>
@@ -63,21 +64,57 @@ import {
   Compass,
   DocumentChecked,
   Promotion,
-  UserFilled,
-  User
+  User,
+  UserFilled
 } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 
-const currentUser = '学生用户'
-const activeMenu = 'profile'
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 
 const menuItems = [
-  { index: 'profile', label: '完善个人档案', icon: User },
-  { index: 'hall', label: '项目大厅 (发现与推荐)', icon: Compass },
-  { index: 'favorites', label: '我的收藏夹', icon: Collection },
-  { index: 'tracker', label: '申请追踪器 (带时间轴)', icon: DocumentChecked },
-  { index: 'offer', label: '面试与 Offer 处理', icon: Promotion },
-  { index: 'qa', label: 'Q&A 提问台', icon: ChatDotRound }
+  { index: 'hall', label: 'Project Discovery', icon: Compass },
+  { index: 'tracker', label: 'My Requests', icon: DocumentChecked },
+  { index: 'profile', label: 'Profile Placeholder', icon: User },
+  { index: 'favorites', label: 'Favorites Placeholder', icon: Collection },
+  { index: 'offer', label: 'Offer Placeholder', icon: Promotion },
+  { index: 'qa', label: 'Q&A Placeholder', icon: ChatDotRound }
 ]
+
+const currentUser = computed(() => userStore.username || 'Student User')
+const activeMenu = computed(() => (route.query.tab === 'requests' ? 'tracker' : 'hall'))
+const pageTitle = computed(() => (
+  activeMenu.value === 'tracker' ? 'Request Tracking Workspace' : 'Project Discovery Workspace'
+))
+
+async function handleMenuSelect(index) {
+  if (index === 'hall') {
+    await router.push({
+      path: '/student',
+      query: { ...route.query, tab: 'discover' }
+    })
+    return
+  }
+
+  if (index === 'tracker') {
+    await router.push({
+      path: '/student',
+      query: { ...route.query, tab: 'requests' }
+    })
+    return
+  }
+
+  ElMessage.info('This area is reserved for later modules. Module 4 is fully integrated in Project Discovery and My Requests.')
+}
+
+async function handleLogout() {
+  userStore.logout()
+  await router.push('/login')
+}
 </script>
 
 <style scoped>

@@ -1,0 +1,41 @@
+package com.cpt202.backend.policy;
+
+import com.cpt202.backend.enums.ApplicationStatus;
+import java.util.List;
+
+public final class ProjectRequestStatePolicy {
+
+    private ProjectRequestStatePolicy() {
+    }
+
+    public static boolean canWithdraw(ApplicationStatus status) {
+        return status == ApplicationStatus.PENDING;
+    }
+
+    public static List<String> allowedStudentActions(ApplicationStatus status) {
+        if (status == ApplicationStatus.PENDING) {
+            return List.of("view_details", "withdraw_request");
+        }
+        return List.of("view_details");
+    }
+
+    public static String statusMessage(ApplicationStatus status) {
+        return switch (status) {
+            case PENDING -> "Your request is pending review. You can still withdraw it before a decision is made.";
+            case PROVISIONAL_ACCEPTED -> "This request is provisionally accepted. Watch for the final confirmation from the supervisor.";
+            case ACCEPTED -> "This request has been accepted. New requests are blocked while this acceptance is active.";
+            case REJECTED -> "This request was not accepted. You may continue exploring other available topics.";
+            case WITHDRAWN -> "This request was withdrawn and remains visible for audit and comparison.";
+        };
+    }
+
+    public static String badgeTone(ApplicationStatus status) {
+        return switch (status) {
+            case PENDING -> "warning";
+            case PROVISIONAL_ACCEPTED -> "info";
+            case ACCEPTED -> "positive";
+            case REJECTED -> "danger";
+            case WITHDRAWN -> "muted";
+        };
+    }
+}
