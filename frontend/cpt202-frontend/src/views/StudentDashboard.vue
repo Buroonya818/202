@@ -7,6 +7,10 @@
       </div>
 
       <div class="actions">
+        <el-menu class="nav-menu" mode="horizontal" :default-active="activeMenu" router>
+          <el-menu-item index="/student/profile">申请工作台</el-menu-item>
+          <el-menu-item index="/student/search">搜索大厅</el-menu-item>
+        </el-menu>
         <div class="user-pill">{{ userStore.username || '学生' }}</div>
         <el-button round plain type="primary" @click="logout">退出登录</el-button>
       </div>
@@ -15,15 +19,21 @@
     <div class="content-frame">
       <router-view />
     </div>
+
+    <ProfileCompletionDialog />
   </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
+const activeMenu = computed(() => route.path.startsWith('/student/search') ? '/student/search' : '/student/profile')
 
 async function logout() {
   userStore.logout()
@@ -45,6 +55,7 @@ async function logout() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 18px;
+  gap: 16px;
 }
 
 .eyebrow,
@@ -68,6 +79,14 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nav-menu {
+  border-bottom: none;
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 999px;
+  padding: 0 8px;
 }
 
 .user-pill {
@@ -89,7 +108,6 @@ async function logout() {
   .topbar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
   }
 }
 </style>

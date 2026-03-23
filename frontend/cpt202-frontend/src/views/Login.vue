@@ -4,6 +4,9 @@
       <div class="intro">
         <p class="eyebrow">项目双选演示系统</p>
         <h1>统一登录入口</h1>
+        <p class="subtitle">
+          使用现有前后端接口完成登录、注册和资料补全过程。没有账号时，可直接前往注册页面创建学生或教师账号。
+        </p>
       </div>
 
       <el-form class="login-form" @submit.prevent="handleLogin">
@@ -28,9 +31,15 @@
           />
         </el-form-item>
 
-        <el-button class="login-button" type="primary" size="large" :loading="loading" @click="handleLogin">
-          登录
-        </el-button>
+        <div class="actions">
+          <el-button class="login-button" type="primary" size="large" :loading="loading" @click="handleLogin">
+            登录
+          </el-button>
+          <div class="register-link">
+            还没有账号？
+            <router-link to="/register">立即注册</router-link>
+          </div>
+        </div>
 
         <div class="quick-tip">
           <span>学生账号：`kanon.zhang24` / `Password123!`</span>
@@ -65,9 +74,7 @@ const identityRouteMap = {
 }
 
 async function handleLogin() {
-  if (loading.value) {
-    return
-  }
+  if (loading.value) return
 
   if (!form.account.trim() || !form.password.trim()) {
     ElMessage.warning('请输入账号和密码。')
@@ -75,7 +82,6 @@ async function handleLogin() {
   }
 
   loading.value = true
-
   try {
     const response = await api.post('/auth/login', {
       loginId: form.account.trim(),
@@ -83,18 +89,32 @@ async function handleLogin() {
     })
 
     const { code, message, data } = response.data || {}
-
     if (code !== 200 || !data?.token) {
       ElMessage.error(message || '登录失败。')
       return
     }
 
     userStore.setToken(data.token)
-    userStore.setUserInfo({
-      accountId: data.accountId,
-      identity: data.identity,
-      username: data.displayName || data.username
-    })
+
+    try {
+      const meResponse = await api.get('/auth/me')
+      const meData = meResponse.data?.data
+      if (meResponse.data?.code === 200 && meData) {
+        userStore.setUserInfo(meData)
+      } else {
+        userStore.setUserInfo({
+          accountId: data.accountId,
+          identity: data.identity,
+          username: data.displayName || data.username
+        })
+      }
+    } catch {
+      userStore.setUserInfo({
+        accountId: data.accountId,
+        identity: data.identity,
+        username: data.displayName || data.username
+      })
+    }
 
     const targetRoute = identityRouteMap[data.identity]
     if (!targetRoute) {
@@ -126,7 +146,7 @@ async function handleLogin() {
 }
 
 .login-card {
-  width: min(100%, 460px);
+  width: min(100%, 480px);
   padding: 32px;
   border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: 28px;
@@ -162,6 +182,10 @@ async function handleLogin() {
   margin-top: 28px;
 }
 
+.actions {
+  margin-top: 8px;
+}
+
 .login-button {
   width: 100%;
   height: 48px;
@@ -176,6 +200,22 @@ async function handleLogin() {
   margin-top: 18px;
   color: #cbd5e1;
   font-size: 0.85rem;
+}
+
+.register-link {
+  margin-top: 16px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.register-link a {
+  margin-left: 4px;
+  color: #38bdf8;
+  text-decoration: none;
+}
+
+.register-link a:hover {
+  text-decoration: underline;
 }
 
 :deep(.el-form-item) {

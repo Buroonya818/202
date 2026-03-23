@@ -1,30 +1,30 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { getScopedStorageKey } from '@/lib/frontendInstance'
 
-const TOKEN_KEY = getScopedStorageKey('user-token')
-const USER_INFO_KEY = getScopedStorageKey('user-info')
+const TOKEN_KEY = 'user-token'
+const USER_INFO_KEY = 'user-info'
+
+function getDefaultUserInfo() {
+  return {
+    accountId: null,
+    identity: '',
+    username: '',
+    isProfileComplete: false
+  }
+}
 
 function readStoredUserInfo() {
   const raw = localStorage.getItem(USER_INFO_KEY)
 
   if (!raw) {
-    return {
-      accountId: null,
-      identity: '',
-      username: ''
-    }
+    return getDefaultUserInfo()
   }
 
   try {
     return JSON.parse(raw)
   } catch {
     localStorage.removeItem(USER_INFO_KEY)
-    return {
-      accountId: null,
-      identity: '',
-      username: ''
-    }
+    return getDefaultUserInfo()
   }
 }
 
@@ -35,6 +35,7 @@ export const useUserStore = defineStore('user', () => {
   const accountId = ref(storedUser.accountId)
   const identity = ref(storedUser.identity || '')
   const username = ref(storedUser.username || '')
+  const isProfileComplete = ref(!!storedUser.isProfileComplete)
 
   function persistUserInfo() {
     localStorage.setItem(
@@ -42,7 +43,8 @@ export const useUserStore = defineStore('user', () => {
       JSON.stringify({
         accountId: accountId.value,
         identity: identity.value,
-        username: username.value
+        username: username.value,
+        isProfileComplete: isProfileComplete.value
       })
     )
   }
@@ -58,10 +60,24 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(TOKEN_KEY)
   }
 
+  function setIsProfileComplete(value) {
+    isProfileComplete.value = !!value
+    persistUserInfo()
+  }
+
   function setUserInfo(info = {}) {
     accountId.value = info.accountId ?? null
     identity.value = info.identity ?? ''
     username.value = info.username ?? info.displayName ?? ''
+
+    if (info.identity === 'STUDENT') {
+      isProfileComplete.value = !!(info.name && info.department && info.major)
+    } else if (info.identity === 'TEACHER') {
+      isProfileComplete.value = !!(info.name && info.department)
+    } else {
+      isProfileComplete.value = true
+    }
+
     persistUserInfo()
   }
 
@@ -70,6 +86,7 @@ export const useUserStore = defineStore('user', () => {
     accountId.value = null
     identity.value = ''
     username.value = ''
+    isProfileComplete.value = false
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_INFO_KEY)
   }
@@ -79,8 +96,10 @@ export const useUserStore = defineStore('user', () => {
     accountId,
     identity,
     username,
+    isProfileComplete,
     setToken,
     setUserInfo,
+    setIsProfileComplete,
     logout
   }
 })

@@ -6,7 +6,7 @@
   "scripts": {
     "start:front": "cd frontend/cpt202-frontend && npm run dev",
     "start:back": "cd backend && mvnw.cmd spring-boot:run",
-    "dev": "node scripts/dev-root.cjs"
+    "dev": "concurrently -k -c \"bgBlue.bold,bgGreen.bold\" -n \"BACKEND,FRONTEND\" \"npm run start:back\" \"npm run start:front\""
   },
   "repository": {
     "type": "git",

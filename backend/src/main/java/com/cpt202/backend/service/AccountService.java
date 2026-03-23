@@ -3,6 +3,7 @@ package com.cpt202.backend.service;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.LoginRequestDTO;
 import com.cpt202.backend.dto.auth.LoginResponseDTO;
+import com.cpt202.backend.dto.auth.ProfileUpdateRequestDTO;
 import com.cpt202.backend.dto.auth.RegisterRequestDTO;
 import com.cpt202.backend.dto.auth.RegisterResponseDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
@@ -275,6 +276,48 @@ public class AccountService {
         account.setPassword(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
         return Result.success("Password reset success", null);
+    }
+
+    @Transactional
+    public Result<UserInfoResponseDTO> updateProfile(Long accountId, ProfileUpdateRequestDTO request) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+
+        Account account = accountOptional.get();
+        
+        // 更新 Account 基础信息
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            account.setEmail(request.getEmail());
+        }
+        if (request.getPhone() != null && !request.getPhone().isBlank()) {
+            account.setPhone(request.getPhone());
+        }
+
+        // 更新身份关联表
+        if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
+            Student student = account.getStudent();
+            if (request.getName() != null) student.setName(request.getName());
+            if (request.getDepartment() != null) student.setDepartment(request.getDepartment());
+            if (request.getMajor() != null) student.setMajor(request.getMajor());
+            if (request.getGrade() != null) student.setGrade(request.getGrade());
+            if (request.getProfileSummary() != null) student.setProfileSummary(request.getProfileSummary());
+            if (request.getAvatarUrl() != null) student.setAvatarUrl(request.getAvatarUrl());
+            studentRepository.save(student);
+        } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
+            Teacher teacher = account.getTeacher();
+            if (request.getName() != null) teacher.setName(request.getName());
+            if (request.getDepartment() != null) teacher.setDepartment(request.getDepartment());
+            if (request.getProfileSummary() != null) teacher.setProfileSummary(request.getProfileSummary());
+            if (request.getAvatarUrl() != null) teacher.setAvatarUrl(request.getAvatarUrl());
+            if (request.getEmail() != null) teacher.setEmail(request.getEmail());
+            if (request.getPhone() != null) teacher.setPhone(request.getPhone());
+            teacherRepository.save(teacher);
+        }
+
+        accountRepository.save(account);
+        return getCurrentUserInfo(accountId);
     }
 
     private String resolveDisplayName(RegisterRequestDTO request) {
