@@ -5,7 +5,7 @@
         <p class="eyebrow">项目双选演示系统</p>
         <h1>统一登录入口</h1>
         <p class="subtitle">
-          使用 `init-data.json` 中的种子账号即可直接体验学生申请、教师面试调度、录取通知发放和最终录取的完整流程。
+          使用 `init-data.json` 中的种子账号即可直接体验学生申请、教师面试调度、录取通知发放和最终归档的完整流程。
         </p>
       </div>
 
@@ -37,7 +37,8 @@
 
         <div class="quick-tip">
           <span>学生账号：`kanon.zhang24` / `Password123!`</span>
-          <span>教师账号：`prof.wang` / `Password123!`</span>
+          <span>教师账号：`prof.sun` / `Password123!`</span>
+          <span>管理员账号：`ADMIN` / `Xjtu2026!`</span>
         </div>
       </el-form>
     </div>
@@ -146,7 +147,6 @@ async function handleLogin() {
   color: #7dd3fc;
   font-size: 0.78rem;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .intro h1 {

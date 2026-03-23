@@ -16,3 +16,9 @@ spring:
       hibernate:
         format_sql: true
         highlight_sql: true
+
+app:
+  module4:
+    max-active-requests: 5
+    default-page-size: 10
+    max-page-size: 50

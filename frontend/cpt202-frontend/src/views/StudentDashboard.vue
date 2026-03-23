@@ -56,7 +56,6 @@ async function logout() {
   color: #0284c7;
   font-size: 0.78rem;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .topbar h1 {

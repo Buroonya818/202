@@ -60,12 +60,27 @@ public class Application {
     @Column(name = "status", nullable = false, length = 30)
     private ApplicationStatus status;
 
-    @Size(max = 1000, message = "长度不能超过1000")
+    @Size(max = 1000, message = "长度不能超过 1000")
     @Column(name = "cover_letter", length = 1000)
     private String coverLetter;
 
     @Column(name = "selected_resume_url", length = 500)
     private String selectedResumeUrl;
+
+    @Column(name = "selected_resume_ref", length = 255)
+    private String selectedResumeRef;
+
+    @Column(name = "selected_resume_label", length = 100)
+    private String selectedResumeLabel;
+
+    @Column(name = "motivation", length = 2000)
+    private String motivation;
+
+    @Column(name = "note", length = 1000)
+    private String note;
+
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
 
     // Stores teacher-provided candidate interview slots in ISO date-time text.
     @Convert(converter = JpaConverterJson.class)

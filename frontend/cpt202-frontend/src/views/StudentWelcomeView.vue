@@ -3,9 +3,9 @@
     <div class="panel summary-panel">
       <div>
         <p class="panel-tag">学生端</p>
-        <h2>{{ dashboard.student?.name || '学生' }}</h2>
+        <h2>{{ text(dashboard.student?.name) || '学生' }}</h2>
         <p class="muted">
-          {{ dashboard.student?.department }} · {{ dashboard.student?.major }} ·
+          {{ text(dashboard.student?.department) }} · {{ text(dashboard.student?.major) }} ·
           {{ gradeText(dashboard.student?.grade) }}
         </p>
       </div>
@@ -44,13 +44,23 @@
           <div class="filters">
             <el-input v-model="filters.keyword" placeholder="关键词搜索" clearable @change="fetchDashboard" />
             <el-select v-model="filters.department" placeholder="教师院系" clearable @change="fetchDashboard">
-              <el-option v-for="item in dashboard.departments || []" :key="item" :label="item" :value="item" />
+              <el-option
+                v-for="item in displayList(dashboard.departments)"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
             </el-select>
             <el-select v-model="filters.tag" placeholder="项目标签" clearable @change="fetchDashboard">
-              <el-option v-for="item in dashboard.tags || []" :key="item" :label="item" :value="item" />
+              <el-option v-for="item in displayList(dashboard.tags)" :key="item" :label="item" :value="item" />
             </el-select>
             <el-select v-model="filters.teacherName" placeholder="教师姓名" clearable @change="fetchDashboard">
-              <el-option v-for="item in dashboard.teacherNames || []" :key="item" :label="item" :value="item" />
+              <el-option
+                v-for="item in displayList(dashboard.teacherNames)"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
             </el-select>
             <el-input-number v-model="filters.quota" :min="1" :max="20" placeholder="名额" @change="fetchDashboard" />
           </div>
@@ -59,7 +69,7 @@
             <article v-for="project in dashboard.projects || []" :key="project.projectCode" class="project-card">
               <div class="project-top">
                 <div>
-                  <h4>{{ project.title }}</h4>
+                  <h4>{{ text(project.title) }}</h4>
                   <p class="muted">
                     {{ project.projectCode }} · 名额 {{ project.capacity }} · 当前成员 {{ project.currentMembers }}
                   </p>
@@ -69,23 +79,23 @@
                 </el-tag>
               </div>
 
-              <p class="project-desc">{{ project.description }}</p>
+              <p class="project-desc">{{ text(project.description) }}</p>
 
               <div class="meta-row">
-                <span>教师：{{ project.teacher.name }}</span>
-                <span>{{ project.teacher.department }}</span>
+                <span>教师：{{ text(project.teacher.name) }}</span>
+                <span>{{ text(project.teacher.department) }}</span>
               </div>
               <div class="meta-row">
-                <span>邮箱：{{ project.teacher.email }}</span>
-                <span>电话：{{ project.teacher.phone }}</span>
+                <span>邮箱：{{ text(project.teacher.email) }}</span>
+                <span>电话：{{ text(project.teacher.phone) }}</span>
               </div>
 
               <div class="tag-row">
-                <el-tag v-for="item in project.tags || []" :key="item" effect="plain">{{ item }}</el-tag>
+                <el-tag v-for="item in displayList(project.tags)" :key="item" effect="plain">{{ item }}</el-tag>
               </div>
 
               <div class="tag-row skills">
-                <el-tag v-for="item in project.requiredSkills || []" :key="item" type="info" effect="plain">
+                <el-tag v-for="item in displayList(project.requiredSkills)" :key="item" type="info" effect="plain">
                   {{ item }}
                 </el-tag>
               </div>
@@ -119,19 +129,19 @@
           <div v-for="application in dashboard.applications || []" :key="application.applicationId" class="application-card">
             <div class="project-top">
               <div>
-                <h4>{{ application.projectTitle }}</h4>
-                <p class="muted">{{ application.teacherName }} · {{ formatTime(application.applyTime) }}</p>
+                <h4>{{ text(application.projectTitle) }}</h4>
+                <p class="muted">{{ text(application.teacherName) }} · {{ formatTime(application.applyTime) }}</p>
               </div>
               <el-tag :type="statusTag(application.status)">{{ statusText(application.status) }}</el-tag>
             </div>
 
-            <p class="muted">使用简历：{{ application.selectedResumeUrl }}</p>
-            <p class="cover-letter">申请动机：{{ application.coverLetter }}</p>
+            <p class="muted">使用简历：{{ text(application.selectedResumeUrl) }}</p>
+            <p class="cover-letter">申请动机：{{ text(application.coverLetter) }}</p>
 
             <div v-if="application.interviewSlots?.length" class="interview-box">
-              <p class="box-title">面试候选时间</p>
+              <p class="box-title">面试备选时间</p>
               <el-radio-group v-model="selectedInterviewSlots[application.applicationId]">
-                <el-radio v-for="slot in application.interviewSlots" :key="slot" :label="slot">
+                <el-radio v-for="slot in displayList(application.interviewSlots)" :key="slot" :label="slot">
                   {{ slot }}
                 </el-radio>
               </el-radio-group>
@@ -192,7 +202,7 @@
 
           <div v-if="!(dashboard.memberships || []).length" class="empty-state">当前还没有确认录取的项目。</div>
           <div v-for="member in dashboard.memberships || []" :key="member.memberId" class="member-card">
-            <strong>{{ member.projectTitle }}</strong>
+            <strong>{{ text(member.projectTitle) }}</strong>
             <span>{{ roleText(member.role) }} · {{ formatTime(member.joinTime) }}</span>
           </div>
         </div>
@@ -201,15 +211,15 @@
 
     <el-dialog v-model="applyDialogVisible" width="560px" title="提交项目申请">
       <div v-if="selectedProject" class="dialog-copy">
-        <h3>{{ selectedProject.title }}</h3>
-        <p class="muted">{{ selectedProject.teacher.name }} · {{ selectedProject.projectCode }}</p>
+        <h3>{{ text(selectedProject.title) }}</h3>
+        <p class="muted">{{ text(selectedProject.teacher.name) }} · {{ selectedProject.projectCode }}</p>
       </div>
 
       <el-form label-position="top">
         <el-form-item label="选择简历">
           <el-select v-model="applicationForm.selectedResumeUrl" placeholder="请选择一份简历">
             <el-option
-              v-for="resume in dashboard.student?.resumeLinks || []"
+              v-for="resume in displayList(dashboard.student?.resumeLinks)"
               :key="resume"
               :label="resume"
               :value="resume"
@@ -264,7 +274,7 @@ async function fetchDashboard() {
 
 function openApplyDialog(project) {
   selectedProject.value = project
-  applicationForm.selectedResumeUrl = dashboard.value.student?.resumeLinks?.[0] || ''
+  applicationForm.selectedResumeUrl = displayList(dashboard.value.student?.resumeLinks)[0] || ''
   applicationForm.motivation = ''
   applicationForm.groupLeaderRequest = false
   applyDialogVisible.value = true
@@ -381,6 +391,17 @@ function formatTime(value) {
   return value.replace('T', ' ')
 }
 
+function text(value) {
+  if (typeof value !== 'string') {
+    return value || ''
+  }
+  return value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+}
+
+function displayList(values) {
+  return (values || []).map((item) => text(item)).filter(Boolean)
+}
+
 onMounted(fetchDashboard)
 </script>
 
@@ -440,7 +461,6 @@ onMounted(fetchDashboard)
   color: #0284c7;
   font-size: 0.75rem;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .panel h2,

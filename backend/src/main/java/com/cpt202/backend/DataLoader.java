@@ -14,8 +14,11 @@ import com.cpt202.backend.repository.TeacherRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,13 +75,13 @@ public class DataLoader implements CommandLineRunner {
             List<TeacherDTO> teacherDTOs = initData.getTeachers() == null ? List.of() : initData.getTeachers();
             for (TeacherDTO teacherDTO : teacherDTOs) {
                 Teacher teacher = Teacher.builder()
-                    .name(teacherDTO.getName())
-                    .department(teacherDTO.getDepartment())
-                    .avatarUrl(teacherDTO.getAvatarUrl())
-                    .profileSummary(teacherDTO.getProfileSummary())
-                    .resumeUrl(teacherDTO.getResumeUrl())
-                    .phone(teacherDTO.getPhone())
-                    .email(teacherDTO.getEmail())
+                    .name(decodeUnicodeEscapes(teacherDTO.getName()))
+                    .department(decodeUnicodeEscapes(teacherDTO.getDepartment()))
+                    .avatarUrl(decodeUnicodeEscapes(teacherDTO.getAvatarUrl()))
+                    .profileSummary(decodeUnicodeEscapes(teacherDTO.getProfileSummary()))
+                    .resumeUrl(decodeUnicodeEscapes(teacherDTO.getResumeUrl()))
+                    .phone(decodeUnicodeEscapes(teacherDTO.getPhone()))
+                    .email(decodeUnicodeEscapes(teacherDTO.getEmail()))
                     .privacySettings(teacherDTO.getPrivacySettings())
                     .build();
 
@@ -86,10 +89,10 @@ public class DataLoader implements CommandLineRunner {
                 savedTeachers.add(savedTeacher);
 
                 Account teacherAccount = Account.builder()
-                    .username(teacherDTO.getUsername())
+                    .username(decodeUnicodeEscapes(teacherDTO.getUsername()))
                     .password(passwordEncoder.encode(teacherDTO.getPassword()))
-                    .email(teacherDTO.getEmail())
-                    .phone(teacherDTO.getPhone())
+                    .email(decodeUnicodeEscapes(teacherDTO.getEmail()))
+                    .phone(decodeUnicodeEscapes(teacherDTO.getPhone()))
                     .identity(AccountIdentity.TEACHER)
                     .teacher(savedTeacher)
                     .isActive(true)
@@ -100,23 +103,23 @@ public class DataLoader implements CommandLineRunner {
             List<StudentDTO> studentDTOs = initData.getStudents() == null ? List.of() : initData.getStudents();
             for (StudentDTO studentDTO : studentDTOs) {
                 Student student = Student.builder()
-                    .name(studentDTO.getName())
-                    .department(studentDTO.getDepartment())
-                    .major(studentDTO.getMajor())
+                    .name(decodeUnicodeEscapes(studentDTO.getName()))
+                    .department(decodeUnicodeEscapes(studentDTO.getDepartment()))
+                    .major(decodeUnicodeEscapes(studentDTO.getMajor()))
                     .grade(StudentGrade.valueOf(studentDTO.getGrade()))
-                    .skills(studentDTO.getSkills())
-                    .avatarUrl(studentDTO.getAvatarUrl())
-                    .profileSummary(studentDTO.getProfileSummary())
-                    .resumeLinks(studentDTO.getResumeLinks())
+                    .skills(decodeUnicodeList(studentDTO.getSkills()))
+                    .avatarUrl(decodeUnicodeEscapes(studentDTO.getAvatarUrl()))
+                    .profileSummary(decodeUnicodeEscapes(studentDTO.getProfileSummary()))
+                    .resumeLinks(decodeUnicodeList(studentDTO.getResumeLinks()))
                     .build();
 
                 Student savedStudent = studentRepository.save(student);
 
                 Account studentAccount = Account.builder()
-                    .username(studentDTO.getUsername())
+                    .username(decodeUnicodeEscapes(studentDTO.getUsername()))
                     .password(passwordEncoder.encode(studentDTO.getPassword()))
-                    .email(studentDTO.getEmail())
-                    .phone(studentDTO.getPhone())
+                    .email(decodeUnicodeEscapes(studentDTO.getEmail()))
+                    .phone(decodeUnicodeEscapes(studentDTO.getPhone()))
                     .identity(AccountIdentity.STUDENT)
                     .student(savedStudent)
                     .isActive(true)
@@ -147,15 +150,18 @@ public class DataLoader implements CommandLineRunner {
                 }
 
                 Project project = Project.builder()
-                    .title(projectDTO.getTitle())
-                    .description(projectDTO.getDescription())
-                    .requiredSkills(projectDTO.getRequiredSkills())
+                    .title(decodeUnicodeEscapes(projectDTO.getTitle()))
+                    .description(decodeUnicodeEscapes(projectDTO.getDescription()))
+                    .keywords(resolveKeywords(projectDTO))
+                    .topicArea(resolveTopicArea(projectDTO))
+                    .cycleCode(resolveCycleCode())
+                    .requiredSkills(decodeUnicodeList(projectDTO.getRequiredSkills()))
                     .capacity(projectDTO.getCapacity())
                     .currentMembers(projectDTO.getCurrentMembers() == null ? 0 : projectDTO.getCurrentMembers())
                     .raPositions(projectDTO.getRaPositions())
-                    .tags(projectDTO.getTags())
-                    .posterUrl(projectDTO.getPosterUrl())
-                    .status(ProjectStatus.AVAILABLE)
+                    .tags(decodeUnicodeList(projectDTO.getTags()))
+                    .posterUrl(decodeUnicodeEscapes(projectDTO.getPosterUrl()))
+                    .status(resolveProjectStatus(projectDTO.getStatus()))
                     .teacher(savedTeachers.get(teacherIndex))
                     .build();
 
@@ -170,6 +176,85 @@ public class DataLoader implements CommandLineRunner {
             );
         } catch (Exception exception) {
             log.error("Failed to load init-data.json into database", exception);
+        }
+    }
+
+    private String resolveKeywords(ProjectDTO projectDTO) {
+        return java.util.stream.Stream.concat(
+                projectDTO.getRequiredSkills() == null ? java.util.stream.Stream.empty() : decodeUnicodeList(projectDTO.getRequiredSkills()).stream(),
+                projectDTO.getTags() == null ? java.util.stream.Stream.empty() : decodeUnicodeList(projectDTO.getTags()).stream()
+            )
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(value -> !value.isBlank())
+            .collect(Collectors.collectingAndThen(
+                Collectors.toCollection(LinkedHashSet::new),
+                values -> String.join(", ", values)
+            ));
+    }
+
+    private String resolveTopicArea(ProjectDTO projectDTO) {
+        List<String> decodedTags = decodeUnicodeList(projectDTO.getTags());
+        if (decodedTags != null) {
+            for (String tag : decodedTags) {
+                if (tag != null && !tag.isBlank()) {
+                    return tag.trim();
+                }
+            }
+        }
+        List<String> decodedSkills = decodeUnicodeList(projectDTO.getRequiredSkills());
+        if (decodedSkills != null) {
+            for (String skill : decodedSkills) {
+                if (skill != null && !skill.isBlank()) {
+                    return skill.trim();
+                }
+            }
+        }
+        return "General";
+    }
+
+    private String decodeUnicodeEscapes(String value) {
+        if (value == null || !value.contains("\\u")) {
+            return value;
+        }
+
+        StringBuilder builder = new StringBuilder();
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            if (current == '\\' && index + 5 < value.length() && value.charAt(index + 1) == 'u') {
+                String hex = value.substring(index + 2, index + 6);
+                try {
+                    builder.append((char) Integer.parseInt(hex, 16));
+                    index += 5;
+                    continue;
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            builder.append(current);
+        }
+        return builder.toString();
+    }
+
+    private List<String> decodeUnicodeList(List<String> values) {
+        if (values == null) {
+            return null;
+        }
+        return values.stream().map(this::decodeUnicodeEscapes).toList();
+    }
+
+    private String resolveCycleCode() {
+        return "2026-Spring";
+    }
+
+    private ProjectStatus resolveProjectStatus(String rawStatus) {
+        if (rawStatus == null || rawStatus.isBlank()) {
+            return ProjectStatus.AVAILABLE;
+        }
+        try {
+            return ProjectStatus.valueOf(rawStatus.trim().toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            log.warn("Unknown project status '{}' in init-data.json, falling back to AVAILABLE", rawStatus);
+            return ProjectStatus.AVAILABLE;
         }
     }
 

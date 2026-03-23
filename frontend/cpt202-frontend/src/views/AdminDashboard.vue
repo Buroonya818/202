@@ -41,9 +41,6 @@
                 <span>系统管理权限</span>
               </div>
             </div>
-            <el-button class="logout-button" round color="#22d3ee" plain>
-              退出登录
-            </el-button>
           </div>
         </el-header>
 
@@ -89,7 +86,7 @@ const menuItems = [
   padding: 18px;
   background:
     radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.16), transparent 26%),
-    radial-gradient(circle at 85% 10%, rgba(168, 85, 247, 0.16), transparent 24%),
+    radial-gradient(circle at 85% 10%, rgba(14, 165, 233, 0.12), transparent 24%),
     linear-gradient(135deg, #020617 0%, #0f172a 45%, #111827 100%);
 }
 
@@ -98,8 +95,7 @@ const menuItems = [
   overflow: hidden;
   border: 1px solid rgba(34, 211, 238, 0.22);
   border-radius: 30px;
-  background:
-    linear-gradient(180deg, rgba(2, 6, 23, 0.94), rgba(15, 23, 42, 0.92));
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.94), rgba(15, 23, 42, 0.92));
   box-shadow:
     0 0 0 1px rgba(34, 211, 238, 0.08),
     0 30px 80px rgba(2, 8, 23, 0.65);
@@ -108,8 +104,7 @@ const menuItems = [
 .sidebar {
   position: relative;
   padding: 20px;
-  background:
-    linear-gradient(180deg, rgba(3, 7, 18, 0.98), rgba(15, 23, 42, 0.95));
+  background: linear-gradient(180deg, rgba(3, 7, 18, 0.98), rgba(15, 23, 42, 0.95));
   border-right: 1px solid rgba(34, 211, 238, 0.14);
 }
 
@@ -140,7 +135,7 @@ const menuItems = [
   padding: 18px 18px 20px;
   border: 1px solid rgba(34, 211, 238, 0.18);
   border-radius: 24px;
-  background: linear-gradient(135deg, rgba(8, 47, 73, 0.42), rgba(76, 29, 149, 0.3));
+  background: linear-gradient(135deg, rgba(8, 47, 73, 0.42), rgba(15, 118, 110, 0.28));
   box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.08);
 }
 
@@ -155,7 +150,6 @@ const menuItems = [
   color: #67e8f9;
   font-size: 0.8rem;
   letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .brand-card h2 {
@@ -166,7 +160,6 @@ const menuItems = [
 }
 
 .signal-ring {
-  position: relative;
   display: grid;
   place-items: center;
   width: 56px;
@@ -208,15 +201,14 @@ const menuItems = [
 
 :deep(.nav-menu .el-menu-item.is-active) {
   border-color: rgba(34, 211, 238, 0.4);
-  background: linear-gradient(90deg, rgba(8, 145, 178, 0.22), rgba(91, 33, 182, 0.22));
+  background: linear-gradient(90deg, rgba(8, 145, 178, 0.22), rgba(6, 182, 212, 0.18));
   box-shadow:
     inset 0 0 28px rgba(34, 211, 238, 0.12),
     0 0 24px rgba(34, 211, 238, 0.12);
 }
 
 .content-area {
-  background:
-    linear-gradient(180deg, rgba(2, 6, 23, 0.35), rgba(15, 23, 42, 0.15));
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.35), rgba(15, 23, 42, 0.15));
 }
 
 .topbar {
@@ -264,11 +256,6 @@ const menuItems = [
   font-size: 0.82rem;
 }
 
-.logout-button {
-  border-color: rgba(34, 211, 238, 0.4);
-  color: #cffafe;
-}
-
 .main-content {
   padding: 18px 30px 30px;
 }
@@ -279,8 +266,7 @@ const menuItems = [
   overflow: hidden;
   border: 1px solid rgba(34, 211, 238, 0.16);
   border-radius: 28px;
-  background:
-    linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.82));
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.82));
   box-shadow:
     inset 0 0 40px rgba(34, 211, 238, 0.04),
     0 24px 50px rgba(2, 8, 23, 0.35);
@@ -299,7 +285,7 @@ const menuItems = [
 }
 
 .content-frame::after {
-  content: 'SYSTEM READY';
+  content: 'ADMIN PANEL';
   position: absolute;
   top: 18px;
   right: 24px;

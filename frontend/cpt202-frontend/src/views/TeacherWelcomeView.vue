@@ -3,8 +3,8 @@
     <div class="panel hero-panel">
       <div>
         <p class="panel-tag">教师端</p>
-        <h2>{{ dashboard.teacher?.name || '教师' }}</h2>
-        <p class="muted">{{ dashboard.teacher?.department }} · {{ dashboard.teacher?.email }}</p>
+        <h2>{{ text(dashboard.teacher?.name) || '教师' }}</h2>
+        <p class="muted">{{ text(dashboard.teacher?.department) }} · {{ text(dashboard.teacher?.email) }}</p>
       </div>
 
       <div class="summary-grid">
@@ -42,23 +42,18 @@
             <el-option
               v-for="item in dashboard.projects || []"
               :key="item.projectCode"
-              :label="item.title"
+              :label="text(item.title)"
               :value="item.projectCode"
             />
           </el-select>
           <el-select v-model="filters.department" placeholder="院系筛选" clearable @change="fetchDashboard">
-            <el-option v-for="item in dashboard.departments || []" :key="item" :label="item" :value="item" />
+            <el-option v-for="item in displayList(dashboard.departments)" :key="item" :label="item" :value="item" />
           </el-select>
           <el-select v-model="filters.major" placeholder="专业筛选" clearable @change="fetchDashboard">
-            <el-option v-for="item in dashboard.majors || []" :key="item" :label="item" :value="item" />
+            <el-option v-for="item in displayList(dashboard.majors)" :key="item" :label="item" :value="item" />
           </el-select>
           <el-select v-model="filters.grade" placeholder="年级筛选" clearable @change="fetchDashboard">
-            <el-option
-              v-for="item in dashboard.grades || []"
-              :key="item"
-              :label="gradeText(item)"
-              :value="item"
-            />
+            <el-option v-for="item in dashboard.grades || []" :key="item" :label="gradeText(item)" :value="item" />
           </el-select>
         </div>
 
@@ -69,7 +64,7 @@
             class="project-card"
             :class="{ active: filters.projectCode === project.projectCode }"
           >
-            <strong>{{ project.title }}</strong>
+            <strong>{{ text(project.title) }}</strong>
             <span>{{ project.projectCode }}</span>
             <span>名额 {{ project.capacity }} · 已入组 {{ project.currentMembers }}</span>
             <span>录取上限 {{ project.offerLimit }} · 已发 {{ project.activeOfferCount }}</span>
@@ -82,23 +77,23 @@
         <div v-for="application in visibleApplications" :key="application.applicationId" class="application-card">
           <div class="app-top">
             <div>
-              <h4>{{ application.student.name }}</h4>
+              <h4>{{ text(application.student.name) }}</h4>
               <p class="muted">
-                {{ application.projectTitle }} · {{ application.student.department }} ·
-                {{ application.student.major }} · {{ gradeText(application.student.grade) }}
+                {{ text(application.projectTitle) }} · {{ text(application.student.department) }} ·
+                {{ text(application.student.major) }} · {{ gradeText(application.student.grade) }}
               </p>
             </div>
             <el-tag :type="statusTag(application.status)">{{ statusText(application.status) }}</el-tag>
           </div>
 
-          <p class="muted">技能：{{ (application.student.skills || []).join('、') || '暂无' }}</p>
-          <p class="muted">简历：{{ application.selectedResumeUrl }}</p>
-          <p class="cover-letter">申请动机：{{ application.coverLetter }}</p>
+          <p class="muted">技能：{{ displayList(application.student.skills).join('、') || '暂无' }}</p>
+          <p class="muted">简历：{{ text(application.selectedResumeUrl) }}</p>
+          <p class="cover-letter">申请动机：{{ text(application.coverLetter) }}</p>
 
           <div v-if="application.interviewSlots?.length" class="slot-box">
             <strong>候选面试时间</strong>
-            <span>{{ application.interviewSlots.join(' ｜ ') }}</span>
-            <span v-if="application.selectedInterviewSlot">学生已确认：{{ application.selectedInterviewSlot }}</span>
+            <span>{{ displayList(application.interviewSlots).join(' / ') }}</span>
+            <span v-if="application.selectedInterviewSlot">学生已确认：{{ text(application.selectedInterviewSlot) }}</span>
           </div>
 
           <div class="action-grid">
@@ -111,11 +106,7 @@
               <el-option label="组长候选人" value="GROUP_LEADER" />
             </el-select>
 
-            <el-button
-              v-if="canInviteInterview(application.status)"
-              plain
-              @click="openInterviewDialog(application)"
-            >
+            <el-button v-if="canInviteInterview(application.status)" plain @click="openInterviewDialog(application)">
               发送面试邀请
             </el-button>
 
@@ -151,8 +142,8 @@
 
     <el-dialog v-model="interviewDialogVisible" width="640px" title="安排面试">
       <div v-if="currentInterviewApplication" class="dialog-copy">
-        <h3>{{ currentInterviewApplication.student.name }}</h3>
-        <p class="muted">{{ currentInterviewApplication.projectTitle }}</p>
+        <h3>{{ text(currentInterviewApplication.student.name) }}</h3>
+        <p class="muted">{{ text(currentInterviewApplication.projectTitle) }}</p>
       </div>
 
       <div class="picker-panel">
@@ -205,23 +196,7 @@ const slotDraft = reactive({
   time: ''
 })
 
-const timeOptions = [
-  '09:00',
-  '09:30',
-  '10:00',
-  '10:30',
-  '11:00',
-  '11:30',
-  '13:30',
-  '14:00',
-  '14:30',
-  '15:00',
-  '15:30',
-  '16:00',
-  '16:30',
-  '17:00'
-]
-
+const timeOptions = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00']
 const visibleApplications = computed(() => dashboard.value.applications || [])
 
 async function fetchDashboard() {
@@ -238,12 +213,12 @@ function canInviteInterview(status) {
 }
 
 function canIssueDecision(status) {
-  return ['PENDING', 'INTERVIEW_ACCEPTED', 'WAITLISTED', 'OFFERED'].includes(status)
+  return ['INTERVIEW_ACCEPTED', 'WAITLISTED', 'OFFERED'].includes(status)
 }
 
 function openInterviewDialog(application) {
   currentInterviewApplication.value = application
-  interviewSlots.value = application.interviewSlots?.length ? [...application.interviewSlots] : []
+  interviewSlots.value = displayList(application.interviewSlots)
   slotDraft.date = ''
   slotDraft.time = ''
   interviewDialogVisible.value = true
@@ -272,6 +247,11 @@ function removeSlot(index) {
 
 async function sendInterview() {
   if (!currentInterviewApplication.value) {
+    return
+  }
+
+  if (!interviewSlots.value.length) {
+    ElMessage.warning('请至少提供一个备选时间。')
     return
   }
 
@@ -350,6 +330,17 @@ function gradeText(value) {
   return map[value] || value || '未填写'
 }
 
+function text(value) {
+  if (typeof value !== 'string') {
+    return value || ''
+  }
+  return value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+}
+
+function displayList(values) {
+  return (values || []).map((item) => text(item)).filter(Boolean)
+}
+
 onMounted(fetchDashboard)
 </script>
 
@@ -385,7 +376,6 @@ onMounted(fetchDashboard)
   color: #c2410c;
   font-size: 0.75rem;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .panel h2,
