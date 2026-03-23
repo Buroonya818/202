@@ -59,7 +59,8 @@ public record TeacherDashboardResponse(
         String selectedResumeUrl,
         String coverLetter,
         List<String> interviewSlots,
-        String selectedInterviewSlot
+        String selectedInterviewSlot,
+        Boolean interviewAccepted
     ) {}
 
     @Builder

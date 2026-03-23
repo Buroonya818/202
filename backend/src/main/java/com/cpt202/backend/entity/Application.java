@@ -90,6 +90,9 @@ public class Application {
     @Column(name = "selected_interview_slot", length = 50)
     private String selectedInterviewSlot;
 
+    @Column(name = "interview_accepted")
+    private Boolean interviewAccepted;
+
     @Column(name = "offer_expire_at")
     private LocalDateTime offerExpireAt;
 

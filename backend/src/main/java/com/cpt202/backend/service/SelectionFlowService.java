@@ -95,7 +95,7 @@ public class SelectionFlowService {
             .filter(project -> quota == null || Objects.equals(project.getCapacity(), quota))
             .toList();
 
-        int activeApplicationCount = (int) applications.stream().filter(this::isActiveApplication).count();
+        int totalApplicationCount = applications.size();
         boolean hasAcceptedOffer = !memberships.isEmpty();
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
 
@@ -113,8 +113,8 @@ public class SelectionFlowService {
             )
             .summary(
                 StudentDashboardResponse.StudentFlowSummary.builder()
-                    .activeApplicationCount(activeApplicationCount)
-                    .remainingSlots(Math.max(0, MAX_ACTIVE_APPLICATIONS - activeApplicationCount))
+                    .activeApplicationCount(totalApplicationCount)
+                    .remainingSlots(hasAcceptedOffer ? 0 : Math.max(0, MAX_ACTIVE_APPLICATIONS - totalApplicationCount))
                     .hasAcceptedOffer(hasAcceptedOffer)
                     .slided(slided)
                     .build()
@@ -146,12 +146,9 @@ public class SelectionFlowService {
             return Result.failure(400, "You have already applied to this project");
         }
 
-        long activeCount = applicationRepository.findByStudentStudentId(student.getStudentId())
-            .stream()
-            .filter(this::isActiveApplication)
-            .count();
-        if (activeCount >= MAX_ACTIVE_APPLICATIONS) {
-            return Result.failure(400, "A student can only keep 5 active applications");
+        long totalCount = applicationRepository.findByStudentStudentId(student.getStudentId()).size();
+        if (totalCount >= MAX_ACTIVE_APPLICATIONS) {
+            return Result.failure(400, "A student can only apply to 5 projects in total");
         }
 
         if (student.getResumeLinks() == null || !student.getResumeLinks().contains(request.getSelectedResumeUrl())) {
@@ -206,7 +203,7 @@ public class SelectionFlowService {
     public Result<Void> respondInterview(Long accountId, Long applicationId, InterviewResponseRequest request) {
         Student student = getStudentByAccount(accountId);
         Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.INTERVIEW_INVITED) {
+        if (application.getStatus() != ApplicationStatus.PENDING || application.getInterviewSlots() == null || application.getInterviewSlots().isEmpty()) {
             return Result.failure(400, "This application is not waiting for interview feedback");
         }
 
@@ -215,10 +212,10 @@ public class SelectionFlowService {
                 return Result.failure(400, "You must choose one of the provided interview slots");
             }
             application.setSelectedInterviewSlot(request.getSelectedSlot());
-            application.setStatus(ApplicationStatus.INTERVIEW_ACCEPTED);
+            application.setInterviewAccepted(true);
         } else {
             application.setSelectedInterviewSlot(null);
-            application.setStatus(ApplicationStatus.INTERVIEW_DECLINED);
+            application.setInterviewAccepted(false);
         }
 
         applicationRepository.save(application);
@@ -229,7 +226,7 @@ public class SelectionFlowService {
     public Result<Void> decideOffer(Long accountId, Long applicationId, OfferDecisionRequest request) {
         Student student = getStudentByAccount(accountId);
         Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.OFFERED) {
+        if (application.getStatus() != ApplicationStatus.PROVISIONAL_ACCEPTED) {
             return Result.failure(400, "This application does not currently have an offer");
         }
 
@@ -237,11 +234,10 @@ public class SelectionFlowService {
             application.setStatus(ApplicationStatus.ACCEPTED);
             applicationRepository.save(application);
             createOrUpdateMember(application);
-            invalidateOtherApplications(student.getStudentId(), application.getApplicationId());
+            rejectOtherApplications(student.getStudentId(), application.getApplicationId());
         } else {
             application.setStatus(ApplicationStatus.REJECTED);
             applicationRepository.save(application);
-            cascadeOffer(application.getProject().getProjectCode());
         }
 
         syncProjectMemberCount(application.getProject().getProjectCode());
@@ -288,7 +284,7 @@ public class SelectionFlowService {
                     .totalApplications(applications.size())
                     .totalOffers((int) applications.stream().filter(this::isActiveOffer).count())
                     .totalAccepted((int) applications.stream().filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED).count())
-                    .totalWaitlisted((int) applications.stream().filter(application -> application.getStatus() == ApplicationStatus.WAITLISTED).count())
+                    .totalWaitlisted(0)
                     .build()
             )
             .departments(applications.stream().map(application -> application.getStudent().getDepartment()).filter(Objects::nonNull).distinct().sorted().toList())
@@ -312,7 +308,8 @@ public class SelectionFlowService {
 
         application.setInterviewSlots(slots);
         application.setSelectedInterviewSlot(null);
-        application.setStatus(ApplicationStatus.INTERVIEW_INVITED);
+        application.setStatus(ApplicationStatus.PENDING);
+        application.setInterviewAccepted(null);
         applicationRepository.save(application);
         return Result.success("Interview invitation sent", null);
     }
@@ -331,9 +328,11 @@ public class SelectionFlowService {
             .collect(Collectors.toMap(Application::getApplicationId, application -> application));
 
         Set<Long> offerIds = new HashSet<>(optionalList(request.getOfferApplicationIds()));
-        Set<Long> waitlistIds = new HashSet<>(optionalList(request.getWaitlistApplicationIds()));
         Set<Long> rejectIds = new HashSet<>(optionalList(request.getRejectApplicationIds()));
-        if (!isDisjoint(offerIds, waitlistIds, rejectIds)) {
+        if (!optionalList(request.getWaitlistApplicationIds()).isEmpty()) {
+            return Result.failure(400, "Waiting list is not supported in the current workflow");
+        }
+        if (!isDisjoint(offerIds, Set.of(), rejectIds)) {
             return Result.failure(400, "The same application cannot appear in multiple decision lists");
         }
 
@@ -348,23 +347,15 @@ public class SelectionFlowService {
             return Result.failure(400, "Offer count exceeds the 1.2x over-booking limit");
         }
 
-        int waitingRank = 1;
-        for (Long applicationId : waitlistIds) {
-            Application application = applicationMap.get(applicationId);
-            if (application == null) {
-                return Result.failure(400, "Waitlist application does not belong to this project");
-            }
-            application.setStatus(ApplicationStatus.WAITLISTED);
-            application.setWaitingRank(waitingRank++);
-            application.setOfferExpireAt(null);
-        }
-
         for (Long applicationId : offerIds) {
             Application application = applicationMap.get(applicationId);
             if (application == null) {
                 return Result.failure(400, "Offer application does not belong to this project");
             }
-            application.setStatus(ApplicationStatus.OFFERED);
+            if (!Boolean.TRUE.equals(application.getInterviewAccepted())) {
+                return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
+            }
+            application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
             application.setWaitingRank(null);
             application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
         }
@@ -373,6 +364,9 @@ public class SelectionFlowService {
             Application application = applicationMap.get(applicationId);
             if (application == null) {
                 return Result.failure(400, "Rejected application does not belong to this project");
+            }
+            if (application.getInterviewAccepted() == null) {
+                return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
             }
             application.setStatus(ApplicationStatus.REJECTED);
             application.setWaitingRank(null);
@@ -387,8 +381,8 @@ public class SelectionFlowService {
     public Result<Void> assignRole(Long accountId, Long applicationId, AssignRoleRequest request) {
         Teacher teacher = getTeacherByAccount(accountId);
         Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-        if (!Set.of(ApplicationStatus.OFFERED, ApplicationStatus.ACCEPTED, ApplicationStatus.WAITLISTED).contains(application.getStatus())) {
-            return Result.failure(400, "Roles can only be assigned to offered, accepted, or waitlisted applicants");
+        if (!Set.of(ApplicationStatus.PROVISIONAL_ACCEPTED, ApplicationStatus.ACCEPTED).contains(application.getStatus())) {
+            return Result.failure(400, "Roles can only be assigned to provisionally accepted or accepted applicants");
         }
 
         application.setAssignedRole(request.getRole());
@@ -448,6 +442,7 @@ public class SelectionFlowService {
             .assignedRole(application.getAssignedRole())
             .interviewSlots(application.getInterviewSlots())
             .selectedInterviewSlot(application.getSelectedInterviewSlot())
+            .interviewAccepted(application.getInterviewAccepted())
             .waitingRank(application.getWaitingRank())
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
@@ -473,7 +468,7 @@ public class SelectionFlowService {
             .currentMembers(project.getCurrentMembers())
             .offerLimit(calculateOfferLimit(project.getCapacity()))
             .activeOfferCount((int) applications.stream().filter(this::isActiveOffer).count())
-            .waitlistCount((int) applications.stream().filter(application -> application.getStatus() == ApplicationStatus.WAITLISTED).count())
+            .waitlistCount(0)
             .build();
     }
 
@@ -491,6 +486,7 @@ public class SelectionFlowService {
             .coverLetter(application.getCoverLetter())
             .interviewSlots(application.getInterviewSlots())
             .selectedInterviewSlot(application.getSelectedInterviewSlot())
+            .interviewAccepted(application.getInterviewAccepted())
             .student(
                 TeacherDashboardResponse.StudentCard.builder()
                     .studentId(application.getStudent().getStudentId())
@@ -505,48 +501,22 @@ public class SelectionFlowService {
             .build();
     }
 
-    private void invalidateOtherApplications(Long studentId, Long acceptedApplicationId) {
+    private void rejectOtherApplications(Long studentId, Long acceptedApplicationId) {
         List<Application> applications = applicationRepository.findByStudentStudentId(studentId);
         for (Application application : applications) {
             if (Objects.equals(application.getApplicationId(), acceptedApplicationId)) {
                 continue;
             }
-            if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.INVALIDATED).contains(application.getStatus())) {
-                application.setStatus(ApplicationStatus.INVALIDATED);
+            if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
+                application.setStatus(ApplicationStatus.REJECTED);
                 application.setOfferExpireAt(null);
                 application.setWaitingRank(null);
+                application.setInterviewSlots(null);
+                application.setSelectedInterviewSlot(null);
+                application.setInterviewAccepted(null);
             }
         }
         applicationRepository.saveAll(applications);
-    }
-
-    private void cascadeOffer(String projectCode) {
-        List<Application> applications = applicationRepository.findByProjectProjectCode(projectCode);
-        Optional<Application> nextWaitlisted = applications.stream()
-            .filter(application -> application.getStatus() == ApplicationStatus.WAITLISTED)
-            .sorted(Comparator.comparing(Application::getWaitingRank, Comparator.nullsLast(Integer::compareTo)))
-            .findFirst();
-
-        nextWaitlisted.ifPresent(application -> {
-            application.setStatus(ApplicationStatus.OFFERED);
-            application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
-            application.setWaitingRank(null);
-            applicationRepository.save(application);
-            resequenceWaitingList(projectCode);
-        });
-    }
-
-    private void resequenceWaitingList(String projectCode) {
-        List<Application> waitlisted = applicationRepository.findByProjectProjectCode(projectCode).stream()
-            .filter(application -> application.getStatus() == ApplicationStatus.WAITLISTED)
-            .sorted(Comparator.comparing(Application::getWaitingRank, Comparator.nullsLast(Integer::compareTo)))
-            .toList();
-
-        int rank = 1;
-        for (Application application : waitlisted) {
-            application.setWaitingRank(rank++);
-        }
-        applicationRepository.saveAll(waitlisted);
     }
 
     private void createOrUpdateMember(Application application) {
@@ -571,15 +541,11 @@ public class SelectionFlowService {
     }
 
     private boolean isActiveOffer(Application application) {
-        return application.getStatus() == ApplicationStatus.OFFERED || application.getStatus() == ApplicationStatus.ACCEPTED;
-    }
-
-    private boolean isActiveApplication(Application application) {
-        return !Set.of(ApplicationStatus.WITHDRAWN, ApplicationStatus.REJECTED, ApplicationStatus.INVALIDATED, ApplicationStatus.ACCEPTED).contains(application.getStatus());
+        return application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED || application.getStatus() == ApplicationStatus.ACCEPTED;
     }
 
     private boolean isTerminalForStudent(Application application) {
-        return Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.INVALIDATED).contains(application.getStatus());
+        return Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus());
     }
 
     private int calculateOfferLimit(Integer capacity) {

@@ -12,7 +12,7 @@
 
       <div class="summary-grid">
         <div class="summary-card">
-          <span>有效申请数</span>
+          <span>申请总数</span>
           <strong>{{ dashboard.summary?.activeApplicationCount || 0 }}</strong>
         </div>
         <div class="summary-card">
@@ -20,8 +20,8 @@
           <strong>{{ dashboard.summary?.remainingSlots || 0 }}</strong>
         </div>
         <div class="summary-card">
-          <span>是否已录取</span>
-          <strong>{{ dashboard.summary?.hasAcceptedOffer ? '是' : '否' }}</strong>
+          <span>是否已确认录取</span>
+          <strong>{{ dashboard.summary?.hasAcceptedOffer ? '已被录取' : '否' }}</strong>
         </div>
         <div class="summary-card">
           <span>滑档状态</span>
@@ -44,23 +44,13 @@
           <div class="filters">
             <el-input v-model="filters.keyword" placeholder="关键词搜索" clearable @change="fetchDashboard" />
             <el-select v-model="filters.department" placeholder="教师院系" clearable @change="fetchDashboard">
-              <el-option
-                v-for="item in displayList(dashboard.departments)"
-                :key="item"
-                :label="item"
-                :value="item"
-              />
+              <el-option v-for="item in displayList(dashboard.departments)" :key="item" :label="item" :value="item" />
             </el-select>
             <el-select v-model="filters.tag" placeholder="项目标签" clearable @change="fetchDashboard">
               <el-option v-for="item in displayList(dashboard.tags)" :key="item" :label="item" :value="item" />
             </el-select>
             <el-select v-model="filters.teacherName" placeholder="教师姓名" clearable @change="fetchDashboard">
-              <el-option
-                v-for="item in displayList(dashboard.teacherNames)"
-                :key="item"
-                :label="item"
-                :value="item"
-              />
+              <el-option v-for="item in displayList(dashboard.teacherNames)" :key="item" :label="item" :value="item" />
             </el-select>
             <el-input-number v-model="filters.quota" :min="1" :max="20" placeholder="名额" @change="fetchDashboard" />
           </div>
@@ -103,7 +93,7 @@
               <div class="actions-row">
                 <el-button
                   type="primary"
-                  :disabled="Boolean(project.application) || dashboard.summary?.hasAcceptedOffer"
+                  :disabled="Boolean(project.application) || (dashboard.summary?.remainingSlots || 0) <= 0"
                   @click="openApplyDialog(project)"
                 >
                   提交申请
@@ -138,7 +128,7 @@
             <p class="muted">使用简历：{{ text(application.selectedResumeUrl) }}</p>
             <p class="cover-letter">申请动机：{{ text(application.coverLetter) }}</p>
 
-            <div v-if="application.interviewSlots?.length" class="interview-box">
+            <div v-if="showInterviewBox(application)" class="interview-box">
               <p class="box-title">面试备选时间</p>
               <el-radio-group v-model="selectedInterviewSlots[application.applicationId]">
                 <el-radio v-for="slot in displayList(application.interviewSlots)" :key="slot" :label="slot">
@@ -147,48 +137,37 @@
               </el-radio-group>
             </div>
 
+            <div v-if="application.interviewAccepted === true && application.selectedInterviewSlot" class="interview-box">
+              <p class="box-title">已确认面试时间</p>
+              <p>{{ text(application.selectedInterviewSlot) }}</p>
+            </div>
+
+            <div v-if="application.interviewAccepted === false" class="interview-box">
+              <p class="box-title">面试反馈</p>
+              <p>你已拒绝该项目面试。</p>
+            </div>
+
             <div class="actions-wrap">
-              <el-button
-                v-if="application.status === 'PENDING'"
-                plain
-                type="danger"
-                @click="withdrawOne(application.applicationId)"
-              >
+              <el-button v-if="canWithdraw(application)" plain type="danger" @click="withdrawOne(application.applicationId)">
                 撤回申请
               </el-button>
-              <el-button
-                v-if="application.status === 'INTERVIEW_INVITED'"
-                type="primary"
-                @click="respondInterview(application.applicationId, true)"
-              >
+              <el-button v-if="canRespondInterview(application)" type="primary" @click="respondInterview(application.applicationId, true)">
                 接受面试
               </el-button>
-              <el-button
-                v-if="application.status === 'INTERVIEW_INVITED'"
-                plain
-                @click="respondInterview(application.applicationId, false)"
-              >
+              <el-button v-if="canRespondInterview(application)" plain @click="respondInterview(application.applicationId, false)">
                 拒绝面试
               </el-button>
-              <el-button
-                v-if="application.status === 'OFFERED'"
-                type="success"
-                @click="decideOffer(application.applicationId, true)"
-              >
-                接受录取通知
+              <el-button v-if="application.status === 'PROVISIONAL_ACCEPTED'" type="success" @click="decideOffer(application.applicationId, true)">
+                接受录取
               </el-button>
-              <el-button
-                v-if="application.status === 'OFFERED'"
-                plain
-                type="danger"
-                @click="decideOffer(application.applicationId, false)"
-              >
-                放弃录取通知
+              <el-button v-if="application.status === 'PROVISIONAL_ACCEPTED'" plain type="danger" @click="decideOffer(application.applicationId, false)">
+                放弃录取
               </el-button>
             </div>
 
-            <p v-if="application.offerExpireAt" class="deadline">录取通知截止时间：{{ formatTime(application.offerExpireAt) }}</p>
-            <p v-if="application.waitingRank" class="deadline">候补顺位：第 {{ application.waitingRank }} 位</p>
+            <p v-if="application.offerExpireAt && application.status === 'PROVISIONAL_ACCEPTED'" class="deadline">
+              决策截止时间：{{ formatTime(application.offerExpireAt) }}
+            </p>
           </div>
         </div>
 
@@ -281,10 +260,7 @@ function openApplyDialog(project) {
 }
 
 async function submitApplication() {
-  if (!selectedProject.value) {
-    return
-  }
-
+  if (!selectedProject.value) return
   submitting.value = true
   try {
     const response = await api.post('/flow/student/applications', {
@@ -346,26 +322,33 @@ async function decideOffer(applicationId, accepted) {
   }
 }
 
+function canWithdraw(application) {
+  return application.status === 'PENDING' && !application.interviewSlots?.length
+}
+
+function canRespondInterview(application) {
+  return application.status === 'PENDING' && application.interviewSlots?.length && application.interviewAccepted == null
+}
+
+function showInterviewBox(application) {
+  return application.status === 'PENDING' && application.interviewSlots?.length && application.interviewAccepted == null
+}
+
 function statusText(status) {
   const map = {
-    PENDING: '待处理',
-    INTERVIEW_INVITED: '待确认面试',
-    INTERVIEW_ACCEPTED: '已接受面试',
-    INTERVIEW_DECLINED: '已拒绝面试',
-    WAITLISTED: '候补中',
-    OFFERED: '已收到录取通知',
-    ACCEPTED: '已确认录取',
-    REJECTED: '已拒绝',
-    WITHDRAWN: '已撤回',
-    INVALIDATED: '已作废'
+    PENDING: 'Pending',
+    PROVISIONAL_ACCEPTED: 'Provisional Accepted',
+    ACCEPTED: 'Accepted',
+    REJECTED: 'Rejected',
+    WITHDRAWN: 'Withdrawn'
   }
   return map[status] || status
 }
 
 function statusTag(status) {
-  if (['ACCEPTED', 'OFFERED'].includes(status)) return 'success'
-  if (['WAITLISTED', 'INTERVIEW_INVITED', 'INTERVIEW_ACCEPTED'].includes(status)) return 'warning'
-  if (['REJECTED', 'WITHDRAWN', 'INVALIDATED', 'INTERVIEW_DECLINED'].includes(status)) return 'danger'
+  if (status === 'ACCEPTED') return 'success'
+  if (status === 'PROVISIONAL_ACCEPTED') return 'warning'
+  if (['REJECTED', 'WITHDRAWN'].includes(status)) return 'danger'
   return 'info'
 }
 
@@ -385,16 +368,12 @@ function gradeText(value) {
 }
 
 function formatTime(value) {
-  if (!value) {
-    return '-'
-  }
+  if (!value) return '-'
   return value.replace('T', ' ')
 }
 
 function text(value) {
-  if (typeof value !== 'string') {
-    return value || ''
-  }
+  if (typeof value !== 'string') return value || ''
   return value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
 }
 

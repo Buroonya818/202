@@ -13,16 +13,16 @@
           <strong>{{ dashboard.summary?.totalApplications || 0 }}</strong>
         </div>
         <div class="summary-card">
-          <span>当前录取意向</span>
+          <span>待学生确认录取</span>
           <strong>{{ dashboard.summary?.totalOffers || 0 }}</strong>
         </div>
         <div class="summary-card">
-          <span>已录取</span>
+          <span>已确认录取</span>
           <strong>{{ dashboard.summary?.totalAccepted || 0 }}</strong>
         </div>
         <div class="summary-card">
-          <span>候补中</span>
-          <strong>{{ dashboard.summary?.totalWaitlisted || 0 }}</strong>
+          <span>Offer 上限</span>
+          <strong>{{ currentOfferLimit }}</strong>
         </div>
       </div>
     </div>
@@ -67,8 +67,7 @@
             <strong>{{ text(project.title) }}</strong>
             <span>{{ project.projectCode }}</span>
             <span>名额 {{ project.capacity }} · 已入组 {{ project.currentMembers }}</span>
-            <span>录取上限 {{ project.offerLimit }} · 已发 {{ project.activeOfferCount }}</span>
-            <span>候补人数 {{ project.waitlistCount }}</span>
+            <span>Offer 上限 {{ project.offerLimit }} · 已发 {{ project.activeOfferCount }}</span>
           </article>
         </div>
 
@@ -91,9 +90,17 @@
           <p class="cover-letter">申请动机：{{ text(application.coverLetter) }}</p>
 
           <div v-if="application.interviewSlots?.length" class="slot-box">
-            <strong>候选面试时间</strong>
+            <strong>面试时间</strong>
             <span>{{ displayList(application.interviewSlots).join(' / ') }}</span>
-            <span v-if="application.selectedInterviewSlot">学生已确认：{{ text(application.selectedInterviewSlot) }}</span>
+            <span v-if="application.interviewAccepted === true && application.selectedInterviewSlot">
+              学生确认：{{ text(application.selectedInterviewSlot) }}
+            </span>
+            <span v-else-if="application.interviewAccepted === false">
+              学生已拒绝面试
+            </span>
+            <span v-else>
+              等待学生反馈
+            </span>
           </div>
 
           <div class="action-grid">
@@ -106,33 +113,13 @@
               <el-option label="组长候选人" value="GROUP_LEADER" />
             </el-select>
 
-            <el-button v-if="canInviteInterview(application.status)" plain @click="openInterviewDialog(application)">
+            <el-button v-if="canInviteInterview(application)" plain @click="openInterviewDialog(application)">
               发送面试邀请
             </el-button>
-
-            <el-button
-              v-if="canIssueDecision(application.status)"
-              type="success"
-              @click="submitSingleDecision(application, 'OFFER')"
-            >
-              发放录取通知
+            <el-button v-if="canIssueOffer(application)" type="success" @click="submitSingleDecision(application, 'OFFER')">
+              发放录取
             </el-button>
-
-            <el-button
-              v-if="canIssueDecision(application.status)"
-              type="warning"
-              plain
-              @click="submitSingleDecision(application, 'WAITLIST')"
-            >
-              加入候补
-            </el-button>
-
-            <el-button
-              v-if="canIssueDecision(application.status)"
-              type="danger"
-              plain
-              @click="submitSingleDecision(application, 'REJECT')"
-            >
+            <el-button v-if="canIssueReject(application)" type="danger" plain @click="submitSingleDecision(application, 'REJECT')">
               发拒信
             </el-button>
           </div>
@@ -198,22 +185,29 @@ const slotDraft = reactive({
 
 const timeOptions = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00']
 const visibleApplications = computed(() => dashboard.value.applications || [])
+const currentOfferLimit = computed(() => {
+  const currentProject = (dashboard.value.projects || []).find((item) => item.projectCode === filters.projectCode)
+  return currentProject?.offerLimit ?? '-'
+})
 
 async function fetchDashboard() {
   const response = await api.get('/flow/teacher/dashboard', { params: filters })
   dashboard.value = response.data?.data || {}
-
   for (const application of dashboard.value.applications || []) {
     roleDrafts[application.applicationId] = application.assignedRole || 'MEMBER'
   }
 }
 
-function canInviteInterview(status) {
-  return ['PENDING', 'INTERVIEW_INVITED', 'INTERVIEW_DECLINED'].includes(status)
+function canInviteInterview(application) {
+  return application.status === 'PENDING' && !application.interviewSlots?.length
 }
 
-function canIssueDecision(status) {
-  return ['INTERVIEW_ACCEPTED', 'WAITLISTED', 'OFFERED'].includes(status)
+function canIssueOffer(application) {
+  return application.status === 'PENDING' && application.interviewAccepted === true
+}
+
+function canIssueReject(application) {
+  return application.status === 'PENDING' && application.interviewAccepted != null
 }
 
 function openInterviewDialog(application) {
@@ -229,13 +223,11 @@ function appendSlot() {
     ElMessage.warning('请先选择日期和时间。')
     return
   }
-
   const slot = `${slotDraft.date} ${slotDraft.time}`
   if (interviewSlots.value.includes(slot)) {
     ElMessage.warning('该面试时间已存在。')
     return
   }
-
   interviewSlots.value.push(slot)
   slotDraft.date = ''
   slotDraft.time = ''
@@ -246,15 +238,11 @@ function removeSlot(index) {
 }
 
 async function sendInterview() {
-  if (!currentInterviewApplication.value) {
+  if (!currentInterviewApplication.value) return
+  if (interviewSlots.value.length < 2) {
+    ElMessage.warning('请至少提供两个备选时间。')
     return
   }
-
-  if (!interviewSlots.value.length) {
-    ElMessage.warning('请至少提供一个备选时间。')
-    return
-  }
-
   try {
     const response = await api.post(
       `/flow/teacher/applications/${currentInterviewApplication.value.applicationId}/interview`,
@@ -273,7 +261,6 @@ async function submitSingleDecision(application, decision) {
     const payload = {
       projectCode: application.projectCode,
       offerApplicationIds: decision === 'OFFER' ? [application.applicationId] : [],
-      waitlistApplicationIds: decision === 'WAITLIST' ? [application.applicationId] : [],
       rejectApplicationIds: decision === 'REJECT' ? [application.applicationId] : []
     }
     const response = await api.post('/flow/teacher/offers', payload)
@@ -298,24 +285,19 @@ async function assignRole(application) {
 
 function statusText(status) {
   const map = {
-    PENDING: '待处理',
-    INTERVIEW_INVITED: '待学生确认面试',
-    INTERVIEW_ACCEPTED: '已接受面试',
-    INTERVIEW_DECLINED: '已拒绝面试',
-    WAITLISTED: '候补中',
-    OFFERED: '已发录取通知',
-    ACCEPTED: '已确认录取',
-    REJECTED: '已拒绝',
-    WITHDRAWN: '已撤回',
-    INVALIDATED: '已作废'
+    PENDING: 'Pending',
+    PROVISIONAL_ACCEPTED: 'Provisional Accepted',
+    ACCEPTED: 'Accepted',
+    REJECTED: 'Rejected',
+    WITHDRAWN: 'Withdrawn'
   }
   return map[status] || status
 }
 
 function statusTag(status) {
-  if (['ACCEPTED', 'OFFERED'].includes(status)) return 'success'
-  if (['WAITLISTED', 'INTERVIEW_INVITED', 'INTERVIEW_ACCEPTED'].includes(status)) return 'warning'
-  if (['REJECTED', 'WITHDRAWN', 'INVALIDATED', 'INTERVIEW_DECLINED'].includes(status)) return 'danger'
+  if (status === 'ACCEPTED') return 'success'
+  if (status === 'PROVISIONAL_ACCEPTED') return 'warning'
+  if (['REJECTED', 'WITHDRAWN'].includes(status)) return 'danger'
   return 'info'
 }
 
@@ -331,9 +313,7 @@ function gradeText(value) {
 }
 
 function text(value) {
-  if (typeof value !== 'string') {
-    return value || ''
-  }
+  if (typeof value !== 'string') return value || ''
   return value.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
 }
 

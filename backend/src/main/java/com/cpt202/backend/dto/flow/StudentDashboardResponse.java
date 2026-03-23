@@ -77,6 +77,7 @@ public record StudentDashboardResponse(
         ProjectMemberRole assignedRole,
         List<String> interviewSlots,
         String selectedInterviewSlot,
+        Boolean interviewAccepted,
         Integer waitingRank,
         LocalDateTime offerExpireAt,
         LocalDateTime applyTime

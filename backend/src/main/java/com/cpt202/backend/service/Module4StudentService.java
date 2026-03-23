@@ -367,7 +367,7 @@ public class Module4StudentService {
     private void validateStudentEligibility(Student student, Project project) {
         if (applicationRepository.existsByStudentStudentIdAndStatusIn(
             student.getStudentId(),
-            List.of(ApplicationStatus.ACCEPTED, ApplicationStatus.OFFERED)
+            List.of(ApplicationStatus.ACCEPTED, ApplicationStatus.PROVISIONAL_ACCEPTED)
         )) {
             throw Module4ApiException.conflict(
                 "accepted_project_exists",
@@ -388,10 +388,7 @@ public class Module4StudentService {
             student.getStudentId(),
             List.of(
                 ApplicationStatus.PENDING,
-                ApplicationStatus.INTERVIEW_INVITED,
-                ApplicationStatus.INTERVIEW_ACCEPTED,
-                ApplicationStatus.WAITLISTED,
-                ApplicationStatus.OFFERED,
+                ApplicationStatus.PROVISIONAL_ACCEPTED,
                 ApplicationStatus.ACCEPTED
             )
         );

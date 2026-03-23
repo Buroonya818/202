@@ -1,8 +1,9 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { getScopedStorageKey } from '@/lib/frontendInstance'
 
-const TOKEN_KEY = 'user-token'
-const USER_INFO_KEY = 'user-info'
+const TOKEN_KEY = getScopedStorageKey('user-token')
+const USER_INFO_KEY = getScopedStorageKey('user-info')
 
 function readStoredUserInfo() {
   const raw = localStorage.getItem(USER_INFO_KEY)
