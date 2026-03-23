@@ -4,8 +4,8 @@
       <el-aside width="320px" class="sidebar">
         <div class="brand-card">
           <div>
-            <p class="eyebrow">Root access</p>
-            <h2>Admin Grid</h2>
+            <p class="eyebrow">管理员入口</p>
+            <h2>系统总控台</h2>
           </div>
           <div class="signal-ring">
             <span></span>
@@ -19,11 +19,7 @@
           text-color="#94a3b8"
           active-text-color="#ecfeff"
         >
-          <el-menu-item
-            v-for="item in menuItems"
-            :key="item.index"
-            :index="item.index"
-          >
+          <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
             <el-icon><component :is="item.icon" /></el-icon>
             <span>{{ item.label }}</span>
           </el-menu-item>
@@ -33,8 +29,8 @@
       <el-container class="content-area">
         <el-header class="topbar">
           <div class="header-copy">
-            <p class="eyebrow">Control center / cyber operations</p>
-            <h1>Administrator Dashboard</h1>
+            <p class="eyebrow">系统控制中心</p>
+            <h1>管理员工作台</h1>
           </div>
 
           <div class="header-actions">
@@ -42,7 +38,7 @@
               <el-icon><UserFilled /></el-icon>
               <div>
                 <strong>{{ currentUser }}</strong>
-                <span>System authority</span>
+                <span>系统管理权限</span>
               </div>
             </div>
             <el-button class="logout-button" round color="#22d3ee" plain>
@@ -73,17 +69,17 @@ import {
   UserFilled
 } from '@element-plus/icons-vue'
 
-const currentUser = '管理员用户'
+const currentUser = '管理员'
 const activeMenu = 'screen'
 
 const menuItems = [
-  { index: 'screen', label: '实时数据大屏', icon: Monitor },
+  { index: 'screen', label: '实时数据总览', icon: Monitor },
   { index: 'audit', label: '全局审计日志', icon: DataLine },
-  { index: 'recommend', label: '推荐策略配置 (PBI核心)', icon: Cpu },
-  { index: 'blind', label: '盲审模式控制 (PBI核心)', icon: Lock },
-  { index: 'recruit', label: '二轮招募控制', icon: SwitchButton },
-  { index: 'arbitration', label: 'Q&A 内容仲裁', icon: Connection },
-  { index: 'broadcast', label: '紧急广播与门户管理', icon: Bell }
+  { index: 'recommend', label: '推荐策略配置', icon: Cpu },
+  { index: 'blind', label: '盲审模式控制', icon: Lock },
+  { index: 'recruit', label: '第二轮征集控制', icon: SwitchButton },
+  { index: 'arbitration', label: '问答内容仲裁', icon: Connection },
+  { index: 'broadcast', label: '通知广播与门户管理', icon: Bell }
 ]
 </script>
 

@@ -1,0 +1,122 @@
+package com.cpt202.backend.controller;
+
+import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.AssignRoleRequest;
+import com.cpt202.backend.dto.flow.InterviewInviteRequest;
+import com.cpt202.backend.dto.flow.InterviewResponseRequest;
+import com.cpt202.backend.dto.flow.OfferBatchRequest;
+import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.StudentDashboardResponse;
+import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
+import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
+import com.cpt202.backend.service.SelectionFlowService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/flow")
+public class SelectionFlowController {
+
+    private final SelectionFlowService selectionFlowService;
+
+    public SelectionFlowController(SelectionFlowService selectionFlowService) {
+        this.selectionFlowService = selectionFlowService;
+    }
+
+    @GetMapping("/student/dashboard")
+    public Result<StudentDashboardResponse> getStudentDashboard(
+        HttpServletRequest request,
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String department,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String teacherName,
+        @RequestParam(required = false) Integer quota
+    ) {
+        return selectionFlowService.getStudentDashboard(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @PostMapping("/student/applications")
+    public Result<Void> submitApplication(HttpServletRequest request, @Valid @RequestBody SubmitApplicationRequest body) {
+        return selectionFlowService.submitApplication(getCurrentAccountId(request), body);
+    }
+
+    @PostMapping("/student/applications/{applicationId}/withdraw")
+    public Result<Void> withdrawApplication(HttpServletRequest request, @PathVariable Long applicationId) {
+        return selectionFlowService.withdrawApplication(getCurrentAccountId(request), applicationId);
+    }
+
+    @PostMapping("/student/applications/withdraw-all")
+    public Result<Void> withdrawAll(HttpServletRequest request) {
+        return selectionFlowService.withdrawAllPendingApplications(getCurrentAccountId(request));
+    }
+
+    @PostMapping("/student/applications/{applicationId}/interview-response")
+    public Result<Void> respondInterview(
+        HttpServletRequest request,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody InterviewResponseRequest body
+    ) {
+        return selectionFlowService.respondInterview(getCurrentAccountId(request), applicationId, body);
+    }
+
+    @PostMapping("/student/applications/{applicationId}/offer-response")
+    public Result<Void> decideOffer(
+        HttpServletRequest request,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody OfferDecisionRequest body
+    ) {
+        return selectionFlowService.decideOffer(getCurrentAccountId(request), applicationId, body);
+    }
+
+    @GetMapping("/teacher/dashboard")
+    public Result<TeacherDashboardResponse> getTeacherDashboard(
+        HttpServletRequest request,
+        @RequestParam(required = false) String projectCode,
+        @RequestParam(required = false) String department,
+        @RequestParam(required = false) String major,
+        @RequestParam(required = false) String grade
+    ) {
+        return selectionFlowService.getTeacherDashboard(getCurrentAccountId(request), projectCode, department, major, grade);
+    }
+
+    @PostMapping("/teacher/applications/{applicationId}/interview")
+    public Result<Void> inviteInterview(
+        HttpServletRequest request,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody InterviewInviteRequest body
+    ) {
+        return selectionFlowService.inviteInterview(getCurrentAccountId(request), applicationId, body);
+    }
+
+    @PostMapping("/teacher/offers")
+    public Result<Void> issueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
+        return selectionFlowService.issueOffers(getCurrentAccountId(request), body);
+    }
+
+    @PostMapping("/teacher/applications/{applicationId}/role")
+    public Result<Void> assignRole(
+        HttpServletRequest request,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody AssignRoleRequest body
+    ) {
+        return selectionFlowService.assignRole(getCurrentAccountId(request), applicationId, body);
+    }
+
+    private Long getCurrentAccountId(HttpServletRequest request) {
+        Object value = request.getAttribute("currentAccountId");
+        if (value instanceof Long longValue) {
+            return longValue;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        throw new IllegalArgumentException("Missing current account context");
+    }
+}

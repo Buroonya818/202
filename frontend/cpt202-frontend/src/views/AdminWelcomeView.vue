@@ -1,8 +1,10 @@
 <template>
   <section class="welcome-panel admin-panel">
-    <p class="tag">Admin Overview</p>
-    <h2>欢迎来到管理员控制中枢</h2>
-    <p>这里是管理员端默认占位视图。后续可继续挂载实时监控、推荐策略、盲审控制与内容仲裁等模块。</p>
+    <p class="tag">管理员概览</p>
+    <h2>欢迎进入管理员控制中心</h2>
+    <p>
+      这里预留给第二轮志愿征集、系统监控、审核策略和全局广播等管理功能。当前阶段重点仍是学生与教师双选流程的完整演示。
+    </p>
   </section>
 </template>
 

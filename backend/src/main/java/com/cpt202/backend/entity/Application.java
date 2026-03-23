@@ -1,7 +1,10 @@
 package com.cpt202.backend.entity;
 
+import com.cpt202.backend.config.JpaConverterJson;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -17,6 +20,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -60,6 +64,27 @@ public class Application {
     @Column(name = "cover_letter", length = 1000)
     private String coverLetter;
 
+    @Column(name = "selected_resume_url", length = 500)
+    private String selectedResumeUrl;
+
+    // Stores teacher-provided candidate interview slots in ISO date-time text.
+    @Convert(converter = JpaConverterJson.class)
+    @Column(name = "interview_slots")
+    private List<String> interviewSlots;
+
+    @Column(name = "selected_interview_slot", length = 50)
+    private String selectedInterviewSlot;
+
+    @Column(name = "offer_expire_at")
+    private LocalDateTime offerExpireAt;
+
+    @Column(name = "waiting_rank")
+    private Integer waitingRank;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assigned_role", length = 20)
+    private ProjectMemberRole assignedRole;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_code", nullable = false)
     private Project project;
@@ -91,6 +116,9 @@ public class Application {
         }
         if (status == null) {
             status = ApplicationStatus.PENDING;
+        }
+        if (assignedRole == null) {
+            assignedRole = ProjectMemberRole.MEMBER;
         }
     }
 }
