@@ -12,6 +12,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Optional<Account> findByUsernameOrEmailOrPhone(String username, String email, String phone);
 
+    Optional<Account> findByStudentStudentId(Long studentId);
+
+    Optional<Account> findByTeacherTeacherId(Long teacherId);
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);

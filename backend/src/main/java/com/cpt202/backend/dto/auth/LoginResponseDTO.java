@@ -1,6 +1,7 @@
 package com.cpt202.backend.dto.auth;
 
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.PreferredLanguage;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -16,4 +17,5 @@ public class LoginResponseDTO {
     private AccountIdentity identity;
     private Boolean isActive;
     private String displayName;
+    private PreferredLanguage preferredLanguage;
 }

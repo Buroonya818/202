@@ -2,6 +2,7 @@ package com.cpt202.backend.entity;
 
 import com.cpt202.backend.config.JpaConverterJson;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.PreferredLanguage;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -88,6 +89,11 @@ public class Account {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_language", nullable = false, length = 20)
+    private PreferredLanguage preferredLanguage = PreferredLanguage.ENGLISH;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

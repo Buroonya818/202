@@ -2,14 +2,20 @@ package com.cpt202.backend;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.QaPost;
 import com.cpt202.backend.entity.Student;
+import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ProjectStatus;
+import com.cpt202.backend.enums.QaPostStatus;
+import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.QaPostRepository;
 import com.cpt202.backend.repository.StudentRepository;
+import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.repository.TeacherRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
@@ -37,6 +43,8 @@ public class DataLoader implements CommandLineRunner {
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
     private final ProjectRepository projectRepository;
+    private final SystemPolicySettingsRepository systemPolicySettingsRepository;
+    private final QaPostRepository qaPostRepository;
     private final ObjectMapper objectMapper;
     private final BCryptPasswordEncoder passwordEncoder;
 
@@ -45,6 +53,8 @@ public class DataLoader implements CommandLineRunner {
         StudentRepository studentRepository,
         TeacherRepository teacherRepository,
         ProjectRepository projectRepository,
+        SystemPolicySettingsRepository systemPolicySettingsRepository,
+        QaPostRepository qaPostRepository,
         ObjectMapper objectMapper,
         BCryptPasswordEncoder passwordEncoder
     ) {
@@ -52,6 +62,8 @@ public class DataLoader implements CommandLineRunner {
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.projectRepository = projectRepository;
+        this.systemPolicySettingsRepository = systemPolicySettingsRepository;
+        this.qaPostRepository = qaPostRepository;
         this.objectMapper = objectMapper;
         this.passwordEncoder = passwordEncoder;
     }
@@ -140,6 +152,15 @@ public class DataLoader implements CommandLineRunner {
                 .build();
             accountRepository.save(adminAccount);
 
+            systemPolicySettingsRepository.save(
+                SystemPolicySettings.builder()
+                    .settingsId(1L)
+                    .blindRecruiting(false)
+                    .secondRoundEnabled(false)
+                    .recommendationPolicy(RecommendationPolicy.DEFAULT)
+                    .build()
+            );
+
             List<ProjectDTO> projectDTOs = initData.getProjects() == null ? List.of() : initData.getProjects();
             for (ProjectDTO projectDTO : projectDTOs) {
                 Integer teacherIndex = projectDTO.getTeacherIndex();
@@ -168,8 +189,42 @@ public class DataLoader implements CommandLineRunner {
                 projectRepository.save(project);
             }
 
+            qaPostRepository.save(
+                QaPost.builder()
+                    .authorAccountId(adminAccount.getAccountId())
+                    .authorDisplayName("System Notice")
+                    .authorIdentity(AccountIdentity.ADMIN)
+                    .title("How does second-round selection work?")
+                    .content("Unmatched students can continue applying to projects that still have open vacancies after initialization.")
+                    .status(QaPostStatus.ACTIVE)
+                    .build()
+            );
+            qaPostRepository.save(
+                QaPost.builder()
+                    .authorAccountId(adminAccount.getAccountId())
+                    .authorDisplayName("Teaching Support")
+                    .authorIdentity(AccountIdentity.ADMIN)
+                    .title("Resume tips for blind recruiting")
+                    .content("Make sure your selected resume clearly shows the evidence you want supervisors to review during blind mode.")
+                    .status(QaPostStatus.ACTIVE)
+                    .build()
+            );
+            qaPostRepository.save(
+                QaPost.builder()
+                    .authorAccountId(adminAccount.getAccountId())
+                    .authorDisplayName("Anonymous Student")
+                    .authorIdentity(AccountIdentity.STUDENT)
+                    .title("Reported content example")
+                    .content("This sample post is pre-masked so administrators can test moderation actions.")
+                    .status(QaPostStatus.MASKED)
+                    .masked(true)
+                    .reportCount(1)
+                    .lastReportReason("Seeded moderation demo")
+                    .build()
+            );
+
             log.info(
-                "Init data loaded successfully: teachers={}, students={}, projects={}, admin=1",
+                "Init data loaded successfully: teachers={}, students={}, projects={}, admin=1, qaPosts=3",
                 savedTeachers.size(),
                 studentDTOs.size(),
                 projectDTOs.size()

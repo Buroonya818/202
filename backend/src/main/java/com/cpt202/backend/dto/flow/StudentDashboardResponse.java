@@ -2,6 +2,7 @@ package com.cpt202.backend.dto.flow;
 
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,12 +12,14 @@ import lombok.Builder;
 public record StudentDashboardResponse(
     StudentSummary student,
     StudentFlowSummary summary,
+    PolicySnapshot policy,
     List<String> departments,
     List<String> tags,
     List<String> teacherNames,
     List<ProjectCard> projects,
     List<ApplicationCard> applications,
-    List<MemberCard> memberships
+    List<MemberCard> memberships,
+    List<DelegatedReviewProject> delegatedReviews
 ) {
     @Builder
     public record StudentSummary(
@@ -38,6 +41,14 @@ public record StudentDashboardResponse(
     ) {}
 
     @Builder
+    public record PolicySnapshot(
+        boolean secondRoundEnabled,
+        boolean blindRecruiting,
+        RecommendationPolicy recommendationPolicy,
+        LocalDateTime secondRoundInitializedAt
+    ) {}
+
+    @Builder
     public record ProjectCard(
         String projectCode,
         String title,
@@ -47,6 +58,8 @@ public record StudentDashboardResponse(
         Integer raPositions,
         List<String> requiredSkills,
         List<String> tags,
+        boolean favorited,
+        boolean secondRoundProject,
         TeacherCard teacher,
         ApplicationCard application
     ) {}
@@ -79,6 +92,7 @@ public record StudentDashboardResponse(
         String selectedInterviewSlot,
         Boolean interviewAccepted,
         Integer waitingRank,
+        boolean secondRoundApplication,
         LocalDateTime offerExpireAt,
         LocalDateTime applyTime
     ) {}
@@ -90,5 +104,26 @@ public record StudentDashboardResponse(
         String projectTitle,
         ProjectMemberRole role,
         LocalDateTime joinTime
+    ) {}
+
+    @Builder
+    public record DelegatedReviewProject(
+        String projectCode,
+        String projectTitle,
+        List<DelegatedApplicationCard> applications
+    ) {}
+
+    @Builder
+    public record DelegatedApplicationCard(
+        Long applicationId,
+        Long studentId,
+        String studentName,
+        String department,
+        String major,
+        StudentGrade grade,
+        String selectedResumeUrl,
+        String coverLetter,
+        LocalDateTime applyTime,
+        ApplicationStatus status
     ) {}
 }

@@ -1,6 +1,7 @@
 package com.cpt202.backend.dto.auth;
 
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.PreferredLanguage;
 import com.cpt202.backend.enums.StudentGrade;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ public class UserInfoResponseDTO {
     private String phone;
     private AccountIdentity identity;
     private Boolean isActive;
+    private PreferredLanguage preferredLanguage;
 
     private Long studentId;
     private Long teacherId;

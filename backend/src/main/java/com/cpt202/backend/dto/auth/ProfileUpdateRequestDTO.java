@@ -1,5 +1,6 @@
 package com.cpt202.backend.dto.auth;
 
+import com.cpt202.backend.enums.PreferredLanguage;
 import com.cpt202.backend.enums.StudentGrade;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
@@ -28,4 +29,6 @@ public class ProfileUpdateRequestDTO {
 
     @Email(message = "Invalid email format")
     private String email;
+
+    private PreferredLanguage preferredLanguage;
 }

@@ -90,6 +90,16 @@ public class Project {
     @Column(name = "status", nullable = false, length = 20)
     private ProjectStatus status;
 
+    @Builder.Default
+    @Column(name = "second_round_requested", nullable = false)
+    private Boolean secondRoundRequested = false;
+
+    @Column(name = "second_round_requested_at")
+    private LocalDateTime secondRoundRequestedAt;
+
+    @Column(name = "delegated_reviewer_account_id")
+    private Long delegatedReviewerAccountId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher teacher;
@@ -114,6 +124,9 @@ public class Project {
         }
         if (status == null) {
             status = ProjectStatus.AVAILABLE;
+        }
+        if (secondRoundRequested == null) {
+            secondRoundRequested = false;
         }
         if (cycleCode == null || cycleCode.isBlank()) {
             cycleCode = "2026-Spring";

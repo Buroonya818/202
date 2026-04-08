@@ -2,6 +2,7 @@ package com.cpt202.backend.dto.flow;
 
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,6 +12,7 @@ import lombok.Builder;
 public record TeacherDashboardResponse(
     TeacherSummary teacher,
     TeacherFlowSummary summary,
+    PolicySnapshot policy,
     List<String> departments,
     List<String> majors,
     List<String> grades,
@@ -35,11 +37,24 @@ public record TeacherDashboardResponse(
     ) {}
 
     @Builder
+    public record PolicySnapshot(
+        boolean blindRecruiting,
+        boolean secondRoundEnabled,
+        RecommendationPolicy recommendationPolicy,
+        LocalDateTime secondRoundInitializedAt
+    ) {}
+
+    @Builder
     public record ProjectCard(
         String projectCode,
         String title,
         Integer capacity,
         Integer currentMembers,
+        boolean secondRoundRequested,
+        LocalDateTime secondRoundRequestedAt,
+        Long delegatedReviewerAccountId,
+        String delegatedReviewerName,
+        List<ReviewerOption> reviewerOptions,
         int offerLimit,
         int activeOfferCount,
         int waitlistCount
@@ -60,7 +75,8 @@ public record TeacherDashboardResponse(
         String coverLetter,
         List<String> interviewSlots,
         String selectedInterviewSlot,
-        Boolean interviewAccepted
+        Boolean interviewAccepted,
+        boolean secondRoundApplication
     ) {}
 
     @Builder
@@ -72,5 +88,12 @@ public record TeacherDashboardResponse(
         StudentGrade grade,
         List<String> skills,
         String profileSummary
+    ) {}
+
+    @Builder
+    public record ReviewerOption(
+        Long accountId,
+        String displayName,
+        String role
     ) {}
 }

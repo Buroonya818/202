@@ -160,7 +160,8 @@ public class AccountService {
                 account.getPhone(),
                 account.getIdentity(),
                 account.getIsActive(),
-                displayName
+                displayName,
+                account.getPreferredLanguage()
             )
         );
     }
@@ -179,7 +180,8 @@ public class AccountService {
             .email(account.getEmail())
             .phone(account.getPhone())
             .identity(account.getIdentity())
-            .isActive(account.getIsActive());
+            .isActive(account.getIsActive())
+            .preferredLanguage(account.getPreferredLanguage());
 
         if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
             Student student = account.getStudent();
@@ -293,6 +295,9 @@ public class AccountService {
         }
         if (request.getPhone() != null && !request.getPhone().isBlank()) {
             account.setPhone(request.getPhone());
+        }
+        if (request.getPreferredLanguage() != null) {
+            account.setPreferredLanguage(request.getPreferredLanguage());
         }
 
         // 更新身份关联表

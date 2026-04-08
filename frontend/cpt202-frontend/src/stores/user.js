@@ -9,7 +9,8 @@ function getDefaultUserInfo() {
     accountId: null,
     identity: '',
     username: '',
-    isProfileComplete: false
+    isProfileComplete: false,
+    preferredLanguage: 'ENGLISH'
   }
 }
 
@@ -36,6 +37,7 @@ export const useUserStore = defineStore('user', () => {
   const identity = ref(storedUser.identity || '')
   const username = ref(storedUser.username || '')
   const isProfileComplete = ref(!!storedUser.isProfileComplete)
+  const preferredLanguage = ref(storedUser.preferredLanguage || 'ENGLISH')
 
   function persistUserInfo() {
     localStorage.setItem(
@@ -44,7 +46,8 @@ export const useUserStore = defineStore('user', () => {
         accountId: accountId.value,
         identity: identity.value,
         username: username.value,
-        isProfileComplete: isProfileComplete.value
+        isProfileComplete: isProfileComplete.value,
+        preferredLanguage: preferredLanguage.value
       })
     )
   }
@@ -69,6 +72,7 @@ export const useUserStore = defineStore('user', () => {
     accountId.value = info.accountId ?? null
     identity.value = info.identity ?? ''
     username.value = info.username ?? info.displayName ?? ''
+    preferredLanguage.value = info.preferredLanguage || 'ENGLISH'
 
     if (info.identity === 'STUDENT') {
       isProfileComplete.value = !!(info.name && info.department && info.major)
@@ -87,6 +91,7 @@ export const useUserStore = defineStore('user', () => {
     identity.value = ''
     username.value = ''
     isProfileComplete.value = false
+    preferredLanguage.value = 'ENGLISH'
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_INFO_KEY)
   }
@@ -97,6 +102,7 @@ export const useUserStore = defineStore('user', () => {
     identity,
     username,
     isProfileComplete,
+    preferredLanguage,
     setToken,
     setUserInfo,
     setIsProfileComplete,

@@ -103,6 +103,10 @@ public class Application {
     @Column(name = "assigned_role", length = 20)
     private ProjectMemberRole assignedRole;
 
+    @Builder.Default
+    @Column(name = "second_round_application", nullable = false)
+    private Boolean secondRoundApplication = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_code", nullable = false)
     private Project project;
@@ -137,6 +141,9 @@ public class Application {
         }
         if (assignedRole == null) {
             assignedRole = ProjectMemberRole.MEMBER;
+        }
+        if (secondRoundApplication == null) {
+            secondRoundApplication = false;
         }
     }
 }

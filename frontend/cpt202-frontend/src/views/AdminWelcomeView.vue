@@ -1,67 +1,90 @@
 <template>
-  <section class="welcome-panel admin-panel">
-    <p class="tag">管理员概览</p>
-    <h2>欢迎进入管理员控制中心</h2>
-    <p>
-      这里预留给第二轮志愿征集、系统监控、审核策略和全局广播等管理功能。当前阶段重点仍然是学生与教师双选流程的完整演示。
-    </p>
+  <section class="workspace">
+    <section class="hero-card">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h2>System overview</h2>
+        <p class="muted">Manage all five PBIs from one place and monitor the live state of the platform.</p>
+      </div>
+      <el-button plain @click="fetchDashboard">Refresh</el-button>
+    </section>
+
+    <section class="summary-grid">
+      <article class="summary-card"><span>Active accounts</span><strong>{{ dashboard.summary?.activeAccounts || 0 }}</strong></article>
+      <article class="summary-card"><span>Student accounts</span><strong>{{ dashboard.summary?.studentAccounts || 0 }}</strong></article>
+      <article class="summary-card"><span>Teacher accounts</span><strong>{{ dashboard.summary?.teacherAccounts || 0 }}</strong></article>
+      <article class="summary-card accent"><span>Flagged posts</span><strong>{{ dashboard.summary?.flaggedPosts || 0 }}</strong></article>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Policy status</h3>
+        </div>
+        <div class="policy-list">
+          <div class="policy-item">
+            <strong>Blind recruiting</strong>
+            <p>{{ dashboard.policy?.blindRecruiting ? 'Enabled' : 'Disabled' }}</p>
+          </div>
+          <div class="policy-item">
+            <strong>Second round</strong>
+            <p>{{ dashboard.policy?.secondRoundEnabled ? `Enabled since ${formatDate(dashboard.policy?.secondRoundInitializedAt)}` : 'Not initialized' }}</p>
+          </div>
+          <div class="policy-item">
+            <strong>Recommendation policy</strong>
+            <p>{{ dashboard.policy?.recommendationPolicy || 'DEFAULT' }}</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Vacancy snapshot</h3>
+        </div>
+        <div class="list">
+          <div v-for="project in (dashboard.vacancyProjects || []).slice(0, 5)" :key="project.projectCode" class="list-item">
+            <strong>{{ project.title }}</strong>
+            <p>{{ project.teacherName }} · {{ project.vacancies }} vacancies</p>
+          </div>
+        </div>
+      </article>
+    </section>
   </section>
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
+import { useAdminDashboard } from '@/composables/useAdminDashboard'
+
+const { dashboard, fetchDashboard } = useAdminDashboard()
+
+function formatDate(value) {
+  if (!value) return '-'
+  return new Date(String(value).replace(' ', 'T')).toLocaleString()
+}
+
+onMounted(fetchDashboard)
 </script>
 
 <style scoped>
-.welcome-panel {
-  position: relative;
-  height: 100%;
-  min-height: 320px;
-  padding: 36px;
-  overflow: hidden;
-  border-radius: 28px;
+.workspace, .grid { display: grid; gap: 18px; }
+.hero-card, .summary-card, .panel {
+  border: 1px solid #ebeaf3; border-radius: 24px; background: #fff; padding: 22px;
 }
-
-.admin-panel {
-  background:
-    radial-gradient(circle at top right, rgba(34, 211, 238, 0.15), transparent 24%),
-    linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.88));
-  color: #e2e8f0;
-}
-
-.admin-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-  pointer-events: none;
-}
-
-.tag,
-h2,
-p {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-}
-
-.tag {
-  color: #67e8f9;
-  font-size: 0.82rem;
-  letter-spacing: 0.14em;
-}
-
-h2 {
-  margin-top: 12px;
-  font-size: 2rem;
-}
-
-p {
-  max-width: 680px;
-  margin-top: 14px;
-  color: #94a3b8;
-  line-height: 1.8;
+.hero-card { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.eyebrow { margin: 0 0 8px; color: #d16944; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+h2, h3, p { margin: 0; }
+.muted { color: #7d8198; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.summary-card { display: grid; gap: 10px; background: #fffaf6; }
+.summary-card strong { font-size: 34px; color: #243168; }
+.summary-card span { color: #7d8198; }
+.summary-card.accent { background: #fff0e8; }
+.grid { grid-template-columns: 1fr 1fr; }
+.policy-list, .list { display: grid; gap: 12px; }
+.policy-item, .list-item { border-radius: 18px; background: #f8f9ff; padding: 16px; line-height: 1.7; }
+@media (max-width: 960px) {
+  .hero-card { flex-direction: column; }
+  .summary-grid, .grid { grid-template-columns: 1fr; }
 }
 </style>

@@ -1,14 +1,11 @@
 <template>
-  <div class="register-page">
-    <div class="ambient ambient-left"></div>
-    <div class="ambient ambient-right"></div>
-
-    <div class="register-card">
-      <div class="card-copy">
-        <p class="eyebrow">项目双选演示系统</p>
-        <h1>新用户注册</h1>
+  <div class="auth-page">
+    <div class="auth-card wide-card">
+      <div class="brand-block">
+        <p class="eyebrow">Projex Portal</p>
+        <h1>Create Account</h1>
         <p class="subtitle">
-          页面仍然使用现有的 `/api/auth/register` 接口，不额外新增后端逻辑。注册成功后会自动返回登录页。
+          Registration still uses the existing `/api/auth/register` endpoint and returns to the JWT login flow after success. The visuals now match the student dashboard system.
         </p>
       </div>
 
@@ -16,61 +13,55 @@
         ref="registerFormRef"
         :model="form"
         :rules="rules"
-        class="register-form"
+        class="auth-form"
         label-position="top"
         @submit.prevent="handleRegister"
       >
         <div class="form-grid">
-          <el-form-item label="用户名" prop="username">
-            <el-input v-model="form.username" placeholder="建议使用拼音或英文名" :prefix-icon="User" />
+          <el-form-item label="Username" prop="username">
+            <el-input v-model="form.username" placeholder="Use pinyin or English name" :prefix-icon="User" />
           </el-form-item>
 
-          <el-form-item label="电子邮箱" prop="email">
+          <el-form-item label="Email" prop="email">
             <el-input v-model="form.email" placeholder="example@domain.com" :prefix-icon="Message" />
           </el-form-item>
 
-          <el-form-item label="手机号" prop="phone">
-            <el-input v-model="form.phone" placeholder="请输入联系电话" :prefix-icon="Iphone" />
+          <el-form-item label="Phone" prop="phone">
+            <el-input v-model="form.phone" placeholder="Contact phone number" :prefix-icon="Iphone" />
           </el-form-item>
 
-          <el-form-item label="登录密码" prop="password">
-            <el-input
-              v-model="form.password"
-              type="password"
-              show-password
-              placeholder="至少 6 位字符"
-              :prefix-icon="Lock"
-            />
+          <el-form-item label="Password" prop="password">
+            <el-input v-model="form.password" type="password" show-password placeholder="At least 6 characters" :prefix-icon="Lock" />
           </el-form-item>
 
-          <el-form-item label="身份类型" prop="identity">
+          <el-form-item label="Identity" prop="identity">
             <el-radio-group v-model="form.identity" class="identity-group">
-              <el-radio-button label="STUDENT">学生</el-radio-button>
-              <el-radio-button label="TEACHER">教师</el-radio-button>
+              <el-radio-button label="STUDENT">Student</el-radio-button>
+              <el-radio-button label="TEACHER">Teacher</el-radio-button>
             </el-radio-group>
           </el-form-item>
 
-          <el-form-item label="真实姓名" prop="name">
-            <el-input v-model="form.name" placeholder="请输入真实姓名" :prefix-icon="Edit" />
+          <el-form-item label="Real Name" prop="name">
+            <el-input v-model="form.name" placeholder="Your actual name" :prefix-icon="Edit" />
           </el-form-item>
 
-          <el-form-item label="院系" prop="department">
-            <el-input v-model="form.department" placeholder="例如：人工智能学院" :prefix-icon="OfficeBuilding" />
+          <el-form-item label="Department" prop="department">
+            <el-input v-model="form.department" placeholder="e.g. Computer Science" :prefix-icon="OfficeBuilding" />
           </el-form-item>
 
-          <el-form-item v-if="form.identity === 'STUDENT'" label="专业">
-            <el-input v-model="form.major" placeholder="例如：计算机科学与技术" />
+          <el-form-item v-if="form.identity === 'STUDENT'" label="Major">
+            <el-input v-model="form.major" placeholder="e.g. Software Engineering" />
           </el-form-item>
         </div>
 
         <div class="actions">
-          <el-button class="register-button" type="primary" size="large" :loading="loading" @click="handleRegister">
-            立即创建账号
+          <el-button class="primary-action" type="primary" size="large" :loading="loading" @click="handleRegister">
+            Create Account
           </el-button>
 
-          <div class="login-link">
-            已有账号？
-            <router-link to="/login">返回登录</router-link>
+          <div class="secondary-line">
+            Already have an account?
+            <router-link to="/login">Back to sign in</router-link>
           </div>
         </div>
       </el-form>
@@ -102,24 +93,24 @@ const form = reactive({
 
 const rules = {
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 20, message: '用户名长度需在 3 到 20 个字符之间', trigger: 'blur' }
+    { required: true, message: 'Please enter a username', trigger: 'blur' },
+    { min: 3, max: 20, message: 'Username length must be between 3 and 20', trigger: 'blur' }
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度至少为 6 位', trigger: 'blur' }
+    { required: true, message: 'Please enter a password', trigger: 'blur' },
+    { min: 6, message: 'Password must be at least 6 characters', trigger: 'blur' }
   ],
   email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+    { required: true, message: 'Please enter an email', trigger: 'blur' },
+    { type: 'email', message: 'Please enter a valid email', trigger: 'blur' }
   ],
   phone: [
-    { required: true, message: '请输入手机号', trigger: 'blur' },
-    { pattern: /^[0-9+\-()\s]{7,20}$/, message: '请输入正确的电话号码', trigger: 'blur' }
+    { required: true, message: 'Please enter a phone number', trigger: 'blur' },
+    { pattern: /^[0-9+\-()\s]{7,20}$/, message: 'Please enter a valid phone number', trigger: 'blur' }
   ],
-  identity: [{ required: true, message: '请选择身份类型', trigger: 'change' }],
-  name: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
-  department: [{ required: true, message: '请输入院系', trigger: 'blur' }]
+  identity: [{ required: true, message: 'Please choose an identity', trigger: 'change' }],
+  name: [{ required: true, message: 'Please enter your real name', trigger: 'blur' }],
+  department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }]
 }
 
 async function handleRegister() {
@@ -134,16 +125,16 @@ async function handleRegister() {
     const { code, message } = response.data || {}
 
     if (code === 200) {
-      ElMessage.success('注册成功，正在返回登录页。')
+      ElMessage.success('Registration successful. Redirecting to login.')
       setTimeout(() => {
         router.push('/login')
-      }, 1200)
+      }, 1000)
       return
     }
 
-    ElMessage.error(message || '注册失败。')
+    ElMessage.error(message || 'Registration failed.')
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || error.message || '注册请求失败。')
+    ElMessage.error(error.response?.data?.message || error.message || 'Registration request failed.')
   } finally {
     loading.value = false
   }
@@ -151,81 +142,61 @@ async function handleRegister() {
 </script>
 
 <style scoped>
-.register-page {
-  position: relative;
+.auth-page {
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 40px 20px;
-  overflow-x: hidden;
+  display: grid;
+  place-items: center;
+  padding: 24px;
   background:
-    radial-gradient(circle at top right, rgba(34, 211, 238, 0.12), transparent 35%),
-    radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.15), transparent 30%),
-    linear-gradient(135deg, #020617 0%, #0f172a 55%, #111827 100%);
+    radial-gradient(circle at top left, rgba(255, 103, 103, 0.14), transparent 22%),
+    radial-gradient(circle at bottom right, rgba(35, 48, 107, 0.1), transparent 20%),
+    linear-gradient(135deg, #f8f6f9 0%, #f5f6fa 58%, #fff7f7 100%);
 }
 
-.ambient {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(24px);
-  opacity: 0.45;
+.auth-card {
+  padding: 36px;
+  border: 1px solid #ebebf2;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 24px 64px rgba(31, 36, 82, 0.08);
 }
 
-.ambient-left {
-  top: 5%;
-  left: -50px;
-  width: 300px;
-  height: 300px;
-  background: rgba(34, 211, 238, 0.18);
+.wide-card {
+  width: min(100%, 760px);
 }
 
-.ambient-right {
-  right: -80px;
-  bottom: 5%;
-  width: 400px;
-  height: 400px;
-  background: rgba(99, 102, 241, 0.15);
-}
-
-.register-card {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 720px);
-  padding: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 36px;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(30px);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-}
-
-.card-copy h1 {
-  margin: 12px 0 0;
-  color: #f8fafc;
-  font-size: 2.2rem;
-  font-weight: 700;
+.brand-block h1,
+.eyebrow,
+.subtitle {
+  margin: 0;
 }
 
 .eyebrow {
-  color: #67e8f9;
-  font-size: 0.85rem;
-  letter-spacing: 0.15em;
+  color: #ff6767;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand-block h1 {
+  margin-top: 12px;
+  font-size: 2.1rem;
+  color: #23306b;
 }
 
 .subtitle {
   margin-top: 14px;
-  color: #94a3b8;
-  line-height: 1.6;
+  color: #8a8da8;
+  line-height: 1.7;
 }
 
-.register-form {
-  margin-top: 32px;
+.auth-form {
+  margin-top: 28px;
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 24px;
 }
 
@@ -233,68 +204,57 @@ async function handleRegister() {
   width: 100%;
 }
 
-:deep(.el-radio-button__inner) {
-  width: 100px;
-}
-
 .actions {
-  margin-top: 40px;
+  margin-top: 24px;
   text-align: center;
 }
 
-.register-button {
+.primary-action {
   width: 100%;
   max-width: 320px;
-  height: 52px;
+  height: 50px;
   border: none;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #06b6d4, #3b82f6);
-  font-weight: 600;
-  box-shadow: 0 15px 30px rgba(59, 130, 246, 0.3);
+  border-radius: 16px;
+  background: #ff6767;
+  box-shadow: 0 14px 28px rgba(255, 103, 103, 0.18);
 }
 
-.login-link {
-  margin-top: 20px;
-  color: #94a3b8;
-  font-size: 0.95rem;
+.secondary-line {
+  margin-top: 16px;
+  color: #8a8da8;
 }
 
-.login-link a {
-  color: #38bdf8;
-  text-decoration: none;
-  font-weight: 500;
+.secondary-line a {
   margin-left: 4px;
-}
-
-.login-link a:hover {
-  text-decoration: underline;
+  color: #ff6767;
+  text-decoration: none;
+  font-weight: 700;
 }
 
 :deep(.el-form-item__label) {
-  color: #cbd5e1 !important;
-  font-weight: 500;
-  padding-bottom: 6px;
+  color: #6f738f !important;
+  font-weight: 600;
 }
 
 :deep(.el-input__wrapper) {
-  background: rgba(2, 6, 23, 0.45);
+  min-height: 46px;
+  border-radius: 14px;
+  background: #fcfcff;
+  box-shadow: inset 0 0 0 1px #ececf2;
+}
+
+:deep(.el-radio-button__inner) {
+  min-width: 120px;
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  min-height: 44px;
 }
 
-:deep(.el-input__inner) {
-  color: #f1f5f9;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .form-grid {
     grid-template-columns: 1fr;
   }
 
-  .register-card {
+  .auth-card {
     padding: 24px;
-    border-radius: 24px;
   }
 }
 </style>

@@ -1,320 +1,108 @@
 <template>
-  <div class="dashboard-shell admin-theme">
-    <el-container class="dashboard-layout">
-      <el-aside width="320px" class="sidebar">
-        <div class="brand-card">
-          <div>
-            <p class="eyebrow">管理员入口</p>
-            <h2>系统总控台</h2>
-          </div>
-          <div class="signal-ring">
-            <span></span>
-          </div>
+  <div class="dashboard-container admin-dashboard">
+    <aside class="sidebar">
+      <div class="logo">
+        <h1>Projex</h1>
+        <p>Administration Console</p>
+      </div>
+
+      <div class="menu-section">
+        <p class="menu-title">ADMIN MENU</p>
+        <ul class="menu-list">
+          <li v-for="item in menuItems" :key="item.path" :class="{ active: route.path === item.path }">
+            <button type="button" class="menu-btn" @click="router.push(item.path)">
+              <el-icon><component :is="item.icon" /></el-icon>
+              <span>{{ item.label }}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="search-box">
+          <el-icon><Search /></el-icon>
+          <input type="text" value="System control center" readonly>
         </div>
 
-        <el-menu
-          class="nav-menu"
-          :default-active="activeMenu"
-          background-color="transparent"
-          text-color="#94a3b8"
-          active-text-color="#ecfeff"
-        >
-          <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
-            <el-icon><component :is="item.icon" /></el-icon>
-            <span>{{ item.label }}</span>
-          </el-menu-item>
-        </el-menu>
-      </el-aside>
-
-      <el-container class="content-area">
-        <el-header class="topbar">
-          <div class="header-copy">
-            <p class="eyebrow">系统控制中心</p>
-            <h1>管理员工作台</h1>
+        <div class="topbar-right">
+          <div class="profile-box">
+            <span>{{ userStore.username || 'ADMIN' }}</span>
           </div>
+          <button type="button" class="logout-btn" @click="logout">Logout</button>
+        </div>
+      </header>
 
-          <div class="header-actions">
-            <div class="user-panel">
-              <el-icon><UserFilled /></el-icon>
-              <div>
-                <strong>{{ currentUser }}</strong>
-                <span>系统管理权限</span>
-              </div>
-            </div>
-          </div>
-        </el-header>
-
-        <el-main class="main-content">
-          <div class="content-frame">
-            <router-view />
-          </div>
-        </el-main>
-      </el-container>
-    </el-container>
+      <router-view />
+    </main>
   </div>
 </template>
 
 <script setup>
-import {
-  Bell,
-  Connection,
-  Cpu,
-  DataLine,
-  Lock,
-  Monitor,
-  SwitchButton,
-  UserFilled
-} from '@element-plus/icons-vue'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Connection, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
 
-const currentUser = '管理员'
-const activeMenu = 'screen'
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 
-const menuItems = [
-  { index: 'screen', label: '实时数据总览', icon: Monitor },
-  { index: 'audit', label: '全局审计日志', icon: DataLine },
-  { index: 'recommend', label: '推荐策略配置', icon: Cpu },
-  { index: 'blind', label: '盲审模式控制', icon: Lock },
-  { index: 'recruit', label: '第二轮征集控制', icon: SwitchButton },
-  { index: 'arbitration', label: '问答内容仲裁', icon: Connection },
-  { index: 'broadcast', label: '通知广播与门户管理', icon: Bell }
-]
+const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const menuItems = computed(() => [
+  { label: isChinese.value ? '总览' : 'Overview', path: '/admin/overview', icon: Setting },
+  { label: isChinese.value ? '账号管理' : 'Accounts', path: '/admin/accounts', icon: UserFilled },
+  { label: isChinese.value ? '二轮征集' : 'Second Round', path: '/admin/second-round', icon: SwitchButton },
+  { label: isChinese.value ? '盲审设置' : 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
+  { label: isChinese.value ? '问答审核' : 'Q&A Moderation', path: '/admin/qa-moderation', icon: Connection },
+  { label: isChinese.value ? '推荐策略' : 'Recommendation', path: '/admin/recommendation', icon: Promotion },
+  { label: isChinese.value ? '设置' : 'Settings', path: '/admin/settings', icon: Setting }
+])
+
+async function logout() {
+  userStore.logout()
+  await router.push('/login')
+}
 </script>
 
 <style scoped>
-.dashboard-shell {
-  min-height: 100vh;
-  padding: 18px;
-  background:
-    radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.16), transparent 26%),
-    radial-gradient(circle at 85% 10%, rgba(14, 165, 233, 0.12), transparent 24%),
-    linear-gradient(135deg, #020617 0%, #0f172a 45%, #111827 100%);
-}
-
-.dashboard-layout {
-  min-height: calc(100vh - 36px);
-  overflow: hidden;
-  border: 1px solid rgba(34, 211, 238, 0.22);
-  border-radius: 30px;
-  background: linear-gradient(180deg, rgba(2, 6, 23, 0.94), rgba(15, 23, 42, 0.92));
-  box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.08),
-    0 30px 80px rgba(2, 8, 23, 0.65);
-}
-
+.dashboard-container { width: 100%; min-height: 100vh; background: #f7f4ef; color: #1f2452; }
 .sidebar {
-  position: relative;
-  padding: 20px;
-  background: linear-gradient(180deg, rgba(3, 7, 18, 0.98), rgba(15, 23, 42, 0.95));
-  border-right: 1px solid rgba(34, 211, 238, 0.14);
+  position: fixed; top: 0; left: 0; width: 280px; height: 100vh; background: #fffdfa;
+  border-right: 1px solid #ede4da; padding: 28px 20px; overflow-y: auto;
 }
-
-.sidebar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
-  background-size: 26px 26px;
-  pointer-events: none;
+.logo h1 { margin: 0 0 8px; font-size: 40px; font-weight: 800; color: #2c2d52; }
+.logo p, .menu-title { margin: 0; color: #948d85; font-size: 13px; font-weight: 700; }
+.menu-section { margin-top: 30px; }
+.menu-title { margin-bottom: 16px; letter-spacing: 0.4px; }
+.menu-list { margin: 0; padding: 0; list-style: none; }
+.menu-list li { margin-bottom: 10px; }
+.menu-btn {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 13px 12px; border: none;
+  border-radius: 14px; background: transparent; color: #7b7782; font: inherit; cursor: pointer;
 }
-
-.brand-card,
-.content-frame,
-.user-panel {
-  backdrop-filter: blur(18px);
-}
-
-.brand-card {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 26px;
-  padding: 18px 18px 20px;
-  border: 1px solid rgba(34, 211, 238, 0.18);
-  border-radius: 24px;
-  background: linear-gradient(135deg, rgba(8, 47, 73, 0.42), rgba(15, 118, 110, 0.28));
-  box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.08);
-}
-
-.eyebrow,
-.brand-card h2,
-.header-copy h1,
-.header-copy p {
-  margin: 0;
-}
-
-.eyebrow {
-  color: #67e8f9;
-  font-size: 0.8rem;
-  letter-spacing: 0.16em;
-}
-
-.brand-card h2 {
-  margin-top: 8px;
-  color: #ecfeff;
-  font-size: 1.35rem;
-  font-weight: 800;
-}
-
-.signal-ring {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 1px solid rgba(34, 211, 238, 0.6);
-  box-shadow: 0 0 24px rgba(34, 211, 238, 0.24);
-}
-
-.signal-ring span {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #22d3ee;
-  box-shadow: 0 0 18px rgba(34, 211, 238, 0.9);
-}
-
-.nav-menu {
-  position: relative;
-  z-index: 1;
-  border-right: none;
-}
-
-:deep(.nav-menu .el-menu-item) {
-  height: 58px;
-  margin-bottom: 10px;
-  border: 1px solid transparent;
-  border-radius: 18px;
-  font-weight: 600;
-  transition: all 0.24s ease;
-}
-
-:deep(.nav-menu .el-menu-item:hover) {
-  transform: translateX(6px);
-  border-color: rgba(34, 211, 238, 0.2);
-  background: rgba(8, 145, 178, 0.14);
-  box-shadow: inset 0 0 22px rgba(34, 211, 238, 0.05);
-}
-
-:deep(.nav-menu .el-menu-item.is-active) {
-  border-color: rgba(34, 211, 238, 0.4);
-  background: linear-gradient(90deg, rgba(8, 145, 178, 0.22), rgba(6, 182, 212, 0.18));
-  box-shadow:
-    inset 0 0 28px rgba(34, 211, 238, 0.12),
-    0 0 24px rgba(34, 211, 238, 0.12);
-}
-
-.content-area {
-  background: linear-gradient(180deg, rgba(2, 6, 23, 0.35), rgba(15, 23, 42, 0.15));
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 108px;
-  padding: 24px 30px 0;
-}
-
-.header-copy h1 {
-  margin-top: 8px;
-  color: #f8fafc;
-  font-size: 2rem;
-  font-weight: 800;
-  text-shadow: 0 0 18px rgba(34, 211, 238, 0.18);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.user-panel {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border: 1px solid rgba(34, 211, 238, 0.18);
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  color: #e2e8f0;
-  box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.05);
-}
-
-.user-panel strong,
-.user-panel span {
-  display: block;
-}
-
-.user-panel span {
-  margin-top: 2px;
-  color: #94a3b8;
-  font-size: 0.82rem;
-}
-
+.menu-btn:hover { background: #f8efe7; color: #d16343; }
+.menu-list li.active .menu-btn { background: #fff0e8; color: #d16343; font-weight: 700; }
 .main-content {
-  padding: 18px 30px 30px;
+  margin-left: 280px; min-height: 100vh; padding: 26px 30px 32px;
+  background: linear-gradient(180deg, #f7f4ef 0%, #f3efe9 100%);
 }
-
-.content-frame {
-  position: relative;
-  min-height: calc(100vh - 192px);
-  overflow: hidden;
-  border: 1px solid rgba(34, 211, 238, 0.16);
-  border-radius: 28px;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.82));
-  box-shadow:
-    inset 0 0 40px rgba(34, 211, 238, 0.04),
-    0 24px 50px rgba(2, 8, 23, 0.35);
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 26px; }
+.search-box, .profile-box {
+  display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #ede4da; border-radius: 14px;
 }
-
-.content-frame::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-  opacity: 0.8;
-  pointer-events: none;
+.search-box { flex: 1; max-width: 440px; padding: 0 16px; height: 52px; }
+.search-box input { width: 100%; border: none; outline: none; background: transparent; color: #6d645d; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.profile-box { padding: 12px 16px; font-weight: 700; color: #2c2d52; }
+.logout-btn {
+  padding: 10px 16px; border: none; border-radius: 12px; background: #fff0e8; color: #d35d43;
+  font: inherit; font-weight: 700; cursor: pointer;
 }
-
-.content-frame::after {
-  content: 'ADMIN PANEL';
-  position: absolute;
-  top: 18px;
-  right: 24px;
-  color: rgba(103, 232, 249, 0.72);
-  font-size: 0.78rem;
-  letter-spacing: 0.18em;
-}
-
-@media (max-width: 960px) {
-  .dashboard-shell {
-    padding: 12px;
-  }
-
-  .dashboard-layout {
-    min-height: calc(100vh - 24px);
-  }
-
-  .topbar {
-    height: auto;
-    padding-top: 20px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .header-actions {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
+@media (max-width: 900px) {
+  .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #ede4da; }
+  .main-content { margin-left: 0; padding: 24px 18px 28px; }
+  .topbar { flex-direction: column; align-items: stretch; }
 }
 </style>

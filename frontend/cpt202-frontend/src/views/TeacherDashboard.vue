@@ -1,24 +1,43 @@
 <template>
-  <div class="dashboard-shell teacher-theme">
-    <div class="topbar">
-      <div>
-        <p class="eyebrow">教师流程</p>
-        <h1>教师筛选工作台</h1>
-      </div>
+  <div class="dashboard-container teacher-dashboard">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="logo">
+          <h1>Projex</h1>
+          <p>Teacher Selection Portal</p>
+        </div>
 
-      <div class="actions">
-        <el-menu class="nav-menu" mode="horizontal" :default-active="activeMenu" router>
-          <el-menu-item index="/teacher/profile">教师工作台</el-menu-item>
-          <el-menu-item index="/teacher/search">搜索大厅</el-menu-item>
-        </el-menu>
-        <div class="user-pill">{{ userStore.username || '教师' }}</div>
-        <el-button round plain color="#f59e0b" @click="logout">退出登录</el-button>
+        <div class="menu-section">
+          <p class="menu-title">TEACHER MENU</p>
+          <ul class="menu-list">
+            <li v-for="item in menuItems" :key="item.path" :class="{ active: route.path === item.path }">
+              <button type="button" class="menu-btn" @click="router.push(item.path)">
+                <el-icon><component :is="item.icon" /></el-icon>
+                <span>{{ item.label }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
-    </div>
+    </aside>
 
-    <div class="content-frame">
+    <main class="main-content">
+      <header class="topbar">
+        <div class="search-box">
+          <el-icon><Search /></el-icon>
+          <input type="text" value="Teacher dashboard" readonly>
+        </div>
+
+        <div class="topbar-right">
+          <div class="profile-box">
+            <span>{{ userStore.username || 'Teacher' }}</span>
+          </div>
+          <button type="button" class="logout-btn" @click="logout">Logout</button>
+        </div>
+      </header>
+
       <router-view />
-    </div>
+    </main>
 
     <ProfileCompletionDialog />
   </div>
@@ -27,13 +46,22 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Document, FolderOpened, QuestionFilled, Search, Setting, TrendCharts } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 
-const router = useRouter()
 const route = useRoute()
+const router = useRouter()
 const userStore = useUserStore()
-const activeMenu = computed(() => route.path.startsWith('/teacher/search') ? '/teacher/search' : '/teacher/profile')
+
+const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const menuItems = computed(() => [
+  { label: isChinese.value ? '总览' : 'Dashboard', path: '/teacher/dashboard', icon: TrendCharts },
+  { label: isChinese.value ? '申请审批' : 'Applications', path: '/teacher/applications', icon: Document },
+  { label: isChinese.value ? '项目管理' : 'Projects', path: '/teacher/projects', icon: FolderOpened },
+  { label: isChinese.value ? '支持与问答' : 'Support', path: '/teacher/support', icon: QuestionFilled },
+  { label: isChinese.value ? '设置' : 'Settings', path: '/teacher/settings', icon: Setting }
+])
 
 async function logout() {
   userStore.logout()
@@ -42,72 +70,42 @@ async function logout() {
 </script>
 
 <style scoped>
-.dashboard-shell {
-  min-height: 100vh;
-  padding: 22px;
-  background:
-    radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 24%),
-    linear-gradient(140deg, #fffaf0 0%, #fff7ed 56%, #f8fafc 100%);
+.dashboard-container { width: 100%; min-height: 100vh; background: #fbf7f2; color: #1f2452; }
+.sidebar {
+  position: fixed; top: 0; left: 0; width: 270px; height: 100vh; background: #fffdf9;
+  border-right: 1px solid #efe7db; padding: 28px 20px; overflow-y: auto;
 }
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-  gap: 16px;
+.logo h1 { margin: 0 0 8px; font-size: 40px; font-weight: 800; color: #3b2b20; }
+.logo p, .menu-title { margin: 0; color: #9a8a7a; font-size: 13px; font-weight: 700; }
+.menu-section { margin-top: 32px; }
+.menu-title { margin-bottom: 16px; letter-spacing: 0.4px; }
+.menu-list { margin: 0; padding: 0; list-style: none; }
+.menu-list li { margin-bottom: 10px; }
+.menu-btn {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 13px 12px; border: none;
+  border-radius: 14px; background: transparent; color: #7f756a; font: inherit; cursor: pointer;
 }
-
-.eyebrow,
-.topbar h1 {
-  margin: 0;
+.menu-btn:hover { background: #faf1e7; color: #d36d45; }
+.menu-list li.active .menu-btn { background: #fff0e8; color: #d35d43; font-weight: 700; }
+.main-content {
+  margin-left: 270px; min-height: 100vh; padding: 26px 30px 32px;
+  background: linear-gradient(180deg, #fbf7f2 0%, #f7f2ec 100%);
 }
-
-.eyebrow {
-  color: #c2410c;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 26px; }
+.search-box, .profile-box {
+  display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #ede4da; border-radius: 14px;
 }
-
-.topbar h1 {
-  margin-top: 8px;
-  color: #1f2937;
-  font-size: 2rem;
+.search-box { flex: 1; max-width: 420px; padding: 0 16px; height: 52px; }
+.search-box input { width: 100%; border: none; outline: none; background: transparent; color: #6d645d; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.profile-box { padding: 12px 16px; font-weight: 700; color: #3b2b20; }
+.logout-btn {
+  padding: 10px 16px; border: none; border-radius: 12px; background: #fff0e8; color: #d35d43;
+  font: inherit; font-weight: 700; cursor: pointer;
 }
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.nav-menu {
-  border-bottom: none;
-  background: rgba(255, 255, 255, 0.88);
-  border-radius: 999px;
-  padding: 0 8px;
-}
-
-.user-pill {
-  padding: 12px 18px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  color: #1f2937;
-  box-shadow: 0 12px 24px rgba(120, 53, 15, 0.12);
-}
-
-.content-frame {
-  min-height: calc(100vh - 120px);
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 24px 60px rgba(120, 53, 15, 0.12);
-}
-
 @media (max-width: 900px) {
-  .topbar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #efe7db; }
+  .main-content { margin-left: 0; padding: 24px 18px 28px; }
+  .topbar { flex-direction: column; align-items: stretch; }
 }
 </style>
