@@ -61,10 +61,6 @@
 | `currentMembers` | Integer | 当前已录取人数 | 默认 0 |
 | `status` | Enum | 状态: AVAILABLE, DRAFT, CLOSED... | 必填 |
 | `teacher` | Teacher | 发布该项目的教师 | 必填 (外键 teacher_id) |
-| `academicYear` | Integer | 项目开展年份 | 如 2024, 2025 |
-| `finalOutcomePdf` | String | 结项作品/海报大纲 | PDF 文件链接 |
-| `likesCount` | Integer | 累积被点赞次数 | 默认 0 |
-| `isExcellent` | Boolean | 当年排名前 5% 优秀标志 | 默认 false, 后台动态计算 |
 
 ### 📩 Application (申请表)
 记录学生申请项目的状态与过程。
@@ -79,43 +75,6 @@
 | `interviewSlots` | JSON | 教师分配的面试时间选项 | JSON 数组 |
 | `selectedSlot` | String | 学生选定的面试时间 | - |
 | `offerExpireAt` | DateTime | 录取的 48 小时失效截止时间 | - |
-
-### 🤝 ProjectMember (项目正式成员记录表)
-记录已通过录取并正式加入项目的学生数据，承载退出流程流转。
-
-| 字段名 | 类型 | 说明 | 约束 |
-| :--- | :--- | :--- | :--- |
-| `memberId` | Long | 唯一标识符 | 主键 (自增) |
-| `student` | Student | 加入项目的学生 | 必填, 外键 |
-| `project` | Project | 相关的项目 | 必填, 外键 |
-| `status` | Enum | 成员生命周期: ACTIVE, PENDING_TERMINATION, TERMINATED | 默认 ACTIVE |
-| `terminationReason` | String | 学生发起的退组申请理由文本 | 终止场景必填 |
-| `teacherFeedback` | String | 教师处理退组申请（尤其是驳回）时的附言 | - |
-
-### ❤️ ProjectLike (项目防刷点赞表)
-记录某个账户对于特定项目的点赞历史行为，防止单一用户重复刷赞。
-
-| 字段名 | 类型 | 说明 | 约束 |
-| :--- | :--- | :--- | :--- |
-| `likeId` | Long | 唯一标识符 | 主键 (自增) |
-| `account` | Account | 发起操作的用户账号 | 必填, 外键 |
-| `project` | Project | 被标记的项目 | 必填, 外键 |
-| `createdAt` | DateTime | 操作的时间戳 | 联合唯一键 (account+project) |
-
-### 📊 Evaluation (互评与调查专表)
-项目结束(CLOSED)后，单独抽离出来的定性与定量双向评价记录表。
-
-| 字段名 | 类型 | 说明 | 约束 |
-| :--- | :--- | :--- | :--- |
-| `evaluationId` | Long | 唯一标识符 | 主键 (自增) |
-| `projectMember`| ProjectMember| 具体是基于哪一对“成员-项目”关系发起的评价 | 必填, 唯一外键 |
-| `studentRating` | Integer | 学生给项目的考核打分 | - |
-| `studentReview` | String | 学生的主观评价留言 | 文本 |
-| `teacherAdvice` | String | 教师给到学生的学习提升建议 | 文本 |
-| `studentSurvey` | JSON | 学生端填写的体系化问卷反馈 | 选填结果 |
-| `teacherSurvey` | JSON | 教师端填写的体系化问卷反馈 | 选填结果 |
-| `isStudentEvaluated` | Boolean | 学生是否已交卷 (UI 锁定依据) | 默认 false |
-| `isTeacherEvaluated` | Boolean | 教师是否已交卷 (UI 锁定依据) | 默认 false |
 
 ---
 
@@ -132,11 +91,8 @@ erDiagram
     PROJECT ||--o{ APPLICATION : "receives"
     STUDENT ||--o{ PROJECT_MEMBER : "enrolls"
     PROJECT ||--o{ PROJECT_MEMBER : "comprises"
-    ACCOUNT ||--o{ FAVORITE_PROJECT : "stars/collects"
-    PROJECT ||--o{ FAVORITE_PROJECT : "is collected by"
-    ACCOUNT ||--o{ PROJECT_LIKE : "likes (thumbs up)"
-    PROJECT ||--o{ PROJECT_LIKE : "is liked by"
-    PROJECT_MEMBER ||--o| EVALUATION : "generates post-project review"
+    ACCOUNT ||--o{ FAVORITE_PROJECT : "stars"
+    PROJECT ||--o{ FAVORITE_PROJECT : "is starred by"
 ```
 
 ---

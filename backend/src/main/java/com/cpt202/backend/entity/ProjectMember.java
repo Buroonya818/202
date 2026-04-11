@@ -1,6 +1,7 @@
 package com.cpt202.backend.entity;
 
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -52,6 +53,16 @@ public class ProjectMember {
     @Column(name = "role", nullable = false, length = 20)
     private ProjectMemberRole role;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
+    private ProjectMemberStatus status;
+
+    @Column(name = "termination_reason", length = 1000)
+    private String terminationReason;
+
+    @Column(name = "teacher_feedback", length = 1000)
+    private String teacherFeedback;
+
     @Min(value = 1, message = "绩效分数最小为1")
     @Max(value = 5, message = "绩效分数最大为5")
     @Column(name = "performance_score")
@@ -80,6 +91,9 @@ public class ProjectMember {
         }
         if (role == null) {
             role = ProjectMemberRole.MEMBER;
+        }
+        if (status == null) {
+            status = ProjectMemberStatus.ACTIVE;
         }
     }
 }
