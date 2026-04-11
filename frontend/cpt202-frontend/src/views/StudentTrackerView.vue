@@ -36,35 +36,6 @@
       </div>
     </section>
 
-    <section class="filter-panel">
-      <div class="filter-row">
-        <div class="filter-box large-filter">
-          <label>Keyword</label>
-          <input v-model="keyword" type="text" placeholder="Search an application...">
-        </div>
-
-        <div class="filter-box">
-          <label>Status</label>
-          <select v-model="statusFilter">
-            <option value="">All Status</option>
-            <option value="PENDING">Submitted</option>
-            <option value="PROVISIONAL_ACCEPTED">Offer</option>
-            <option value="ACCEPTED">Accepted</option>
-            <option value="REJECTED">Rejected</option>
-            <option value="WITHDRAWN">Withdrawn</option>
-          </select>
-        </div>
-
-        <div class="filter-box">
-          <label>Sort by</label>
-          <select v-model="sortBy">
-            <option value="latest">Latest Updated</option>
-            <option value="title">Project Title</option>
-            <option value="status">Status</option>
-          </select>
-        </div>
-      </div>
-    </section>
 
     <section class="application-table-panel">
       <div class="panel-header">
@@ -153,26 +124,9 @@ import { useStudentDashboard } from '@/composables/useStudentDashboard'
 const router = useRouter()
 const { dashboard, fetchDashboard, text, statusText, formatDateTime, canWithdraw, canRespondInterview } = useStudentDashboard()
 
-const keyword = ref('')
-const statusFilter = ref('')
-const sortBy = ref('latest')
-
 const filteredApplications = computed(() => {
-  let list = [...(dashboard.value.applications || [])]
-  if (keyword.value.trim()) {
-    const query = keyword.value.trim().toLowerCase()
-    list = list.filter((item) => text(item.projectTitle).toLowerCase().includes(query) || text(item.teacherName).toLowerCase().includes(query))
-  }
-  if (statusFilter.value) {
-    list = list.filter((item) => item.status === statusFilter.value)
-  }
-  if (sortBy.value === 'title') {
-    list.sort((a, b) => text(a.projectTitle).localeCompare(text(b.projectTitle)))
-  } else if (sortBy.value === 'status') {
-    list.sort((a, b) => statusText(a.status).localeCompare(statusText(b.status)))
-  } else {
-    list.sort((a, b) => new Date(b.applyTime || 0) - new Date(a.applyTime || 0))
-  }
+  const list = [...(dashboard.value.applications || [])]
+  list.sort((a, b) => new Date(b.applyTime || 0) - new Date(a.applyTime || 0))
   return list
 })
 

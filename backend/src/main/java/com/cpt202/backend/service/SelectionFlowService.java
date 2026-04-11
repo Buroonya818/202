@@ -818,7 +818,8 @@ public class SelectionFlowService {
         return containsIgnoreCase(project.getTitle(), keyword)
             || containsIgnoreCase(project.getDescription(), keyword)
             || containsIgnoreCase(joinText(project.getTags()), keyword)
-            || containsIgnoreCase(joinText(project.getRequiredSkills()), keyword);
+            || containsIgnoreCase(joinText(project.getRequiredSkills()), keyword)
+            || containsIgnoreCase(project.getTeacher().getName(), keyword);
     }
 
     private String joinText(List<String> values) {

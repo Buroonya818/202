@@ -21,16 +21,19 @@
 
     <main class="main-content">
       <header class="topbar">
-        <div class="search-box">
-          <el-icon><Search /></el-icon>
-          <input type="text" value="System control center" readonly>
-        </div>
-
-        <div class="topbar-right">
-          <div class="profile-box">
-            <span>{{ userStore.username || 'ADMIN' }}</span>
-          </div>
-          <button type="button" class="logout-btn" @click="logout">Logout</button>
+        <div class="topbar-right" style="margin-left: auto;">
+          <el-dropdown trigger="click">
+            <div class="profile-box" style="cursor: pointer;">
+              <span>{{ userStore.username || 'ADMIN' }}</span>
+              <el-icon><ArrowDown style="margin-left:8px;"/></el-icon>
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click="router.push('/admin/settings')"> Settings </el-dropdown-item>
+                <el-dropdown-item divided @click="logout" style="color: #ff6767; font-weight: bold;"> Logout </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </header>
 
@@ -42,7 +45,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Connection, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
+import { ArrowDown, Connection, Lock, Promotion, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
@@ -89,17 +92,12 @@ async function logout() {
   background: linear-gradient(180deg, #f7f4ef 0%, #f3efe9 100%);
 }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 26px; }
-.search-box, .profile-box {
-  display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #ede4da; border-radius: 14px;
+.profile-box {
+  display: flex; align-items: center; background: #fff; border: 1px solid #ede4da; border-radius: 14px;
 }
-.search-box { flex: 1; max-width: 440px; padding: 0 16px; height: 52px; }
-.search-box input { width: 100%; border: none; outline: none; background: transparent; color: #6d645d; }
 .topbar-right { display: flex; align-items: center; gap: 14px; }
 .profile-box { padding: 12px 16px; font-weight: 700; color: #2c2d52; }
-.logout-btn {
-  padding: 10px 16px; border: none; border-radius: 12px; background: #fff0e8; color: #d35d43;
-  font: inherit; font-weight: 700; cursor: pointer;
-}
+
 @media (max-width: 900px) {
   .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #ede4da; }
   .main-content { margin-left: 0; padding: 24px 18px 28px; }

@@ -100,39 +100,7 @@
       </div>
     </section>
 
-    <section class="bottom-grid">
-      <div class="panel">
-        <div class="panel-header">
-          <h3>快速提醒</h3>
-        </div>
-        <div class="notes-list">
-          <div class="note-item">
-            <h4>申请上限提醒</h4>
-            <p>当前阶段你还可以再提交 {{ dashboard.summary?.remainingSlots || 0 }} 个申请。</p>
-          </div>
-          <div class="note-item">
-            <h4>推荐说明</h4>
-            <p>这里展示的收藏项目仍来自当前开放列表及你的匹配结果。</p>
-          </div>
-          <div class="note-item">
-            <h4>下一步建议</h4>
-            <p>建议优先处理高匹配项目，避免名额被占满。</p>
-          </div>
-        </div>
-      </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <h3>最近收藏</h3>
-        </div>
-        <div class="recent-list">
-          <div v-for="project in filteredFavorites.slice(0, 3)" :key="project.projectCode" class="recent-item">
-            <h4>{{ text(project.title) }}</h4>
-            <p>{{ teacherLine(project.teacher) }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
   </section>
 </template>
 

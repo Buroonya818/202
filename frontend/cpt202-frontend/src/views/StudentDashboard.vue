@@ -23,34 +23,25 @@
 
     <main class="main-content">
       <header class="topbar">
-        <div class="search-box">
-          <el-icon><Search /></el-icon>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Search projects, supervisors, skills..."
-            @focus="router.push('/student/hall')"
-            @keyup.enter="router.push('/student/hall')"
-          >
-        </div>
-
-        <div class="topbar-right">
+        <div class="topbar-right" style="margin-left: auto;">
           <button type="button" class="icon-btn">
             <el-icon><Bell /></el-icon>
             <span class="dot"></span>
           </button>
 
-          <button type="button" class="icon-btn">
-            <el-icon><ChatDotRound /></el-icon>
-          </button>
-
-          <div class="profile-box">
-            <img :src="avatarImage" alt="avatar">
-            <span>{{ userStore.username || 'Hong Xiao' }}</span>
-            <el-icon><ArrowDown /></el-icon>
-          </div>
-
-          <button type="button" class="logout-btn" @click="logout">Logout</button>
+          <el-dropdown trigger="click">
+            <div class="profile-box" style="cursor: pointer;">
+              <img :src="avatarImage" alt="avatar">
+              <span>{{ userStore.username || 'Hong Xiao' }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click="router.push('/student/profile')"> Profile Settings </el-dropdown-item>
+                <el-dropdown-item divided @click="logout" style="color: #ff6767; font-weight: bold;"> Logout </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </header>
 
@@ -67,7 +58,6 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowDown,
   Bell,
-  ChatDotRound,
   Document,
   Files,
   Grid,
@@ -218,31 +208,6 @@ async function logout() {
   margin-bottom: 26px;
 }
 
-.search-box {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  max-width: 420px;
-  background: #ffffff;
-  border: 1px solid #e9e9f1;
-  border-radius: 14px;
-  padding: 0 16px;
-  height: 52px;
-}
-
-.search-box .el-icon {
-  color: #b1b1be;
-  margin-right: 12px;
-}
-
-.search-box input {
-  width: 100%;
-  border: none;
-  outline: none;
-  font-size: 15px;
-  color: #333;
-  background: transparent;
-}
 
 .topbar-right {
   display: flex;
@@ -293,16 +258,6 @@ async function logout() {
   color: #28305f;
 }
 
-.logout-btn {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 12px;
-  background: #fff1f1;
-  color: #ff6767;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
 
 @media (max-width: 900px) {
   .sidebar {
