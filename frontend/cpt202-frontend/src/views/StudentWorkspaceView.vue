@@ -1,18 +1,18 @@
 <template>
   <section class="workspace-container">
     <section class="page-title">
-      <h2>在研跟进 (My Workspace)</h2>
-      <p>管理您已加入的项目、处理中期意外退组申请，以及在期末填写科研互评问卷。</p>
+      <h2>My Workspace</h2>
+      <p>Manage your enrolled projects, process termination requests, and complete post-project evaluations.</p>
     </section>
 
     <!-- Workspace Tabs -->
     <div class="hub-tabs-wrapper">
       <div class="hub-tabs">
         <button class="tab-btn" :class="{ active: viewMode === 'active' }" @click="viewMode = 'active'">
-          进行中项目 (Active)
+          Active Projects
         </button>
         <button class="tab-btn" :class="{ active: viewMode === 'archived' }" @click="viewMode = 'archived'">
-          往期/已结项 (Archived)
+          Archived Projects
         </button>
       </div>
     </div>
@@ -24,7 +24,7 @@
           <!-- Pending Overlay -->
           <div v-if="project.memberStatus === 'PENDING_TERMINATION'" class="pending-overlay">
             <el-icon class="pending-icon"><Lock /></el-icon>
-            <span class="pending-text">等待导师审批退组请求</span>
+            <span class="pending-text">Awaiting Supervisor Approval</span>
           </div>
 
           <div class="card-header">
@@ -33,10 +33,10 @@
               {{ project.memberStatus }}
             </span>
           </div>
-          <p class="teacher-name">导师：{{ project.teacher }}</p>
+          <p class="teacher-name">Supervisor: {{ project.teacher }}</p>
           
           <div v-if="project.teacherFeedback" class="alert-box error">
-            <strong>导师驳回请求反馈：</strong>
+            <strong>Supervisor Feedback:</strong>
             <p>{{ project.teacherFeedback }}</p>
           </div>
 
@@ -45,13 +45,13 @@
           </div>
 
           <div class="card-actions">
-            <button class="primary-btn">项目详情</button>
+            <button class="primary-btn">Project Details</button>
             <button 
               v-if="project.memberStatus === 'ACTIVE'" 
               class="ghost-btn danger" 
               @click="openTerminationDialog(project)"
             >
-              申请终止
+              Request Termination
             </button>
           </div>
         </div>
@@ -70,11 +70,11 @@
             <h4>{{ project.title }}</h4>
             <span class="status-badge closed">CLOSED</span>
           </div>
-          <p class="teacher-name">导师：{{ project.teacher }}</p>
+          <p class="teacher-name">Supervisor: {{ project.teacher }}</p>
 
           <div class="card-actions">
             <button class="primary-btn" @click="openEvaluationDialog(project)">
-              {{ project.isEvaluated ? '查看互评结果 & 导师寄语' : '填写期末评价' }}
+              {{ project.isEvaluated ? 'View Evaluation & Feedback' : 'Complete Evaluation' }}
             </button>
           </div>
         </div>
@@ -82,65 +82,65 @@
     </transition>
 
     <!-- PBI 3: Termination Request Dialog -->
-    <el-dialog v-model="terminatingDialog" width="500px" title="申请退出项目">
+    <el-dialog v-model="terminatingDialog" width="500px" title="Request Project Termination">
       <div class="dialog-copy">
         <h3>{{ selectedProject?.title }}</h3>
-        <p class="muted">请给出合理的退出缘由，系统将发送给您的导师进行审核处理。如果理由不充分可能会被无情驳回！</p>
+        <p class="muted">Please provide a valid reason for termination. This will be sent to your supervisor for review.</p>
       </div>
 
       <el-form label-position="top">
-        <el-form-item label="中止原因 (必填)" :class="{ 'is-error': terminationError }">
+        <el-form-item label="Reason for Termination (Required)" :class="{ 'is-error': terminationError }">
           <el-input 
             v-model="terminationReason" 
             type="textarea" 
             :rows="5" 
-            placeholder="例如：生病、实习冲突、或者方向不匹配等..." 
+            placeholder="E.g., Time conflicts, medical reasons, or mismatched research interests..." 
             @input="terminationError = false"
           />
-          <div v-if="terminationError" class="error-msg">退出原因绝对不可为空白！必须让导师死得瞑目。</div>
+          <div v-if="terminationError" class="error-msg">A valid reason must be provided to submit a termination request.</div>
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="terminatingDialog = false">取消</el-button>
-        <el-button type="danger" @click="submitTermination">提交退组申请</el-button>
+        <el-button @click="terminatingDialog = false">Cancel</el-button>
+        <el-button type="danger" @click="submitTermination">Submit Request</el-button>
       </template>
     </el-dialog>
 
     <!-- PBI 4: Mutual Evaluation Full-screen Dialog -->
-    <el-dialog v-model="evaluationDialog" width="70%" title="项目期末档案卷宗" destroy-on-close align-center>
+    <el-dialog v-model="evaluationDialog" width="70%" title="Post-Project Evaluation" destroy-on-close align-center>
       <div class="dialog-copy">
         <h3>{{ selectedProject?.title }}</h3>
-        <p class="muted">{{ selectedProject?.isEvaluated ? '评估卷宗已归档锁定。' : '填写完成后将永久锁定。您的反馈能极大地帮助我们提升将来的学术体验。' }}</p>
+        <p class="muted">{{ selectedProject?.isEvaluated ? 'Evaluation record is locked and archived.' : 'Once submitted, this evaluation cannot be modified. Your feedback helps improve future academic experiences.' }}</p>
       </div>
 
       <div class="eval-layout">
         <!-- Teacher Advice Readonly Display if Evaluated -->
         <div v-if="selectedProject?.isEvaluated && selectedProject?.teacherAdvice" class="teacher-advice-box">
           <div class="advice-header">
-            <span class="advice-label">导师评语 (Teacher Feedback)</span>
+            <span class="advice-label">Supervisor Feedback</span>
           </div>
-          <p class="advice-text">“{{ selectedProject.teacherAdvice }}”</p>
+          <p class="advice-text">"{{ selectedProject.teacherAdvice }}"</p>
         </div>
 
         <el-form label-position="top" :disabled="selectedProject?.isEvaluated">
           <!-- Core Rating -->
           <div class="form-section">
-            <h4>核心评价指标 (强制必填环节)</h4>
-            <el-form-item label="给出您的总体满意度星级打分" required>
+            <h4>Core Evaluation (Required)</h4>
+            <el-form-item label="Overall Satisfaction Rating" required>
               <el-rate v-model="evalForm.rating" />
             </el-form-item>
-            <el-form-item label="对项目导师及学术体验进行定性文字评价" required :class="{ 'is-error': evalError }">
+            <el-form-item label="Qualitative Review of Supervisor & Project Experience" required :class="{ 'is-error': evalError }">
               <el-input 
                 v-model="evalForm.review" 
                 type="textarea" 
                 :rows="4" 
-                placeholder="这门项目体验如何？" 
+                placeholder="How was your experience working on this project?" 
                 maxlength="2000"
                 show-word-limit
                 @input="evalError = false"
               />
-              <div v-if="evalError" class="error-msg">定性文字评价不能为空缺！</div>
+              <div v-if="evalError" class="error-msg">A qualitative review must be provided before submission.</div>
             </el-form-item>
           </div>
 
@@ -148,24 +148,24 @@
 
           <!-- Optional Survey JSON -->
           <div class="form-section optional-survey-box">
-            <h4>系统综合问卷调研 (Optional)</h4>
-            <el-form-item label="1. 您认为这个系统的组队机制好用吗？">
+            <h4>System Feedback Survey (Optional)</h4>
+            <el-form-item label="1. How would you rate the pairing and allocation process?">
               <el-radio-group v-model="evalForm.survey.sys_usability">
-                <el-radio label="Very Good">非常流畅</el-radio>
-                <el-radio label="Good">凑合能用</el-radio>
-                <el-radio label="Bad">一团糟</el-radio>
+                <el-radio label="Very Good">Very Smooth</el-radio>
+                <el-radio label="Good">Acceptable</el-radio>
+                <el-radio label="Bad">Needs Improvement</el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item label="2. 您有什么建议吗？">
-              <el-input v-model="evalForm.survey.suggestions" type="text" placeholder="..." />
+            <el-form-item label="2. Do you have any suggestions for the system?">
+              <el-input v-model="evalForm.survey.suggestions" type="text" placeholder="Your suggestions..." />
             </el-form-item>
           </div>
         </el-form>
       </div>
 
       <template #footer>
-        <el-button @click="evaluationDialog = false">{{ selectedProject?.isEvaluated ? '关闭卷宗' : '取消' }}</el-button>
-        <el-button v-if="!selectedProject?.isEvaluated" type="primary" @click="submitEvaluation">确认填塞入档</el-button>
+        <el-button @click="evaluationDialog = false">{{ selectedProject?.isEvaluated ? 'Close Record' : 'Cancel' }}</el-button>
+        <el-button v-if="!selectedProject?.isEvaluated" type="primary" @click="submitEvaluation">Submit Archival Entry</el-button>
       </template>
     </el-dialog>
 
@@ -183,25 +183,25 @@ const viewMode = ref('active')
 const activeProjects = ref([
   {
     id: 101,
-    title: '智能量化模型分析平台',
+    title: 'Intelligent Quantitative Analysis Platform',
     teacher: 'Dr. Jane Smith',
-    description: '通过Python和机器学习算法，尝试发掘A股市场里隐藏Alpha的数据工程小组。',
+    description: 'Data engineering group exploring alpha factors in financial markets via Python and machine learning algorithms.',
     memberStatus: 'ACTIVE',
     teacherFeedback: ''
   },
   {
     id: 102,
-    title: '西浦校园生活自动化脚本集合',
+    title: 'Campus Life Automation Scripts',
     teacher: 'Prof. Alan Turing',
-    description: '一个被很多人申请的项目...',
+    description: 'A popular project among the student body focused on campus facility automation.',
     memberStatus: 'ACTIVE',
-    teacherFeedback: '您因为“考研复习”申请退组的不合理，请继续在小组里搬砖发光！否则挂科处理。'
+    teacherFeedback: 'Your termination request citing "graduate school preparation" was denied. Please continue fulfilling basic project requirements to pass.'
   },
   {
     id: 103,
-    title: '基于深度学习的图像风格迁移系统',
+    title: 'Deep Learning based Style Transfer System',
     teacher: 'Dr. Kevin',
-    description: '这是一个等待导师通过您的退队流转申请单的项目。',
+    description: 'Pending workflow approval for termination request.',
     memberStatus: 'PENDING_TERMINATION',
     teacherFeedback: ''
   }
@@ -210,23 +210,30 @@ const activeProjects = ref([
 const archivedProjects = ref([
   {
     id: 201,
-    title: '2023届：人工智能强化训练 (PBIDemo)',
+    title: '2023 Cohort: AI Reinforcement Training',
     teacher: 'Dr. Robot',
     isEvaluated: false,
     teacherAdvice: ''
   },
   {
     id: 202,
-    title: '2024届：大型应用开发实习项目',
+    title: '2024 Cohort: Large-scale Application Internship',
     teacher: 'Dr. Vue',
     isEvaluated: true,
-    teacherAdvice: '这位同学非常用功努力，未来在前端交互开发领域一定大有作为，继续保持干劲！'
+    teacherAdvice: 'This student exhibits strong dedication and a solid grasp of frontend engineering. Keep up the excellent work in the industry.'
   }
 ])
 // --- End Mock Data ---
 
 
-// --- PBI 3: Termination Logic ---
+// --- PBI 3: Termination Logic (Backend Integration Ready) ---
+/*
+ * FRONTEND-BACKEND INTEGRATION NOTES (PBI 3):
+ * API Endpoint: POST /api/student/projects/{projectId}/termination
+ * Request Body: { terminationReason: string (Max Length 500) }
+ * Expected Backend Action: Update ProjectMember status to PENDING_TERMINATION.
+ * Event Hook: Triggers notification logic to the respective teacher.
+ */
 const terminatingDialog = ref(false)
 const selectedProject = ref(null)
 const terminationReason = ref('')
@@ -239,19 +246,30 @@ function openTerminationDialog(project) {
   terminatingDialog.value = true
 }
 
-function submitTermination() {
+async function submitTermination() {
   if (!terminationReason.value.trim()) {
     terminationError.value = true
     return
   }
+  // TODO: Replace with real api.post() call
   selectedProject.value.memberStatus = 'PENDING_TERMINATION'
   console.log(`[PBI3] Submitted Termination for ${selectedProject.value.title}. Reason: ${terminationReason.value}`)
-  ElMessage.success('成功发动退组技能！现已陷入待审批死循环...')
+  ElMessage.success('Termination request submitted. Waiting for supervisor approval.')
   terminatingDialog.value = false
 }
 
 
-// --- PBI 4: Evaluation Logic ---
+// --- PBI 4: Evaluation Logic (Backend Integration Ready) ---
+/*
+ * FRONTEND-BACKEND INTEGRATION NOTES (PBI 4):
+ * API Endpoint: POST /api/student/projects/{projectId}/evaluation
+ * Request Body: {
+ *   rating: number (1-5),
+ *   review: string (Max Length 2000),
+ *   surveyData: jsonb (Optional Map for survey questions)
+ * }
+ * Expected Backend Action: Create corresponding Evaluation entity mapped to ProjectMember.
+ */
 const evaluationDialog = ref(false)
 const evalError = ref(false)
 const evalForm = reactive({
@@ -271,28 +289,27 @@ function openEvaluationDialog(project) {
     evalForm.survey.sys_usability = ''
     evalForm.survey.suggestions = ''
   } else {
-    // Faking fetching previous read-only data
+    // TODO: Replace with real api.get() call targeting /api/student/evaluations/{projectId}
     evalForm.rating = 5
-    evalForm.review = '太牛了，导师神采飞扬，获益匪浅！'
+    evalForm.review = 'The supervisor provided excellent guidance throughout the project.'
     evalForm.survey.sys_usability = 'Very Good'
-    evalForm.survey.suggestions = '没啥建议了，太强了。'
+    evalForm.survey.suggestions = 'No suggestions, works great.'
   }
   evalError.value = false
   evaluationDialog.value = true
 }
 
-function submitEvaluation() {
-  // PBI4 Scene 1 Validation
+async function submitEvaluation() {
   if (!evalForm.rating || !evalForm.review.trim()) {
     evalError.value = true
-    ElMessage.warning('评价字写全！星星必须打满分或者低劣分！不可留空。')
+    ElMessage.warning('Required fields cannot be empty.')
     return
   }
 
-  // Faking save
+  // TODO: Replace with real api.post() call
   console.log('[PBI4] Evaluation Submitting: ', evalForm)
   selectedProject.value.isEvaluated = true
-  ElMessage.success('提交完毕！表单已上了一把无法修改的铁锁。')
+  ElMessage.success('Evaluation successfully archived.')
   evaluationDialog.value = false
 }
 </script>

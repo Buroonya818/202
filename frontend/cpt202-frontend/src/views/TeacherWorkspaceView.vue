@@ -1,18 +1,18 @@
 <template>
   <section class="teacher-workspace">
     <section class="page-title">
-      <h2>组员管理核心区 (Workspace)</h2>
-      <p>管理您的在研小组名册，审批异常退组流转，并完成期末的双向评价和问卷调查。</p>
+      <h2>Team Management & Follow-ups</h2>
+      <p>Manage your active project members, review termination requests, and complete post-project evaluations.</p>
     </section>
 
     <!-- Workspace Tabs -->
     <div class="hub-tabs-wrapper">
       <div class="hub-tabs">
         <button class="tab-btn" :class="{ active: viewMode === 'active' }" @click="viewMode = 'active'">
-          在研组员名册 (Active Members)
+          Active Members (Roster)
         </button>
         <button class="tab-btn" :class="{ active: viewMode === 'archived' }" @click="viewMode = 'archived'">
-          历史结课档案 (Archived)
+          Archived & Evaluations
         </button>
       </div>
     </div>
@@ -29,29 +29,29 @@
           <div class="card-header">
             <h4>{{ member.studentName }}</h4>
             <span class="status-badge" :class="member.status.toLowerCase()">
-              {{ member.status === 'PENDING_TERMINATION' ? '异常：正在申请退组' : '状态正常' }}
+              {{ member.status === 'PENDING_TERMINATION' ? 'PENDING TERMINATION' : 'ACTIVE' }}
             </span>
           </div>
-          <p class="teacher-name">在研项目：{{ member.projectTitle }}</p>
+          <p class="teacher-name">Project: {{ member.projectTitle }}</p>
           
           <div class="card-body">
-            <p><strong>学生学号：</strong>{{ member.studentId }}</p>
+            <p><strong>Student ID:</strong> {{ member.studentId }}</p>
             <p v-if="member.status === 'ACTIVE'" class="muted-info">
-              该名组员状态正常，正跟随项目进度开发中。
+              This member is actively participating in the project. No immediate actions required.
             </p>
             <p v-if="member.status === 'PENDING_TERMINATION'" class="alert-text">
-              <strong>系统警告：</strong> 该生于今日发起了非正常退队流转单，请尽快审批处理！如果长久不处理将阻塞该生未来的系统投递资格。
+              <strong>Action Required:</strong> The student has submitted a termination request. Please review and respond to prevent process blockers.
             </p>
           </div>
 
           <div class="card-actions" :class="{'center-action': member.status === 'PENDING_TERMINATION'}">
             <!-- Normal state actions -->
-            <button v-if="member.status === 'ACTIVE'" class="secondary-btn">查看该生档案</button>
-            <button v-if="member.status === 'ACTIVE'" class="secondary-btn">工作台详情</button>
+            <button v-if="member.status === 'ACTIVE'" class="secondary-btn">View Profile</button>
+            <button v-if="member.status === 'ACTIVE'" class="secondary-btn">Project Workspace</button>
 
             <!-- Pending termination actions -->
             <template v-if="member.status === 'PENDING_TERMINATION'">
-              <button class="primary-btn danger-pulse" @click="openTerminationDetail(member)">立刻查阅并处理退队凭证</button>
+              <button class="primary-btn danger-pulse" @click="openTerminationDetail(member)">Review Request</button>
             </template>
           </div>
         </div>
@@ -69,11 +69,11 @@
             <h4>{{ member.studentName }}</h4>
             <span class="status-badge closed">CLOSED</span>
           </div>
-          <p class="teacher-name">所属历史项目：{{ member.projectTitle }}</p>
+          <p class="teacher-name">Project: {{ member.projectTitle }}</p>
 
           <div class="card-actions center-action">
             <button class="primary-btn" @click="openEvaluationDialog(member)">
-              {{ member.isEvaluated ? '重新预览您的结项问卷与评语' : '填写组员结项系统问卷 (必做)' }}
+              {{ member.isEvaluated ? 'View Submitted Evaluation' : 'Complete Evaluation (Required)' }}
             </button>
           </div>
         </div>
@@ -81,54 +81,54 @@
     </transition>
 
     <!-- Handle Termination Review Dialog -->
-    <el-dialog v-model="terminationDetailDialog" width="600px" title="组员异常退组审批案卷">
+    <el-dialog v-model="terminationDetailDialog" width="600px" title="Review Termination Request">
       <div class="dialog-copy">
-        <h3>{{ selectedMember?.studentName }} 提交的离队请愿书</h3>
-        <p class="muted">审查该组员洋洋洒洒写的长条理由，决定是否予以放行。</p>
+        <h3>Request from {{ selectedMember?.studentName }}</h3>
+        <p class="muted">Review the student's reasoning for terminating the project involvement.</p>
       </div>
       
       <div class="reason-paper">
-        <strong>“</strong>{{ selectedMember?.terminationReason }}<strong>”</strong>
+        <strong>"</strong>{{ selectedMember?.terminationReason }}<strong>"</strong>
       </div>
 
       <template #footer>
-        <el-button type="danger" plain @click="openRejectDialog(selectedMember)">无情驳回 (保持组籍)</el-button>
-        <el-button type="primary" @click="approveTermination(selectedMember)">批准同意 (释放名额)</el-button>
+        <el-button type="danger" plain @click="openRejectDialog(selectedMember)">Reject (Retain Member)</el-button>
+        <el-button type="primary" @click="approveTermination(selectedMember)">Approve (Release Slot)</el-button>
       </template>
     </el-dialog>
 
 
     <!-- Reject Termination Dialog -->
-    <el-dialog v-model="rejectDialogVisible" width="500px" title="驳回退组申请" align-center>
+    <el-dialog v-model="rejectDialogVisible" width="500px" title="Reject Termination Request" align-center>
       <div class="dialog-copy">
-        <h3 style="color: #ff4757;">拒绝 {{ selectedMember?.studentName }}</h3>
-        <p class="muted">既然不允许其离开，就必须要用留言告知他您强势驳回的具体原因！</p>
+        <h3 style="color: #ff4757;">Rejecting {{ selectedMember?.studentName }}</h3>
+        <p class="muted">You must provide a clear reason for denying the termination request. This feedback will be sent to the student.</p>
       </div>
 
       <el-form label-position="top">
-        <el-form-item label="导师驳回理由清单 (强制要求)" :class="{ 'is-error': rejectError }">
+        <el-form-item label="Rejection Justification (Required)" :class="{ 'is-error': rejectError }">
           <el-input 
             v-model="rejectReason" 
             type="textarea" 
             :rows="4" 
-            placeholder="例如：马上交差了现在不能跑路，给我好好搬砖..." 
+            placeholder="Please specify why the request is denied..." 
             @input="rejectError = false"
           />
-          <div v-if="rejectError" class="error-msg">驳回收起刀落，但必须要留言留白！</div>
+          <div v-if="rejectError" class="error-msg">A justification must be provided to reject the request.</div>
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="rejectDialogVisible = false">取消</el-button>
-        <el-button type="danger" @click="submitReject">确认打回申请书</el-button>
+        <el-button @click="rejectDialogVisible = false">Cancel</el-button>
+        <el-button type="danger" @click="submitReject">Confirm Rejection</el-button>
       </template>
     </el-dialog>
 
-    <!-- Final Evaluation Dialog (Now Includes Similar Survey to Student) -->
-    <el-dialog v-model="evalDialogVisible" width="70%" title="结课综合判定与反馈表" destroy-on-close align-center>
+    <!-- Final Evaluation Dialog -->
+    <el-dialog v-model="evalDialogVisible" width="70%" title="Post-Project Supervisor Evaluation" destroy-on-close align-center>
       <div class="dialog-copy">
-        <h3>对组成员 {{ selectedMember?.studentName }} 所作所为的归档盘点</h3>
-        <p class="muted">{{ selectedMember?.isEvaluated ? '表单已固化存档。' : '填写完成后不可修改，您的长句叮嘱会同步显示在学生端的结项卡片里。您同时可以选择性填写对系统的感受。' }}</p>
+        <h3>Evaluation for {{ selectedMember?.studentName }}</h3>
+        <p class="muted">{{ selectedMember?.isEvaluated ? 'This evaluation is archived and read-only.' : 'The evaluation provides closure for the student and helps improve the pairing system. Submitted evaluations cannot be amended.' }}</p>
       </div>
 
       <div class="eval-layout">
@@ -136,18 +136,18 @@
           
           <!-- Core Advice -->
           <div class="form-section">
-            <h4>学术与合作评价 (学生端可看 · 强制要求)</h4>
-            <el-form-item label="写下一段您对该生此年度参与研究过程的定性指导或评价：" :class="{ 'is-error': evalError }">
+            <h4>Academic & Collaborative Feedback (Visible to Student)</h4>
+            <el-form-item label="Provide a qualitative review or constructive advice regarding the student's performance:" :class="{ 'is-error': evalError }">
               <el-input 
                 v-model="evalForm.advice" 
                 type="textarea" 
                 :rows="6" 
-                placeholder="这位同学在长达一年的研究里奉献了什么？有何不足与优异？" 
+                placeholder="Detail the student's contributions, strengths, and areas for improvement..." 
                 maxlength="2000"
                 show-word-limit
                 @input="evalError = false"
               />
-              <div v-if="evalError" class="error-msg">给学生留下毕业前的期许与肯定吧，此处不可空白交卷。</div>
+              <div v-if="evalError" class="error-msg">Qualitative feedback is mandatory for the final archival entry.</div>
             </el-form-item>
           </div>
 
@@ -155,24 +155,24 @@
 
           <!-- Optional Teacher Survey -->
           <div class="form-section optional-survey-box">
-            <h4>管理员向反馈问卷 (管理员专用 · 选考)</h4>
-            <el-form-item label="1. 您觉得现在的盲审匹配系统和退组风控做得咋样？">
+            <h4>System Usability Survey (Visible to Admin Only)</h4>
+            <el-form-item label="1. How would you rate the pairing and termination management workflow?">
               <el-radio-group v-model="evalForm.survey.sys_efficiency">
-                <el-radio label="Very Good">非常智能高效</el-radio>
-                <el-radio label="Good">中规中矩勉强行</el-radio>
-                <el-radio label="Bad">体验极其反人类</el-radio>
+                <el-radio label="Very Good">Highly Efficient</el-radio>
+                <el-radio label="Good">Acceptable</el-radio>
+                <el-radio label="Bad">Needs Improvement</el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item label="2. 请给教务处系统管理大大提几句良言：">
-              <el-input v-model="evalForm.survey.suggestions" type="text" placeholder="..." />
+            <el-form-item label="2. Do you have any system recommendations for the administrators?">
+              <el-input v-model="evalForm.survey.suggestions" type="text" placeholder="Recommendations..." />
             </el-form-item>
           </div>
         </el-form>
       </div>
 
       <template #footer>
-        <el-button @click="evalDialogVisible = false">{{ selectedMember?.isEvaluated ? '关闭归档记录' : '取消' }}</el-button>
-        <el-button v-if="!selectedMember?.isEvaluated" type="primary" @click="submitEvaluation">敲下定音锤并上锁存档</el-button>
+        <el-button @click="evalDialogVisible = false">{{ selectedMember?.isEvaluated ? 'Close Record' : 'Cancel' }}</el-button>
+        <el-button v-if="!selectedMember?.isEvaluated" type="primary" @click="submitEvaluation">Submit Archival Entry</el-button>
       </template>
     </el-dialog>
 
@@ -189,25 +189,25 @@ const viewMode = ref('active')
 const activeMembers = ref([
   {
     id: 1,
-    studentName: '张三疯',
+    studentName: 'Alice Johnson',
     studentId: '1902030',
-    projectTitle: '基于大语言模型的自然语言交互架构',
+    projectTitle: 'LLM Natural Language Interaction Architecture',
     status: 'ACTIVE',
     terminationReason: ''
   },
   {
     id: 2,
-    studentName: '李四维',
+    studentName: 'Bob Smith',
     studentId: '2019343',
-    projectTitle: '基于大语言模型的自然语言交互架构',
+    projectTitle: 'LLM Natural Language Interaction Architecture',
     status: 'PENDING_TERMINATION',
-    terminationReason: '老师您好，因为我下学期要转院了，实在是非常抱歉占用了您的名额，由于我接下来的课题是研究天文学而且不在该校区了，所以可能连组会都无法来参与了，真的是万分抱歉恳请放行！'
+    terminationReason: 'Hello Professor, due to an unexpected transfer to another faculty next semester, I will not be able to attend the lab sessions or contribute to the project realistically. I sincerely apologize for the inconvenience and request your approval for termination.'
   },
   {
     id: 5,
-    studentName: '赵铁柱',
+    studentName: 'Charlie Davis',
     studentId: '2209121',
-    projectTitle: '大数据云原生分析底座搭建',
+    projectTitle: 'Cloud Native Big Data Platform',
     status: 'ACTIVE',
     terminationReason: ''
   }
@@ -216,24 +216,33 @@ const activeMembers = ref([
 const archivedMembers = ref([
   {
     id: 3,
-    studentName: '王五缺',
+    studentName: 'Diana Prince',
     studentId: '1802931',
-    projectTitle: '分布式云盘项目',
+    projectTitle: 'Distributed Cloud Storage System',
     isEvaluated: false,
     teacherAdvice: ''
   },
   {
     id: 4,
-    studentName: '赵六条',
+    studentName: 'Evan Wright',
     studentId: '1839211',
-    projectTitle: '分布式云盘项目',
+    projectTitle: 'Distributed Cloud Storage System',
     isEvaluated: true,
-    teacherAdvice: '这位同学非常努力，前后端都信手拈来，非常期望还能看到他更多的作品。'
+    teacherAdvice: 'Evan demonstrated excellent engineering skills and strong teamwork. I highly recommend him for future advanced roles.'
   }
 ])
 // --- End Mock Data ---
 
-// --- Logic: Terminations ---
+// --- Logic: Terminations (Backend Integration Ready) ---
+/*
+ * FRONTEND-BACKEND INTEGRATION NOTES (PBI 3 - Supervisor side):
+ * Approve Endpoint: POST /api/teacher/projects/members/{memberId}/approve-termination
+ * Expected Action: Changes member status to TERMINATED, frees up 1 project capacity.
+ * 
+ * Reject Endpoint: POST /api/teacher/projects/members/{memberId}/reject-termination
+ * Request Body: { feedback: string (Max Length 500) }
+ * Expected Action: Reverts member status to ACTIVE, saves feedback for student visibility.
+ */
 const terminationDetailDialog = ref(false)
 const selectedMember = ref(null)
 
@@ -242,15 +251,16 @@ function openTerminationDetail(member) {
   terminationDetailDialog.value = true
 }
 
-function approveTermination(member) {
+async function approveTermination(member) {
   ElMessageBox.confirm(
-    '如果同意该生的退组，项目将被重新释放出1个可申请的空余名额槽位，这在系统流转上是不可逆的。是否确定核准？',
-    '最后核检警告',
-    { confirmButtonText: '确定核准', cancelButtonText: '等我再想想', type: 'warning' }
+    'Approving this termination will release 1 capacity slot for the project. This action cannot be undone. Proceed?',
+    'Confirmation',
+    { confirmButtonText: 'Approve', cancelButtonText: 'Cancel', type: 'warning' }
   ).then(() => {
+    // TODO: Replace with api.post() to approve endpoint
     activeMembers.value = activeMembers.value.filter(m => m.id !== member.id)
     terminationDetailDialog.value = false
-    ElMessage.success('已同意离队协议书！项目容量槽回血并更新了全网大厅状态。')
+    ElMessage.success('Termination approved. Project capacity threshold updated.')
   }).catch(() => {})
 }
 
@@ -265,18 +275,28 @@ function openRejectDialog(member) {
   rejectDialogVisible.value = true
 }
 
-function submitReject() {
+async function submitReject() {
   if (!rejectReason.value.trim()) {
     rejectError.value = true
     return
   }
+  // TODO: Replace with api.post() to reject endpoint
   selectedMember.value.status = 'ACTIVE'
-  ElMessage.success('已飞出一封退组驳回令，由于强管控，学生已恢复至【状态正常】！')
+  ElMessage.success('Termination rejected. The feedback has been dispatched to the student.')
   rejectDialogVisible.value = false
   terminationDetailDialog.value = false
 }
 
-// --- Logic: Evaluation ---
+// --- Logic: Evaluation (Backend Integration Ready) ---
+/*
+ * FRONTEND-BACKEND INTEGRATION NOTES (PBI 4 - Supervisor side):
+ * Submit Endpoint: POST /api/teacher/projects/members/{memberId}/evaluation
+ * Request Body: {
+ *   teacherAdvice: string (Max Length 2000),
+ *   surveyData: jsonb (Optional map of admin survey answers)
+ * }
+ * Expected Action: Marks the mapping as evaluated on the teacher side. Updates ProjectMember or Evaluation tables.
+ */
 const evalDialogVisible = ref(false)
 const evalError = ref(false)
 const evalForm = reactive({
@@ -294,23 +314,24 @@ function openEvaluationDialog(member) {
     evalForm.survey.sys_efficiency = ''
     evalForm.survey.suggestions = ''
   } else {
-    // Read-only mock binding
+    // TODO: Replace with api.get() to fetch existing evaluation
     evalForm.advice = member.teacherAdvice
     evalForm.survey.sys_efficiency = 'Very Good'
-    evalForm.survey.suggestions = '界面终于改好看了！'
+    evalForm.survey.suggestions = 'The UI is much cleaner now.'
   }
   evalError.value = false
   evalDialogVisible.value = true
 }
 
-function submitEvaluation() {
+async function submitEvaluation() {
   if (!evalForm.advice.trim()) {
     evalError.value = true
     return
   }
+  // TODO: Replace with api.post() submission
   selectedMember.value.isEvaluated = true
   selectedMember.value.teacherAdvice = evalForm.advice
-  ElMessage.success('系统回写成功！闭环达成，学生此时已能在其主页查验您的评语长信。')
+  ElMessage.success('Evaluation finalized. The feedback is now strictly accessible to the student.')
   evalDialogVisible.value = false
 }
 </script>
