@@ -27,6 +27,7 @@ const router = createRouter({
         { path: 'hall', name: 'student-hall', component: () => import('../views/StudentHallView.vue') },
         { path: 'tracker', name: 'student-tracker', component: () => import('../views/StudentTrackerView.vue') },
         { path: 'favorites', name: 'student-favorites', component: () => import('../views/StudentFavoritesView.vue') },
+        { path: 'workspace', name: 'student-workspace', component: () => import('../views/StudentWorkspaceView.vue') },
         { path: 'offer', name: 'student-offer', component: () => import('../views/StudentOfferView.vue') },
         { path: 'profile', name: 'student-profile', component: () => import('../views/StudentProfileView.vue') },
         { path: 'settings', name: 'student-settings', component: () => import('../views/StudentSettingsView.vue') },
@@ -43,6 +44,7 @@ const router = createRouter({
         { path: 'dashboard', name: 'teacher-dashboard', component: () => import('../views/TeacherWelcomeView.vue') },
         { path: 'applications', name: 'teacher-applications', component: () => import('../views/TeacherApplicationsView.vue') },
         { path: 'projects', name: 'teacher-projects', component: () => import('../views/TeacherProjectsView.vue') },
+        { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },
         { path: 'settings', name: 'teacher-settings', component: () => import('../views/TeacherSettingsView.vue') }
       ]

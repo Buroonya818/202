@@ -81,8 +81,7 @@ const menuItems = computed(() => [
   { label: isChinese.value ? '总览' : 'Dashboard', path: '/student/dashboard', icon: Grid },
   { label: isChinese.value ? '项目大厅' : 'Browse Projects', path: '/student/hall', icon: Search },
   { label: isChinese.value ? '我的申请' : 'My Applications', path: '/student/tracker', icon: Files },
-  { label: isChinese.value ? '收藏夹' : 'Favorites', path: '/student/favorites', icon: Star },
-  { label: isChinese.value ? '面试与录取' : 'Interviews & Offers', path: '/student/offer', icon: Document },
+  { label: isChinese.value ? '我的在研' : 'Workspace', path: '/student/workspace', icon: Document },
   { label: isChinese.value ? '个人资料' : 'Profile', path: '/student/profile', icon: User },
   { label: isChinese.value ? '支持与问答' : 'Support', path: '/student/support', icon: QuestionFilled },
   { label: isChinese.value ? '设置' : 'Settings', path: '/student/settings', icon: Setting }

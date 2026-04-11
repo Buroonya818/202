@@ -1,9 +1,5 @@
 <template>
   <section>
-    <section class="page-title">
-      <h2>我的收藏</h2>
-      <p>查看已收藏项目、比较选项，并在准备好后快速发起申请。</p>
-    </section>
 
     <section class="overview-grid">
       <div class="stat-card soft-peach">
