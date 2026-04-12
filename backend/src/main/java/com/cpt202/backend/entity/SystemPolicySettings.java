@@ -42,6 +42,10 @@ public class SystemPolicySettings {
     @Column(name = "second_round_initialized_at")
     private LocalDateTime secondRoundInitializedAt;
 
+    @Builder.Default
+    @Column(name = "student_population_target", nullable = false)
+    private Integer studentPopulationTarget = 4000;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
@@ -59,6 +63,9 @@ public class SystemPolicySettings {
         }
         if (secondRoundEnabled == null) {
             secondRoundEnabled = false;
+        }
+        if (studentPopulationTarget == null || studentPopulationTarget < 1) {
+            studentPopulationTarget = 4000;
         }
     }
 }

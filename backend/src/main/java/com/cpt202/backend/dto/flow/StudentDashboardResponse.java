@@ -93,6 +93,8 @@ public record StudentDashboardResponse(
         Boolean interviewAccepted,
         Integer waitingRank,
         boolean secondRoundApplication,
+        boolean specialApproval,
+        Long specialRequestId,
         LocalDateTime offerExpireAt,
         LocalDateTime applyTime
     ) {}

@@ -60,6 +60,8 @@ const router = createRouter({
         { path: 'blind-recruiting', name: 'admin-blind-recruiting', component: () => import('../views/AdminBlindRecruitingView.vue') },
         { path: 'qa-moderation', name: 'admin-qa-moderation', component: () => import('../views/AdminQaModerationView.vue') },
         { path: 'recommendation', name: 'admin-recommendation', component: () => import('../views/AdminRecommendationView.vue') },
+        { path: 'special-requests', name: 'admin-special-requests', component: () => import('../views/AdminSpecialRequestsView.vue') },
+        { path: 'logs', name: 'admin-logs', component: () => import('../views/AdminOperationLogsView.vue') },
         { path: 'settings', name: 'admin-settings', component: () => import('../views/AdminSettingsView.vue') }
       ]
     }

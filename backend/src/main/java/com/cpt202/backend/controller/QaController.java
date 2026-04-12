@@ -32,12 +32,12 @@ public class QaController {
 
     @PostMapping("/posts")
     public Result<QaPostResponse> createPost(HttpServletRequest request, @Valid @RequestBody QaPostRequest body) {
-        return qaService.createPost(getCurrentAccountId(request), body);
+        return qaService.createPost(getCurrentAccountId(request), body, request);
     }
 
     @PostMapping("/posts/{postId}/report")
-    public Result<Void> reportPost(@PathVariable Long postId, @RequestBody(required = false) QaReportRequest body) {
-        return qaService.reportPost(postId, body == null ? null : body.getReason());
+    public Result<Void> reportPost(HttpServletRequest request, @PathVariable Long postId, @RequestBody(required = false) QaReportRequest body) {
+        return qaService.reportPost(getCurrentAccountId(request), postId, body == null ? null : body.getReason(), request);
     }
 
     private Long getCurrentAccountId(HttpServletRequest request) {

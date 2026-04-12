@@ -17,6 +17,7 @@ import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.TeacherRepository;
 import com.cpt202.backend.util.JwtUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,23 +39,26 @@ public class AccountService {
     private final TeacherRepository teacherRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
+    private final OperationLogService operationLogService;
 
     public AccountService(
         AccountRepository accountRepository,
         StudentRepository studentRepository,
         TeacherRepository teacherRepository,
         BCryptPasswordEncoder passwordEncoder,
-        JwtUtils jwtUtils
+        JwtUtils jwtUtils,
+        OperationLogService operationLogService
     ) {
         this.accountRepository = accountRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
+        this.operationLogService = operationLogService;
     }
 
     @Transactional
-    public Result<RegisterResponseDTO> register(RegisterRequestDTO request) {
+    public Result<RegisterResponseDTO> register(RegisterRequestDTO request, HttpServletRequest servletRequest) {
         if (request.getIdentity() == AccountIdentity.ADMIN) {
             return Result.failure(400, "ADMIN registration is not allowed");
         }
@@ -110,6 +114,7 @@ public class AccountService {
 
         log.info("Mock captcha verification passed for username={}", request.getUsername());
         log.info("Mock email activation sent to {}, account activated immediately", request.getEmail());
+        operationLogService.log(savedAccount.getAccountId(), "REGISTER", savedAccount.getUsername(), "Registered new account", true, servletRequest);
 
         return Result.success(
             "Register success",
@@ -123,7 +128,7 @@ public class AccountService {
     }
 
     @Transactional
-    public Result<LoginResponseDTO> login(LoginRequestDTO request) {
+    public Result<LoginResponseDTO> login(LoginRequestDTO request, HttpServletRequest servletRequest) {
         Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(
             request.getLoginId(),
             request.getLoginId(),
@@ -150,6 +155,7 @@ public class AccountService {
             displayName = account.getTeacher().getName();
         }
 
+        operationLogService.log(account.getAccountId(), "LOGIN", account.getUsername(), "User logged in", true, servletRequest);
         return Result.success(
             "Login success",
             new LoginResponseDTO(
@@ -281,7 +287,7 @@ public class AccountService {
     }
 
     @Transactional
-    public Result<UserInfoResponseDTO> updateProfile(Long accountId, ProfileUpdateRequestDTO request) {
+    public Result<UserInfoResponseDTO> updateProfile(Long accountId, ProfileUpdateRequestDTO request, HttpServletRequest servletRequest) {
         Optional<Account> accountOptional = accountRepository.findById(accountId);
         if (accountOptional.isEmpty()) {
             return Result.failure(404, "Account not found");
@@ -322,6 +328,7 @@ public class AccountService {
         }
 
         accountRepository.save(account);
+        operationLogService.log(accountId, "PROFILE_UPDATED", account.getUsername(), "User profile updated", true, servletRequest);
         return getCurrentUserInfo(accountId);
     }
 

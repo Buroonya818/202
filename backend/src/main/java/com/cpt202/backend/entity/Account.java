@@ -95,6 +95,9 @@ public class Account {
     @Column(name = "preferred_language", nullable = false, length = 20)
     private PreferredLanguage preferredLanguage = PreferredLanguage.ENGLISH;
 
+    @Column(name = "last_acknowledged_notice_id")
+    private Long lastAcknowledgedNoticeId;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

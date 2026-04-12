@@ -12,6 +12,7 @@ import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
 import com.cpt202.backend.service.AccountService;
 import com.cpt202.backend.util.JwtUtils;
 import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -36,13 +37,13 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Result<RegisterResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request) {
-        return accountService.register(request);
+    public Result<RegisterResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request, HttpServletRequest servletRequest) {
+        return accountService.register(request, servletRequest);
     }
 
     @PostMapping("/login")
-    public Result<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
-        return accountService.login(request);
+    public Result<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request, HttpServletRequest servletRequest) {
+        return accountService.login(request, servletRequest);
     }
 
     @GetMapping("/me")
@@ -70,7 +71,8 @@ public class AuthController {
     @PostMapping("/profile")
     public Result<UserInfoResponseDTO> updateProfile(
         @RequestHeader(value = "Authorization", required = false) String authorization,
-        @Valid @RequestBody ProfileUpdateRequestDTO request
+        @Valid @RequestBody ProfileUpdateRequestDTO request,
+        HttpServletRequest servletRequest
     ) {
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             return Result.failure(401, "Missing or invalid Authorization header");
@@ -87,7 +89,7 @@ public class AuthController {
             return Result.failure(401, "Invalid token payload");
         }
 
-        return accountService.updateProfile(accountIdValue.longValue(), request);
+        return accountService.updateProfile(accountIdValue.longValue(), request, servletRequest);
     }
 
     @PostMapping("/security-questions")

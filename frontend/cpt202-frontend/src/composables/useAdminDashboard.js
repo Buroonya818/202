@@ -2,6 +2,8 @@ import { ref } from 'vue'
 import api from '@/lib/api'
 
 const dashboard = ref({})
+const operationLogs = ref([])
+const specialRequests = ref([])
 
 export function useAdminDashboard() {
   async function fetchDashboard() {
@@ -30,13 +32,44 @@ export function useAdminDashboard() {
     return api.post(`/admin/qa/posts/${postId}/moderate`, payload)
   }
 
+  async function publishEmergencyNotice(payload) {
+    return api.post('/admin/emergency-notices', payload)
+  }
+
+  async function fetchOperationLogs() {
+    const response = await api.get('/admin/operation-logs')
+    operationLogs.value = response.data?.data || []
+    return operationLogs.value
+  }
+
+  async function fetchSpecialRequests() {
+    const response = await api.get('/admin/special-requests')
+    specialRequests.value = response.data?.data || []
+    return specialRequests.value
+  }
+
+  async function decideSpecialRequest(requestId, payload) {
+    return api.post(`/admin/special-requests/${requestId}/decision`, payload)
+  }
+
+  async function exportFullProjectsCsv() {
+    return api.get('/admin/exports/full-projects.csv', { responseType: 'blob' })
+  }
+
   return {
     dashboard,
+    operationLogs,
+    specialRequests,
     fetchDashboard,
     deleteAccount,
     initializeSecondRound,
     toggleBlindRecruiting,
     updateRecommendationPolicy,
-    moderateQaPost
+    moderateQaPost,
+    publishEmergencyNotice,
+    fetchOperationLogs,
+    fetchSpecialRequests,
+    decideSpecialRequest,
+    exportFullProjectsCsv
   }
 }

@@ -61,12 +61,12 @@ public class SelectionFlowController {
 
     @PostMapping("/student/applications/{applicationId}/withdraw")
     public Result<Void> withdrawApplication(HttpServletRequest request, @PathVariable Long applicationId) {
-        return selectionFlowService.withdrawApplication(getCurrentAccountId(request), applicationId);
+        return selectionFlowService.withdrawApplication(getCurrentAccountId(request), applicationId, request);
     }
 
     @PostMapping("/student/applications/withdraw-all")
     public Result<Void> withdrawAll(HttpServletRequest request) {
-        return selectionFlowService.withdrawAllPendingApplications(getCurrentAccountId(request));
+        return selectionFlowService.withdrawAllPendingApplications(getCurrentAccountId(request), request);
     }
 
     @PostMapping("/student/applications/{applicationId}/interview-response")

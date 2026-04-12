@@ -8,6 +8,7 @@ import com.cpt202.backend.entity.QaPost;
 import com.cpt202.backend.enums.QaPostStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.QaPostRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +18,19 @@ public class QaService {
 
     private final QaPostRepository qaPostRepository;
     private final AccountRepository accountRepository;
+    private final ActionRateLimitService actionRateLimitService;
+    private final OperationLogService operationLogService;
 
-    public QaService(QaPostRepository qaPostRepository, AccountRepository accountRepository) {
+    public QaService(
+        QaPostRepository qaPostRepository,
+        AccountRepository accountRepository,
+        ActionRateLimitService actionRateLimitService,
+        OperationLogService operationLogService
+    ) {
         this.qaPostRepository = qaPostRepository;
         this.accountRepository = accountRepository;
+        this.actionRateLimitService = actionRateLimitService;
+        this.operationLogService = operationLogService;
     }
 
     @Transactional(readOnly = true)
@@ -33,8 +43,16 @@ public class QaService {
     }
 
     @Transactional
-    public Result<QaPostResponse> createPost(Long accountId, QaPostRequest request) {
+    public Result<QaPostResponse> createPost(Long accountId, QaPostRequest request, HttpServletRequest servletRequest) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found"));
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "QA_CREATE",
+            "GLOBAL",
+            3,
+            10 * 60,
+            "You are posting Q&A too frequently. Please wait a few minutes before submitting again."
+        );
         String displayName = account.getUsername();
         if (account.getStudent() != null) {
             displayName = account.getStudent().getName();
@@ -53,17 +71,35 @@ public class QaService {
             .reportCount(0)
             .build();
         qaPostRepository.save(post);
+        operationLogService.log(accountId, "QA_POST_CREATED", String.valueOf(post.getPostId()), "Created Q&A post", true, servletRequest);
         return Result.success("Q&A post created", toResponse(post));
     }
 
     @Transactional
-    public Result<Void> reportPost(Long postId, String reason) {
+    public Result<Void> reportPost(Long accountId, Long postId, String reason, HttpServletRequest servletRequest) {
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "QA_REPORT_POST",
+            "POST:" + postId,
+            1,
+            10 * 60,
+            "You have already reported this post recently. Please do not submit duplicate reports."
+        );
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "QA_REPORT_POST_GLOBAL",
+            "GLOBAL",
+            5,
+            60 * 60,
+            "You are reporting too frequently. Please wait before reporting more posts."
+        );
         QaPost post = qaPostRepository.findById(postId).orElseThrow(() -> new IllegalArgumentException("Post not found"));
         post.setReportCount((post.getReportCount() == null ? 0 : post.getReportCount()) + 1);
         post.setMasked(true);
         post.setStatus(QaPostStatus.MASKED);
         post.setLastReportReason(reason);
         qaPostRepository.save(post);
+        operationLogService.log(accountId, "QA_POST_REPORTED", String.valueOf(postId), "Reported Q&A post", true, servletRequest);
         return Result.success("Reported post was masked and moved to audit queue", null);
     }
 

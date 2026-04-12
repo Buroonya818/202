@@ -35,19 +35,23 @@
       </header>
 
       <router-view />
+      <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
     </main>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Connection, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
+import { Bell, Connection, Document, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
+import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const menuItems = computed(() => [
@@ -57,13 +61,32 @@ const menuItems = computed(() => [
   { label: isChinese.value ? '盲审设置' : 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
   { label: isChinese.value ? '问答审核' : 'Q&A Moderation', path: '/admin/qa-moderation', icon: Connection },
   { label: isChinese.value ? '推荐策略' : 'Recommendation', path: '/admin/recommendation', icon: Promotion },
+  { label: isChinese.value ? '特殊请求' : 'Special Requests', path: '/admin/special-requests', icon: Bell },
+  { label: isChinese.value ? '全局日志' : 'Operation Logs', path: '/admin/logs', icon: Document },
   { label: isChinese.value ? '设置' : 'Settings', path: '/admin/settings', icon: Setting }
 ])
+
+let timerId = null
 
 async function logout() {
   userStore.logout()
   await router.push('/login')
 }
+
+function onAcknowledged(noticeId) {
+  if (activeNotice.value?.noticeId === noticeId) {
+    activeNotice.value = { ...activeNotice.value, acknowledged: true }
+  }
+}
+
+onMounted(async () => {
+  await fetchActiveNotice()
+  timerId = window.setInterval(fetchActiveNotice, 60000)
+})
+
+onBeforeUnmount(() => {
+  if (timerId) window.clearInterval(timerId)
+})
 </script>
 
 <style scoped>

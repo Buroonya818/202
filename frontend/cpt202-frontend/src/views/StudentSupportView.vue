@@ -1,106 +1,100 @@
 <template>
-  <section>
-    <section class="page-title">
-      <h2>Support & Q&amp;A</h2>
-      <p>Ask questions, review community answers, and anonymously report inappropriate content.</p>
+  <section class="workspace">
+    <section class="hero-card">
+      <div>
+        <h2>Support, Q&A, and special requests</h2>
+        <p class="muted">Students can ask public questions, report inappropriate posts, and submit exception requests with local evidence images when special circumstances affect deadlines.</p>
+      </div>
+      <el-button plain @click="refreshAll">Refresh</el-button>
     </section>
 
-    <section class="overview-grid">
-      <div class="stat-card soft-peach">
-        <h3>Public Posts</h3>
-        <div class="stat-number">{{ posts.length }}</div>
-        <p>Visible discussion threads across student and teacher users</p>
-      </div>
-      <div class="stat-card soft-blue">
-        <h3>Masked Posts</h3>
-        <div class="stat-number">{{ maskedCount }}</div>
-        <p>Reported content removed from public view pending moderation</p>
-      </div>
-      <div class="stat-card soft-pink">
-        <h3>Support Window</h3>
-        <div class="stat-number">24h</div>
-        <p>Admin moderation target for flagged posts</p>
-      </div>
-      <div class="activity-card">
-        <h3>Need Help?</h3>
-        <div class="activity-body">
-          <p><strong>Email:</strong> support@projex.edu</p>
-          <p><strong>Second Round:</strong> {{ dashboard.policy?.secondRoundEnabled ? 'Now open for vacancy projects' : 'Not started yet' }}</p>
-          <p><strong>Blind Recruiting:</strong> {{ dashboard.policy?.blindRecruiting ? 'Enabled' : 'Disabled' }}</p>
-        </div>
-        <button class="primary-btn" @click="scrollToComposer">Ask a Question</button>
-      </div>
-    </section>
-
-    <section class="middle-grid">
-      <div class="panel">
-        <div class="panel-header">
+    <section class="grid two">
+      <article class="panel">
+        <div class="panel-head">
           <div>
-            <h3>Ask a New Question</h3>
-            <p>Posts are public. Reports are anonymous.</p>
+            <h3>Public Q&A</h3>
+            <p class="muted">Question publishing and reporting are rate limited to block abuse.</p>
           </div>
         </div>
 
-        <div ref="composerRef" class="support-form">
-          <div class="form-group">
-            <label>Title</label>
-            <input v-model="form.title" type="text" maxlength="150" placeholder="Summarize your question">
-          </div>
-          <div class="form-group full-width">
-            <label>Content</label>
-            <textarea v-model="form.content" rows="6" maxlength="1000" placeholder="Describe your question or issue clearly..."></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="secondary-btn" @click="resetForm">Clear</button>
-            <button class="primary-btn" @click="submitPost">Publish</button>
+        <el-form label-position="top">
+          <el-form-item label="Title">
+            <el-input v-model="qaForm.title" maxlength="150" />
+          </el-form-item>
+          <el-form-item label="Content">
+            <el-input v-model="qaForm.content" type="textarea" :rows="4" maxlength="1000" show-word-limit />
+          </el-form-item>
+          <el-button type="primary" @click="submitPost">Publish question</el-button>
+        </el-form>
+
+        <div class="list">
+          <div v-for="post in posts" :key="post.postId" class="list-item">
+            <strong>{{ post.title }}</strong>
+            <p>{{ post.authorDisplayName }} · {{ formatDate(post.updatedAt) }}</p>
+            <p>{{ post.content }}</p>
+            <div class="row between">
+              <span>Reports: {{ post.reportCount }}</span>
+              <el-button plain type="danger" @click="reportPost(post)">Report</el-button>
+            </div>
           </div>
         </div>
-      </div>
+      </article>
 
-      <div class="panel side-panel">
-        <div class="panel-header">
+      <article class="panel">
+        <div class="panel-head">
           <div>
-            <h3>Quick Links</h3>
-            <p>Helpful shortcuts</p>
+            <h3>Special request submission</h3>
+            <p class="muted">For issues such as illness or network failure, upload a local image as evidence and ask admin for manual entry to the project application list.</p>
           </div>
         </div>
-        <div class="quick-links">
-          <a class="quick-link-card" href="#" @click.prevent="router.push('/student/tracker')">
-            <div><h4>My Applications</h4><p>Review status and interview responses</p></div>
-          </a>
-          <a class="quick-link-card" href="#" @click.prevent="router.push('/student/offer')">
-            <div><h4>Offers Center</h4><p>Respond to active offers before deadlines</p></div>
-          </a>
-          <a class="quick-link-card" href="#" @click.prevent="router.push('/student/profile')">
-            <div><h4>Profile & Resume</h4><p>Improve the information teachers can review</p></div>
-          </a>
-        </div>
-      </div>
+
+        <el-form label-position="top">
+          <el-form-item label="Target project">
+            <el-select v-model="specialForm.projectCode" filterable placeholder="Select project">
+              <el-option
+                v-for="project in dashboard.projects || []"
+                :key="project.projectCode"
+                :label="project.title"
+                :value="project.projectCode"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Resume">
+            <el-select v-model="specialForm.selectedResumeUrl" filterable placeholder="Select resume">
+              <el-option
+                v-for="resume in displayList(dashboard.student?.resumeLinks)"
+                :key="resume"
+                :label="resume"
+                :value="resume"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Reason">
+            <el-input v-model="specialForm.reasonText" type="textarea" :rows="5" maxlength="4000" show-word-limit />
+          </el-form-item>
+          <el-form-item label="Evidence image">
+            <input type="file" accept="image/*" @change="onFileChange">
+            <img v-if="specialForm.evidenceImageDataUrl" :src="specialForm.evidenceImageDataUrl" alt="evidence preview" class="preview-image">
+          </el-form-item>
+          <el-button type="primary" @click="submitSpecialRequest">Submit special request</el-button>
+        </el-form>
+      </article>
     </section>
 
     <section class="panel">
-      <div class="panel-header">
+      <div class="panel-head">
         <div>
-          <h3>Community Q&amp;A Board</h3>
-          <p>Reported posts are masked immediately and sent to the admin moderation queue.</p>
+          <h3>My special requests</h3>
+          <p class="muted">Admin decisions will appear here, and approved requests will create a project application automatically.</p>
         </div>
-        <button class="secondary-btn" @click="fetchPosts">Refresh</button>
       </div>
-
-      <div class="ticket-list">
-        <div v-for="post in posts" :key="post.postId" class="ticket-item qa-item">
-          <div class="ticket-top">
-            <div>
-              <h4>{{ post.title }}</h4>
-              <p>{{ post.authorDisplayName }} · {{ post.authorIdentity }} · {{ formatDate(post.updatedAt) }}</p>
-            </div>
-            <span class="status" :class="post.masked ? 'pending' : 'resolved'">{{ post.status }}</span>
-          </div>
-          <p>{{ post.content }}</p>
-          <div class="qa-actions">
-            <span>Reports: {{ post.reportCount }}</span>
-            <button class="secondary-btn" @click="reportPost(post)">Report</button>
-          </div>
+      <div v-if="!specialRequests.length" class="empty-card">No special requests submitted yet.</div>
+      <div v-else class="card-grid">
+        <div v-for="item in specialRequests" :key="item.specialRequestId" class="list-item">
+          <strong>{{ item.projectTitle }}</strong>
+          <p>{{ item.teacherName }} · {{ item.status }}</p>
+          <p>{{ item.reasonText }}</p>
+          <p v-if="item.adminDecisionNote"><strong>Admin note:</strong> {{ item.adminDecisionNote }}</p>
         </div>
       </div>
     </section>
@@ -108,29 +102,42 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
-const router = useRouter()
-const composerRef = ref(null)
 const posts = ref([])
-const form = reactive({ title: '', content: '' })
-const { dashboard, fetchDashboard } = useStudentDashboard()
-const maskedCount = computed(() => posts.value.filter((post) => post.masked).length)
+const specialRequests = ref([])
+const qaForm = reactive({ title: '', content: '' })
+const specialForm = reactive({
+  projectCode: '',
+  selectedResumeUrl: '',
+  reasonText: '',
+  evidenceImageDataUrl: ''
+})
+const { dashboard, fetchDashboard, displayList } = useStudentDashboard()
 
 async function fetchPosts() {
   const response = await api.get('/qa/posts')
   posts.value = response.data?.data || []
 }
 
+async function fetchSpecialRequests() {
+  const response = await api.get('/flow/student/special-requests')
+  specialRequests.value = response.data?.data || []
+}
+
+async function refreshAll() {
+  await Promise.all([fetchDashboard(), fetchPosts(), fetchSpecialRequests()])
+}
+
 async function submitPost() {
   try {
-    const response = await api.post('/qa/posts', form)
+    const response = await api.post('/qa/posts', qaForm)
     ElMessage.success(response.data?.message || 'Question published.')
-    resetForm()
+    qaForm.title = ''
+    qaForm.content = ''
     await fetchPosts()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Failed to publish question.')
@@ -152,9 +159,36 @@ async function reportPost(post) {
   }
 }
 
-function resetForm() {
-  form.title = ''
-  form.content = ''
+async function submitSpecialRequest() {
+  try {
+    const response = await api.post('/flow/student/special-requests', {
+      projectCode: specialForm.projectCode,
+      selectedResumeUrl: specialForm.selectedResumeUrl,
+      reasonText: specialForm.reasonText,
+      evidenceImageDataUrl: specialForm.evidenceImageDataUrl || null
+    })
+    ElMessage.success(response.data?.message || 'Special request submitted.')
+    specialForm.projectCode = ''
+    specialForm.selectedResumeUrl = displayList(dashboard.value.student?.resumeLinks)[0] || ''
+    specialForm.reasonText = ''
+    specialForm.evidenceImageDataUrl = ''
+    await fetchSpecialRequests()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Failed to submit special request.')
+  }
+}
+
+function onFileChange(event) {
+  const [file] = event.target.files || []
+  if (!file) {
+    specialForm.evidenceImageDataUrl = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    specialForm.evidenceImageDataUrl = String(reader.result || '')
+  }
+  reader.readAsDataURL(file)
 }
 
 function formatDate(value) {
@@ -162,27 +196,38 @@ function formatDate(value) {
   return new Date(String(value).replace(' ', 'T')).toLocaleString()
 }
 
-function scrollToComposer() {
-  composerRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
 onMounted(async () => {
-  await Promise.all([fetchDashboard(), fetchPosts()])
+  await refreshAll()
+  specialForm.selectedResumeUrl = displayList(dashboard.value.student?.resumeLinks)[0] || ''
 })
 </script>
 
-<style scoped src="../../website_template/student_web/support.css"></style>
 <style scoped>
-.qa-item p {
-  color: #70748d;
-  line-height: 1.7;
+.workspace, .grid, .list, .card-grid { display: grid; gap: 18px; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hero-card, .panel, .list-item, .empty-card {
+  border: 1px solid #ebeaf3;
+  border-radius: 24px;
+  background: #fff;
+  padding: 22px;
 }
-
-.qa-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.hero-card { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.panel { display: grid; gap: 16px; }
+.panel-head, .row.between { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.muted { color: #7d8198; }
+h2, h3, p { margin: 0; }
+.list-item { background: #fffaf6; display: grid; gap: 8px; }
+.card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preview-image {
   margin-top: 12px;
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 16px;
+  background: #f8f9ff;
+}
+@media (max-width: 960px) {
+  .hero-card, .panel-head, .row.between { flex-direction: column; align-items: flex-start; }
+  .grid.two, .card-grid { grid-template-columns: 1fr; }
 }
 </style>

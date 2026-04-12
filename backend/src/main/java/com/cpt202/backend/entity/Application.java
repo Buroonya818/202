@@ -107,6 +107,13 @@ public class Application {
     @Column(name = "second_round_application", nullable = false)
     private Boolean secondRoundApplication = false;
 
+    @Builder.Default
+    @Column(name = "special_approval", nullable = false)
+    private Boolean specialApproval = false;
+
+    @Column(name = "special_request_id")
+    private Long specialRequestId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_code", nullable = false)
     private Project project;
@@ -144,6 +151,9 @@ public class Application {
         }
         if (secondRoundApplication == null) {
             secondRoundApplication = false;
+        }
+        if (specialApproval == null) {
+            specialApproval = false;
         }
     }
 }

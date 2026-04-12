@@ -2,28 +2,38 @@ package com.cpt202.backend.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.AdminDashboardResponse;
+import com.cpt202.backend.dto.admin.OperationLogResponse;
 import com.cpt202.backend.dto.admin.QaModerationRequest;
+import com.cpt202.backend.dto.admin.SpecialRequestResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.EmergencyNotice;
+import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.QaPost;
+import com.cpt202.backend.entity.SpecialProjectRequest;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.QaPostStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
+import com.cpt202.backend.enums.SpecialRequestStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.EmergencyNoticeRepository;
+import com.cpt202.backend.repository.OperationLogRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.QaPostRepository;
+import com.cpt202.backend.repository.SpecialProjectRequestRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +46,10 @@ public class AdminPolicyService {
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final QaPostRepository qaPostRepository;
+    private final SpecialProjectRequestRepository specialProjectRequestRepository;
+    private final OperationLogRepository operationLogRepository;
+    private final EmergencyNoticeRepository emergencyNoticeRepository;
+    private final OperationLogService operationLogService;
 
     public AdminPolicyService(
         AccountRepository accountRepository,
@@ -43,7 +57,11 @@ public class AdminPolicyService {
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
-        QaPostRepository qaPostRepository
+        QaPostRepository qaPostRepository,
+        SpecialProjectRequestRepository specialProjectRequestRepository,
+        OperationLogRepository operationLogRepository,
+        EmergencyNoticeRepository emergencyNoticeRepository,
+        OperationLogService operationLogService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -51,22 +69,41 @@ public class AdminPolicyService {
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.qaPostRepository = qaPostRepository;
+        this.specialProjectRequestRepository = specialProjectRequestRepository;
+        this.operationLogRepository = operationLogRepository;
+        this.emergencyNoticeRepository = emergencyNoticeRepository;
+        this.operationLogService = operationLogService;
     }
 
     @Transactional(readOnly = true)
     public Result<AdminDashboardResponse> getDashboard() {
         List<Account> accounts = accountRepository.findAll();
+        List<Application> applications = applicationRepository.findAll();
         List<Project> vacancyProjects = projectRepository.findAll().stream()
             .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
             .filter(project -> (project.getCapacity() == null ? 0 : project.getCapacity()) > (project.getCurrentMembers() == null ? 0 : project.getCurrentMembers()))
             .toList();
+        List<Project> fullProjects = projectRepository.findAll().stream()
+            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
+            .filter(project -> (project.getCapacity() == null ? 0 : project.getCapacity()) > 0)
+            .filter(project -> (project.getCurrentMembers() == null ? 0 : project.getCurrentMembers()) >= (project.getCapacity() == null ? 0 : project.getCapacity()))
+            .toList();
         List<QaPost> flaggedPosts = qaPostRepository.findByStatusOrderByUpdatedAtDesc(QaPostStatus.MASKED);
+        List<SpecialProjectRequest> specialRequests = specialProjectRequestRepository.findTop100ByOrderByCreatedAtDesc();
+        List<OperationLog> recentLogs = operationLogRepository.findTop100ByOrderByCreatedAtDesc();
+        EmergencyNotice activeNotice = emergencyNoticeRepository.findFirstByActiveTrueOrderByPublishedAtDesc().orElse(null);
         SystemPolicySettings settings = getSettings();
 
         long unmatchedStudents = accounts.stream()
             .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
             .filter(account -> account.getStudent() != null)
             .filter(account -> projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId()).isEmpty())
+            .count();
+        long submittedStudents = applications.stream().map(application -> application.getStudent().getStudentId()).distinct().count();
+        long acceptedStudents = applications.stream()
+            .filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED)
+            .map(application -> application.getStudent().getStudentId())
+            .distinct()
             .count();
 
         AdminDashboardResponse response = AdminDashboardResponse.builder()
@@ -78,6 +115,12 @@ public class AdminPolicyService {
                     .unmatchedStudents((int) unmatchedStudents)
                     .vacancyProjects(vacancyProjects.size())
                     .flaggedPosts(flaggedPosts.size())
+                    .submittedStudents((int) submittedStudents)
+                    .acceptedStudents((int) acceptedStudents)
+                    .underfilledProjects(vacancyProjects.size())
+                    .pendingSpecialRequests((int) specialRequests.stream().filter(item -> item.getStatus() == SpecialRequestStatus.PENDING).count())
+                    .activeEmergencyNotices(activeNotice == null ? 0 : 1)
+                    .applicationCount(applications.size())
                     .build()
             )
             .policy(
@@ -86,17 +129,27 @@ public class AdminPolicyService {
                     .secondRoundEnabled(Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
                     .recommendationPolicy(settings.getRecommendationPolicy())
                     .secondRoundInitializedAt(settings.getSecondRoundInitializedAt())
+                    .studentPopulationTarget(settings.getStudentPopulationTarget() == null ? 4000 : settings.getStudentPopulationTarget())
                     .build()
             )
             .accounts(accounts.stream().map(this::toAccountCard).toList())
             .vacancyProjects(vacancyProjects.stream().map(this::toVacancyCard).toList())
             .flaggedPosts(flaggedPosts.stream().map(this::toFlaggedCard).toList())
+            .specialRequests(specialRequests.stream().limit(8).map(this::toSpecialRequestCard).toList())
+            .recentLogs(recentLogs.stream().limit(12).map(this::toOperationLogCard).toList())
+            .fullProjects(fullProjects.stream().map(this::toFullProjectCard).toList())
+            .activeNotice(activeNotice == null ? null : AdminDashboardResponse.EmergencyNoticeCard.builder()
+                .noticeId(activeNotice.getNoticeId())
+                .title(activeNotice.getTitle())
+                .severity(activeNotice.getSeverity())
+                .publishedAt(activeNotice.getPublishedAt())
+                .build())
             .build();
         return Result.success("Admin dashboard fetched", response);
     }
 
     @Transactional
-    public Result<Void> deleteAccount(Long accountId) {
+    public Result<Void> deleteAccount(Long accountId, HttpServletRequest request) {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found"));
         if (account.getIdentity() == AccountIdentity.ADMIN) {
             return Result.failure(400, "Admin accounts cannot be deleted");
@@ -139,6 +192,8 @@ public class AdminPolicyService {
         account.setEmail(account.getEmail() == null ? null : account.getEmail() + stamp);
         account.setPhone(account.getPhone() == null ? null : account.getPhone() + stamp);
         accountRepository.save(account);
+        Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
+        operationLogService.log(currentAdminId, "ACCOUNT_DELETED", String.valueOf(accountId), "Deleted account with cascading cleanup", true, request);
         return Result.success("Account deleted with cascading cleanup", null);
     }
 
@@ -195,6 +250,78 @@ public class AdminPolicyService {
         post.setAdminNote(request.getAdminNote());
         qaPostRepository.save(post);
         return Result.success("Flagged Q&A content handled", null);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<List<OperationLogResponse>> getOperationLogs() {
+        return Result.success(
+            "Operation logs fetched",
+            operationLogRepository.findTop100ByOrderByCreatedAtDesc().stream().map(log -> OperationLogResponse.builder()
+                .logId(log.getLogId())
+                .accountId(log.getAccountId())
+                .username(log.getUsername())
+                .displayName(log.getDisplayName())
+                .identity(log.getIdentity())
+                .actionType(log.getActionType())
+                .actionTarget(log.getActionTarget())
+                .description(log.getDescription())
+                .ipAddress(log.getIpAddress())
+                .success(Boolean.TRUE.equals(log.getSuccess()))
+                .metadata(log.getMetadata())
+                .createdAt(log.getCreatedAt())
+                .build()).toList()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Result<List<SpecialRequestResponse>> getSpecialRequests() {
+        return Result.success(
+            "Special requests fetched",
+            specialProjectRequestRepository.findTop100ByOrderByCreatedAtDesc().stream().map(item -> SpecialRequestResponse.builder()
+                .specialRequestId(item.getSpecialRequestId())
+                .studentId(item.getStudent().getStudentId())
+                .studentName(item.getStudent().getName())
+                .studentDepartment(item.getStudent().getDepartment())
+                .projectCode(item.getProject().getProjectCode())
+                .projectTitle(item.getProject().getTitle())
+                .teacherName(item.getProject().getTeacher() == null ? null : item.getProject().getTeacher().getName())
+                .selectedResumeUrl(item.getSelectedResumeUrl())
+                .reasonText(item.getReasonText())
+                .evidenceImageDataUrl(item.getEvidenceImageDataUrl())
+                .status(item.getStatus())
+                .adminDecisionNote(item.getAdminDecisionNote())
+                .createdApplicationId(item.getCreatedApplicationId())
+                .createdAt(item.getCreatedAt())
+                .decidedAt(item.getDecidedAt())
+                .build()).toList()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportAcceptedStudentsCsv(HttpServletRequest request) {
+        List<Project> fullProjects = projectRepository.findAll().stream()
+            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
+            .filter(project -> (project.getCapacity() == null ? 0 : project.getCapacity()) > 0)
+            .filter(project -> (project.getCurrentMembers() == null ? 0 : project.getCurrentMembers()) >= (project.getCapacity() == null ? 0 : project.getCapacity()))
+            .toList();
+        StringBuilder csv = new StringBuilder("project_code,project_title,teacher_name,student_id,student_name,department,status\n");
+        for (Project project : fullProjects) {
+            List<Application> acceptedApplications = applicationRepository.findByProjectProjectCode(project.getProjectCode()).stream()
+                .filter(application -> Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
+                .toList();
+            for (Application application : acceptedApplications) {
+                csv.append(csvCell(project.getProjectCode())).append(',')
+                    .append(csvCell(project.getTitle())).append(',')
+                    .append(csvCell(project.getTeacher() == null ? "" : project.getTeacher().getName())).append(',')
+                    .append(csvCell(String.valueOf(application.getStudent().getStudentId()))).append(',')
+                    .append(csvCell(application.getStudent().getName())).append(',')
+                    .append(csvCell(application.getStudent().getDepartment())).append(',')
+                    .append(csvCell(application.getStatus().name())).append('\n');
+            }
+        }
+        Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
+        operationLogService.log(currentAdminId, "FULL_PROJECT_EXPORT", "ALL_FULL_PROJECTS", "Exported accepted student CSV", true, request);
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     public SystemPolicySettings getSettings() {
@@ -258,6 +385,45 @@ public class AdminPolicyService {
             .masked(Boolean.TRUE.equals(post.getMasked()))
             .updatedAt(post.getUpdatedAt())
             .build();
+    }
+
+    private AdminDashboardResponse.SpecialRequestCard toSpecialRequestCard(SpecialProjectRequest item) {
+        return AdminDashboardResponse.SpecialRequestCard.builder()
+            .specialRequestId(item.getSpecialRequestId())
+            .studentName(item.getStudent().getName())
+            .projectTitle(item.getProject().getTitle())
+            .teacherName(item.getProject().getTeacher() == null ? null : item.getProject().getTeacher().getName())
+            .status(item.getStatus())
+            .createdAt(item.getCreatedAt())
+            .build();
+    }
+
+    private AdminDashboardResponse.OperationLogCard toOperationLogCard(OperationLog log) {
+        return AdminDashboardResponse.OperationLogCard.builder()
+            .logId(log.getLogId())
+            .displayName(log.getDisplayName())
+            .identity(log.getIdentity())
+            .actionType(log.getActionType())
+            .description(log.getDescription())
+            .createdAt(log.getCreatedAt())
+            .build();
+    }
+
+    private AdminDashboardResponse.FullProjectExportCard toFullProjectCard(Project project) {
+        int acceptedStudents = (int) applicationRepository.findByProjectProjectCode(project.getProjectCode()).stream()
+            .filter(application -> Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
+            .count();
+        return AdminDashboardResponse.FullProjectExportCard.builder()
+            .projectCode(project.getProjectCode())
+            .title(project.getTitle())
+            .teacherName(project.getTeacher() == null ? "" : project.getTeacher().getName())
+            .acceptedStudents(acceptedStudents)
+            .build();
+    }
+
+    private String csvCell(String value) {
+        String safe = value == null ? "" : value.replace("\"", "\"\"");
+        return "\"" + safe + "\"";
     }
 
     private void syncProjectMemberCount(String projectCode) {

@@ -76,7 +76,10 @@ public record TeacherDashboardResponse(
         List<String> interviewSlots,
         String selectedInterviewSlot,
         Boolean interviewAccepted,
-        boolean secondRoundApplication
+        boolean secondRoundApplication,
+        boolean specialApproval,
+        Long specialRequestId,
+        String note
     ) {}
 
     @Builder

@@ -40,19 +40,23 @@
     </main>
 
     <ProfileCompletionDialog />
+    <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Document, FolderOpened, QuestionFilled, Search, Setting, TrendCharts } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
+import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
+import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const menuItems = computed(() => [
@@ -63,10 +67,27 @@ const menuItems = computed(() => [
   { label: isChinese.value ? '设置' : 'Settings', path: '/teacher/settings', icon: Setting }
 ])
 
+let timerId = null
+
 async function logout() {
   userStore.logout()
   await router.push('/login')
 }
+
+function onAcknowledged(noticeId) {
+  if (activeNotice.value?.noticeId === noticeId) {
+    activeNotice.value = { ...activeNotice.value, acknowledged: true }
+  }
+}
+
+onMounted(async () => {
+  await fetchActiveNotice()
+  timerId = window.setInterval(fetchActiveNotice, 60000)
+})
+
+onBeforeUnmount(() => {
+  if (timerId) window.clearInterval(timerId)
+})
 </script>
 
 <style scoped>

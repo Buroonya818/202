@@ -29,6 +29,7 @@ import com.cpt202.backend.repository.FavoriteProjectRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Comparator;
@@ -53,6 +54,8 @@ public class SelectionFlowService {
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
+    private final ActionRateLimitService actionRateLimitService;
+    private final OperationLogService operationLogService;
 
     public SelectionFlowService(
         AccountRepository accountRepository,
@@ -60,7 +63,9 @@ public class SelectionFlowService {
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
-        SystemPolicySettingsRepository systemPolicySettingsRepository
+        SystemPolicySettingsRepository systemPolicySettingsRepository,
+        ActionRateLimitService actionRateLimitService,
+        OperationLogService operationLogService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -68,6 +73,8 @@ public class SelectionFlowService {
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
+        this.actionRateLimitService = actionRateLimitService;
+        this.operationLogService = operationLogService;
     }
 
     @Transactional(readOnly = true)
@@ -229,8 +236,24 @@ public class SelectionFlowService {
     }
 
     @Transactional
-    public Result<Void> withdrawApplication(Long accountId, Long applicationId) {
+    public Result<Void> withdrawApplication(Long accountId, Long applicationId, HttpServletRequest request) {
         Student student = getStudentByAccount(accountId);
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW",
+            "APP:" + applicationId,
+            2,
+            10 * 60,
+            "You are withdrawing this application too frequently. Please stop repeated clicks and try again later."
+        );
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW_GLOBAL",
+            "GLOBAL",
+            5,
+            10 * 60,
+            "You have reached the withdrawal frequency limit. Please wait before retrying."
+        );
         Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
         if (application.getStatus() != ApplicationStatus.PENDING) {
             return Result.failure(400, "Only pending applications can be withdrawn");
@@ -238,17 +261,27 @@ public class SelectionFlowService {
 
         application.setStatus(ApplicationStatus.WITHDRAWN);
         applicationRepository.save(application);
+        operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, request);
         return Result.success("Application withdrawn", null);
     }
 
     @Transactional
-    public Result<Void> withdrawAllPendingApplications(Long accountId) {
+    public Result<Void> withdrawAllPendingApplications(Long accountId, HttpServletRequest request) {
         Student student = getStudentByAccount(accountId);
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW_ALL",
+            "GLOBAL",
+            2,
+            30 * 60,
+            "Bulk withdrawal was triggered too many times. Please wait before trying again."
+        );
         List<Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId());
         applications.stream()
             .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
             .forEach(application -> application.setStatus(ApplicationStatus.WITHDRAWN));
         applicationRepository.saveAll(applications);
+        operationLogService.log(accountId, "APPLICATIONS_WITHDRAWN_ALL", student.getStudentId().toString(), "Withdrew all pending applications", true, request);
         return Result.success("All pending applications withdrawn", null);
     }
 
@@ -589,6 +622,8 @@ public class SelectionFlowService {
             .interviewAccepted(application.getInterviewAccepted())
             .waitingRank(application.getWaitingRank())
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
+            .specialRequestId(application.getSpecialRequestId())
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
             .build();
@@ -645,6 +680,9 @@ public class SelectionFlowService {
             .selectedInterviewSlot(application.getSelectedInterviewSlot())
             .interviewAccepted(application.getInterviewAccepted())
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
+            .specialRequestId(application.getSpecialRequestId())
+            .note(application.getNote())
             .student(
                 TeacherDashboardResponse.StudentCard.builder()
                     .studentId(application.getStudent().getStudentId())

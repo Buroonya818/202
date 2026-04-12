@@ -56,11 +56,13 @@ public class Module4StudentService {
     private final int maxActiveRequests;
     private final int defaultPageSize;
     private final int maxPageSize;
+    private final ActionRateLimitService actionRateLimitService;
 
     public Module4StudentService(
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
         AccountRepository accountRepository,
+        ActionRateLimitService actionRateLimitService,
         @Value("${app.module4.max-active-requests:5}") int maxActiveRequests,
         @Value("${app.module4.default-page-size:10}") int defaultPageSize,
         @Value("${app.module4.max-page-size:50}") int maxPageSize
@@ -68,6 +70,7 @@ public class Module4StudentService {
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.accountRepository = accountRepository;
+        this.actionRateLimitService = actionRateLimitService;
         this.maxActiveRequests = maxActiveRequests;
         this.defaultPageSize = defaultPageSize;
         this.maxPageSize = maxPageSize;
@@ -133,6 +136,14 @@ public class Module4StudentService {
         Account studentAccount = requireStudent(request);
         Student student = requireStudentProfile(studentAccount);
         NormalizedRequest payload = normalizeRequestPayload(requestPayload);
+        actionRateLimitService.assertAllowed(
+            studentAccount.getAccountId(),
+            "MODULE4_REQUEST_CREATE",
+            payload.projectId(),
+            2,
+            10 * 60,
+            "You are submitting requests too frequently. Please wait before trying again."
+        );
 
         validateResumeRef(payload.selectedResumeRef());
         validateResumeOwnership(studentAccount, student, payload.selectedResumeRef());
@@ -181,6 +192,16 @@ public class Module4StudentService {
     @Transactional
     public ProjectRequestResponse withdrawRequest(Long requestId, HttpServletRequest request) {
         Student student = requireStudentProfile(requireStudent(request));
+        Object rawAccountId = request.getAttribute("currentAccountId");
+        Long accountId = rawAccountId instanceof Number number ? number.longValue() : null;
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "MODULE4_REQUEST_WITHDRAW",
+            "REQ:" + requestId,
+            2,
+            10 * 60,
+            "You are withdrawing this request too frequently. Please wait before trying again."
+        );
         Application application = applicationRepository.findByApplicationIdAndStudentStudentId(requestId, student.getStudentId())
             .orElseThrow(() -> Module4ApiException.notFound(
                 "request_not_found",
