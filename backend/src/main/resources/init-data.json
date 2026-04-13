@@ -1274,8 +1274,8 @@
       "posterUrl": "/posters/A4-1.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 258,
-      "isExcellent": true
+      "likesCount": 332,
+      "isExcellent": false
     },
     {
       "teacherIndex": 4,
@@ -1295,7 +1295,7 @@
       "posterUrl": "/posters/A4-2.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 158,
+      "likesCount": 339,
       "isExcellent": false
     },
     {
@@ -1316,8 +1316,8 @@
       "posterUrl": "/posters/A4-3.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 370,
-      "isExcellent": true
+      "likesCount": 97,
+      "isExcellent": false
     },
     {
       "teacherIndex": 2,
@@ -1339,7 +1339,7 @@
       "posterUrl": "/posters/A4-4.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 375,
+      "likesCount": 377,
       "isExcellent": true
     },
     {
@@ -1360,7 +1360,7 @@
       "posterUrl": "/posters/A4-5.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 194,
+      "likesCount": 369,
       "isExcellent": false
     },
     {
@@ -1381,7 +1381,7 @@
       "posterUrl": "/posters/A4-6.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 154,
+      "likesCount": 191,
       "isExcellent": false
     },
     {
@@ -1402,8 +1402,8 @@
       "posterUrl": "/posters/A4-7.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 410,
-      "isExcellent": true
+      "likesCount": 373,
+      "isExcellent": false
     },
     {
       "teacherIndex": 4,
@@ -1423,7 +1423,7 @@
       "posterUrl": "/posters/A4-8.pdf",
       "status": "COMPLETED",
       "academicYear": 2025,
-      "likesCount": 144,
+      "likesCount": 207,
       "isExcellent": false
     },
     {
@@ -1444,7 +1444,7 @@
       "posterUrl": "/posters/A4-9.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 252,
+      "likesCount": 441,
       "isExcellent": true
     },
     {
@@ -1465,7 +1465,7 @@
       "posterUrl": "/posters/A4-10.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 59,
+      "likesCount": 261,
       "isExcellent": false
     },
     {
@@ -1486,8 +1486,8 @@
       "posterUrl": "/posters/A4-11.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 236,
-      "isExcellent": true
+      "likesCount": 421,
+      "isExcellent": false
     },
     {
       "teacherIndex": 4,
@@ -1507,8 +1507,8 @@
       "posterUrl": "/posters/A4-12.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 329,
-      "isExcellent": true
+      "likesCount": 149,
+      "isExcellent": false
     },
     {
       "teacherIndex": 4,
@@ -1528,7 +1528,7 @@
       "posterUrl": "/posters/A4-13.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 164,
+      "likesCount": 299,
       "isExcellent": false
     },
     {
@@ -1549,8 +1549,8 @@
       "posterUrl": "/posters/A4-14.pdf",
       "status": "COMPLETED",
       "academicYear": 2024,
-      "likesCount": 401,
-      "isExcellent": true
+      "likesCount": 260,
+      "isExcellent": false
     },
     {
       "teacherIndex": 2,
@@ -1570,7 +1570,7 @@
       "posterUrl": "/posters/A4-15.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 181,
+      "likesCount": 293,
       "isExcellent": false
     },
     {
@@ -1591,8 +1591,8 @@
       "posterUrl": "/posters/A4-16.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 207,
-      "isExcellent": true
+      "likesCount": 229,
+      "isExcellent": false
     },
     {
       "teacherIndex": 0,
@@ -1612,7 +1612,7 @@
       "posterUrl": "/posters/A4-17.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 116,
+      "likesCount": 126,
       "isExcellent": false
     },
     {
@@ -1633,7 +1633,7 @@
       "posterUrl": "/posters/A4-18.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 53,
+      "likesCount": 191,
       "isExcellent": false
     },
     {
@@ -1654,8 +1654,8 @@
       "posterUrl": "/posters/A4-19.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 421,
-      "isExcellent": true
+      "likesCount": 250,
+      "isExcellent": false
     },
     {
       "teacherIndex": 1,
@@ -1675,7 +1675,7 @@
       "posterUrl": "/posters/A4-20.pdf",
       "status": "COMPLETED",
       "academicYear": 2023,
-      "likesCount": 204,
+      "likesCount": 474,
       "isExcellent": true
     }
   ]

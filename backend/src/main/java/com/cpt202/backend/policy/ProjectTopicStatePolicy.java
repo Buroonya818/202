@@ -31,6 +31,7 @@ public final class ProjectTopicStatePolicy {
             case REQUESTED -> "This topic is already in a restricted matching state and is not open to new student requests.";
             case AGREED -> "This topic has already been agreed and is no longer open to new student requests.";
             case ARCHIVED -> "This topic has been archived and is kept only for historical reference.";
+            case COMPLETED -> "This project has been completed and is now in the showcase.";
         };
     }
 
@@ -38,7 +39,7 @@ public final class ProjectTopicStatePolicy {
         return switch (status) {
             case AVAILABLE -> "positive";
             case CLOSED, REQUESTED -> "warning";
-            case AGREED -> "info";
+            case AGREED, COMPLETED -> "info";
             case DRAFT, ARCHIVED -> "muted";
         };
     }

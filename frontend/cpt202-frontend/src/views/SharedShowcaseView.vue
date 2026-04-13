@@ -29,19 +29,17 @@
                     </span>
 
                     <input
-                        :value="yearKeyword"
+                        v-model="keywordQuery"
                         type="text"
-                        inputmode="numeric"
-                        maxlength="4"
-                        placeholder="Search year, e.g. 2024"
-                        @input="handleYearInput"
+                        :placeholder="isChinese ? '输入关键字搜索...' : 'Search keywords...'"
+                        @keyup.enter="fetchShowcase"
                     >
 
                     <button
-                        v-if="yearKeyword"
+                        v-if="keywordQuery"
                         class="year-clear-btn"
                         type="button"
-                        @click="yearKeyword = ''"
+                        @click="keywordQuery = ''; fetchShowcase()"
                     >
                         ×
                     </button>
@@ -53,8 +51,8 @@
 
                 <button
                     class="timeline-node"
-                    :class="{ active: selectedYear === 'all' && !yearKeyword }"
-                    @click="selectedYear = 'all'; yearKeyword = ''"
+                    :class="{ active: selectedYear === 'all' }"
+                    @click="selectedYear = 'all'; fetchShowcase()"
                 >
                                     <span class="dot"></span>
                     <span class="year-text">{{ isChinese ? '全部' : 'All' }}</span>
@@ -64,8 +62,8 @@
                     v-for="year in yearOptions"
                     :key="year"
                     class="timeline-node"
-                    :class="{ active: selectedYear === year && !yearKeyword }"
-                    @click="selectedYear = year; yearKeyword = ''"
+                    :class="{ active: selectedYear === year }"
+                    @click="selectedYear = year; fetchShowcase()"
                 >
                     <span class="dot"></span>
                     <span class="year-text">{{ year }}</span>
@@ -102,8 +100,8 @@
                 :key="project.id"
                 class="project-card"
             >
-                <div class="card-cover-wrap">
-                    <embed v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&view=Fit'" type="application/pdf" class="card-cover" style="overflow: hidden;" />
+                <div class="card-cover-wrap" style="overflow: hidden; width: 100%;">
+                    <iframe v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH'" class="card-cover" scrolling="no" frameborder="0" style="pointer-events: none; width: calc(100% + 24px); border: none;"></iframe>
                     <img v-else :src="project.cover" :alt="project.title" class="card-cover">
 
                     <span v-if="project.isExcellent" class="excellent-badge">
@@ -173,64 +171,43 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { showcaseProjects } from '@/mock/showcaseData'
 import { useUserStore } from '@/stores/user'
+import api from '@/lib/api'
 
 const router = useRouter()
 const userStore = useUserStore()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const selectedYear = ref('all')
-const yearKeyword = ref('')
+const keywordQuery = ref('')
 const showExcellentOnly = ref(false)
 const showLikedOnly = ref(false)
 const sortBy = ref('likes')
 const currentPage = ref(1)
 
-const projects = ref(
-    showcaseProjects.map(project => ({
-        ...project
-    }))
-)
+const projects = ref([])
+const yearOptions = ref([])
 
-const yearOptions = computed(() => {
-    return [...new Set(projects.value.map(project => project.year))].sort((a, b) => b - a)
-})
-
-const excellentIds = computed(() => {
-    const grouped = {}
-
-    for (const project of projects.value) {
-        if (!grouped[project.year]) {
-            grouped[project.year] = []
-        }
-        grouped[project.year].push(project)
+async function fetchShowcase() {
+    try {
+        const response = await api.get('/flow/showcase', {
+            params: {
+                keyword: keywordQuery.value,
+                year: selectedYear.value === 'all' ? null : selectedYear.value
+            }
+        })
+        projects.value = response.data?.data?.projects || []
+        yearOptions.value = response.data?.data?.availableYears || []
+        currentPage.value = 1
+    } catch (e) {
+        console.error('Failed to fetch showcase projects', e)
     }
-
-    const result = []
-
-    Object.keys(grouped).forEach(year => {
-        const currentYearProjects = [...grouped[year]].sort((a, b) => b.likes - a.likes)
-        const topCount = Math.max(1, Math.ceil(currentYearProjects.length * 0.05))
-        result.push(...currentYearProjects.slice(0, topCount).map(project => project.id))
-    })
-
-    return result
-})
+}
 
 const filteredProjects = computed(() => {
-    let list = projects.value.map(project => ({
-        ...project,
-        isExcellent: excellentIds.value.includes(project.id)
-    }))
-
-    if (yearKeyword.value.length === 4) {
-        list = list.filter(project => String(project.year) === yearKeyword.value)
-    } else if (selectedYear.value !== 'all') {
-        list = list.filter(project => project.year === selectedYear.value)
-    }
+    let list = projects.value.map(project => ({ ...project }))
 
     if (showExcellentOnly.value) {
         list = list.filter(project => project.isExcellent)
@@ -261,23 +238,8 @@ function handleCurrentChange(val) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function handleYearInput(event) {
-    let value = event.target.value.replace(/\D/g, '')
-    value = value.slice(0, 4)
-
-    if (value.length >= 1 && value[0] !== '2') {
-        value = '2'
-    }
-
-    if (value.length >= 2 && value.slice(0, 2) !== '20') {
-        value = '20'
-    }
-
-    yearKeyword.value = value
-}
-
 function toggleLike(project) {
-    const target = projects.value.find(item => item.id === project.id)
+    const target = projects.value.find(item => item.projectCode === project.projectCode)
     if (!target) return
 
     if (target.liked) {
@@ -293,6 +255,10 @@ function goDetail(id) {
     if (!id) return
     alert(isChinese.value ? '占位: 后期跳转到相应的课程详细界面' : 'Placeholder: Will navigate to course detail UI in the future')
 }
+
+onMounted(() => {
+    fetchShowcase()
+})
 </script>
 
 <style scoped>

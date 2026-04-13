@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
@@ -42,6 +43,14 @@ public class SelectionFlowController {
         @RequestParam(required = false) Integer quota
     ) {
         return selectionFlowService.getStudentDashboard(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @GetMapping("/showcase")
+    public Result<ShowcaseDashboardResponse> getShowcaseDashboard(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) Integer year
+    ) {
+        return selectionFlowService.getShowcaseDashboard(keyword, year);
     }
 
     @PostMapping("/student/applications")
