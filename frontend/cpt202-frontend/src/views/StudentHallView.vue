@@ -73,7 +73,7 @@
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
           <button class="save-btn" :class="{ active: project.favorited }" @click="toggleFavorite(project)">
-            <el-icon><Star /></el-icon>
+            <el-icon><component :is="project.favorited ? StarFilled : Star" /></el-icon>
           </button>
         </div>
 
@@ -98,9 +98,10 @@
           </div>
         </div>
 
-        <div class="card-actions">
-          <button class="secondary-btn" @click="toggleFavorite(project)">{{ project.favorited ? '已收藏' : '收藏项目' }}</button>
-          <button class="primary-btn" @click="openApplyDialog(project)">{{ project.application ? '查看详情' : '立即申请' }}</button>
+        <div class="card-actions" style="display: flex; gap: 8px;">
+          <button class="secondary-btn" style="flex:1;" @click="toggleFavorite(project)">{{ project.favorited ? '取消收藏' : '收藏' }}</button>
+          <button class="secondary-btn" style="flex:1;" @click="openDetails(project)">查看详情</button>
+          <button class="primary-btn" style="flex:1;" @click="openApplyDialog(project)">{{ project.application ? '申请进度' : '立即申请' }}</button>
         </div>
       </div>
     </section>
@@ -136,7 +137,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Star } from '@element-plus/icons-vue'
+import { Star, StarFilled } from '@element-plus/icons-vue'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
@@ -190,6 +191,10 @@ function resetFilters() {
   filters.tag = ''
   filters.status = 'all'
   fetchDashboard()
+}
+
+function openDetails(project) {
+  ElMessage.info('Detail page is currently under construction.')
 }
 
 function openApplyDialog(project) {

@@ -100,6 +100,21 @@ public class Project {
     @Column(name = "delegated_reviewer_account_id")
     private Long delegatedReviewerAccountId;
 
+    @Column(name = "academic_year")
+    private Integer academicYear;
+
+    @Column(name = "final_outcome_pdf", length = 500)
+    private String finalOutcomePdf;
+
+    @Builder.Default
+    @Min(value = 0, message = "Likes count cannot be negative")
+    @Column(name = "likes_count", nullable = false)
+    private Integer likesCount = 0;
+
+    @Builder.Default
+    @Column(name = "is_excellent", nullable = false)
+    private Boolean isExcellent = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher teacher;
@@ -130,6 +145,12 @@ public class Project {
         }
         if (cycleCode == null || cycleCode.isBlank()) {
             cycleCode = "2026-Spring";
+        }
+        if (likesCount == null) {
+            likesCount = 0;
+        }
+        if (isExcellent == null) {
+            isExcellent = false;
         }
     }
 }

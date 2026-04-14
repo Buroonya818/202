@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
@@ -390,6 +391,52 @@ public class SelectionFlowService {
             .build();
 
         return Result.success("Teacher dashboard fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<ShowcaseDashboardResponse> getShowcaseDashboard(String keyword, Integer year) {
+        List<Project> allProjects = projectRepository.findAll().stream()
+            .filter(p -> p.getStatus() == ProjectStatus.COMPLETED)
+            .filter(p -> p.getPosterUrl() != null && !p.getPosterUrl().isBlank())
+            .toList();
+
+        List<Integer> availableYears = allProjects.stream()
+            .map(Project::getAcademicYear)
+            .filter(Objects::nonNull)
+            .distinct()
+            .sorted(Comparator.reverseOrder())
+            .toList();
+
+        List<ShowcaseDashboardResponse.ProjectCard> projectCards = allProjects.stream()
+            .filter(p -> matchesKeyword(p, keyword))
+            .filter(p -> year == null || Objects.equals(p.getAcademicYear(), year))
+            .sorted(Comparator.comparing(Project::getLikesCount, Comparator.nullsLast(Comparator.reverseOrder())))
+            .map(p -> {
+                List<String> teamNames = projectMemberRepository.findByProjectProjectCode(p.getProjectCode()).stream()
+                    .map(member -> member.getStudent().getName())
+                    .filter(Objects::nonNull)
+                    .toList();
+                
+                return ShowcaseDashboardResponse.ProjectCard.builder()
+                    .projectCode(p.getProjectCode())
+                    .title(p.getTitle())
+                    .summary(p.getDescription())
+                    .department(p.getTeacher().getDepartment())
+                    .supervisor("Prof. " + p.getTeacher().getName())
+                    .tags(p.getTags() != null ? p.getTags() : List.of())
+                    .team(teamNames)
+                    .year(p.getAcademicYear() != null ? p.getAcademicYear() : 2025)
+                    .likes(p.getLikesCount() != null ? p.getLikesCount() : 0)
+                    .isExcellent(Boolean.TRUE.equals(p.getIsExcellent()))
+                    .cover(p.getPosterUrl())
+                    .build();
+            })
+            .toList();
+
+        return Result.success("Showcase dashboard fetched", ShowcaseDashboardResponse.builder()
+            .availableYears(availableYears)
+            .projects(projectCards)
+            .build());
     }
 
     @Transactional
@@ -856,7 +903,8 @@ public class SelectionFlowService {
         return containsIgnoreCase(project.getTitle(), keyword)
             || containsIgnoreCase(project.getDescription(), keyword)
             || containsIgnoreCase(joinText(project.getTags()), keyword)
-            || containsIgnoreCase(joinText(project.getRequiredSkills()), keyword);
+            || containsIgnoreCase(joinText(project.getRequiredSkills()), keyword)
+            || containsIgnoreCase(project.getTeacher().getName(), keyword);
     }
 
     private String joinText(List<String> values) {

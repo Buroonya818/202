@@ -183,6 +183,9 @@ public class DataLoader implements CommandLineRunner {
                     .tags(decodeUnicodeList(projectDTO.getTags()))
                     .posterUrl(decodeUnicodeEscapes(projectDTO.getPosterUrl()))
                     .status(resolveProjectStatus(projectDTO.getStatus()))
+                    .academicYear(projectDTO.getAcademicYear())
+                    .likesCount(projectDTO.getLikesCount() == null ? 0 : projectDTO.getLikesCount())
+                    .isExcellent(projectDTO.getIsExcellent() != null && projectDTO.getIsExcellent())
                     .teacher(savedTeachers.get(teacherIndex))
                     .build();
 
@@ -362,5 +365,8 @@ public class DataLoader implements CommandLineRunner {
         private List<String> tags;
         private String posterUrl;
         private String status;
+        private Integer academicYear;
+        private Integer likesCount;
+        private Boolean isExcellent;
     }
 }

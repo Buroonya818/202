@@ -1,0 +1,80 @@
+    export const showcaseProjects = [
+        {
+            id: 1,
+            title: 'AI-based Course Recommendation Platform',
+            year: 2025,
+            supervisor: 'Dr. Wang',
+            department: 'School of Computing',
+            summary: 'A recommendation platform that helps students select suitable modules based on interest, performance, and career direction.',
+            tags: ['AI', 'Vue', 'Spring Boot'],
+            likes: 186,
+            liked: false,
+            team: ['Alice Chen', 'Brian Liu', 'Cathy Zhang'],
+            cover: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80'
+        },
+        {
+            id: 2,
+            title: 'Smart Campus Navigation Assistant',
+            year: 2025,
+            supervisor: 'Prof. Li',
+            department: 'School of Engineering',
+            summary: 'A smart campus navigation system with accessibility-aware route planning and real-time event guidance.',
+            tags: ['Map', 'UX', 'Web'],
+            likes: 142,
+            liked: true,
+            team: ['Daniel Xu', 'Eva Lin'],
+            cover: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80'
+        },
+        {
+            id: 3,
+            title: 'Medical Image Classification Dashboard',
+            year: 2024,
+            supervisor: 'Dr. Zhao',
+            department: 'School of Data Science',
+            summary: 'An interactive dashboard for medical image classification experiments, model comparison, and diagnosis support visualisation.',
+            tags: ['Deep Learning', 'Dashboard', 'Healthcare'],
+            likes: 214,
+            liked: false,
+            team: ['Frank Wu', 'Grace He', 'Helen Sun'],
+            cover: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80'
+        },
+        {
+            id: 4,
+            title: 'Robotics Sorting Simulation System',
+            year: 2024,
+            supervisor: 'Prof. Zhou',
+            department: 'School of Robotics',
+            summary: 'A robotic sorting simulation system integrating object detection, task planning, and visual monitoring for warehouse scenarios.',
+            tags: ['Robotics', 'Simulation', 'Computer Vision'],
+            likes: 121,
+            liked: false,
+            team: ['Ian Luo', 'Jenny Gao'],
+            cover: 'https://images.unsplash.com/photo-1561144257-e32e8efc6c4f?auto=format&fit=crop&w=1200&q=80'
+        },
+        {
+            id: 5,
+            title: 'Green Travel Carbon Tracker',
+            year: 2023,
+            supervisor: 'Dr. Hu',
+            department: 'School of Sustainability',
+            summary: 'A carbon tracking web app that encourages greener travel choices through route comparison and personalised feedback.',
+            tags: ['Sustainability', 'Data', 'Web App'],
+            likes: 168,
+            liked: true,
+            team: ['Kevin Ma', 'Luna Fang'],
+            cover: 'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=1200&q=80'
+        },
+        {
+            id: 6,
+            title: 'Blind Recruitment Evaluation Portal',
+            year: 2023,
+            supervisor: 'Prof. Deng',
+            department: 'Business School',
+            summary: 'A recruitment support portal that reduces bias in first-round candidate screening through blind evaluation workflows.',
+            tags: ['HR Tech', 'Portal', 'Evaluation'],
+            likes: 97,
+            liked: false,
+            team: ['Mike Tan', 'Nina Qiu', 'Oscar Yao'],
+            cover: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80'
+        }
+    ]

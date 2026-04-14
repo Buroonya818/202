@@ -6,5 +6,6 @@ public enum ProjectStatus {
     CLOSED,
     REQUESTED,
     AGREED,
-    ARCHIVED
+    ARCHIVED,
+    COMPLETED
 }

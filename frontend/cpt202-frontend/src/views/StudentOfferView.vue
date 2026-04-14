@@ -1,9 +1,5 @@
 <template>
   <section>
-    <section class="page-title">
-      <h2>面试与录取</h2>
-      <p>处理面试邀请、跟踪结果，并在截止前确认录取决定。</p>
-    </section>
 
     <section class="overview-grid">
       <div class="stat-card soft-peach">
@@ -158,28 +154,7 @@
         </div>
       </div>
 
-      <div class="panel side-panel">
-        <div class="panel-header">
-          <div>
-            <h3>Tips</h3>
-            <p>Before you respond</p>
-          </div>
-        </div>
-        <div class="tips-list">
-          <div class="tip-card">
-            <h4>Interview preparation</h4>
-            <p>Review project details and prepare a concise motivation statement.</p>
-          </div>
-          <div class="tip-card">
-            <h4>Offer decision</h4>
-            <p>Accept only if this is your preferred project, since it may affect other choices.</p>
-          </div>
-          <div class="tip-card">
-            <h4>Waiting list</h4>
-            <p>Results may change after other students accept or decline offers.</p>
-          </div>
-        </div>
-      </div>
+
     </section>
 
     <section v-if="(dashboard.delegatedReviews || []).length" class="panel">
