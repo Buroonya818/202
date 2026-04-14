@@ -43,7 +43,8 @@ public class Teacher {
     @Column(name = "department", length = 100)
     private String department;
 
-    @Column(name = "avatar_url", length = 500)
+    @Lob
+    @Column(name = "avatar_url", columnDefinition = "CLOB")
     private String avatarUrl;
 
     @Size(max = 1000, message = "Length must be at most 1000")

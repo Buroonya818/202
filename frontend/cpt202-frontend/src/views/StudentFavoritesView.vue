@@ -1,6 +1,5 @@
 <template>
   <section>
-
     <section class="overview-grid">
       <div class="stat-card soft-peach">
         <h3>收藏项目数</h3>
@@ -25,7 +24,10 @@
           <p><strong>优先关注：</strong> {{ urgentCount }}</p>
           <p><strong>剩余申请数：</strong> {{ dashboard.summary?.remainingSlots || 0 }} / 5</p>
         </div>
-        <button class="primary-btn" @click="router.push('/student/hall')">继续比较项目</button>
+        <div class="favorite-actions">
+          <button class="primary-btn" @click="applyAllFavorites">一键申请收藏</button>
+          <button class="secondary-btn" @click="router.push('/student/hall')">继续比较项目</button>
+        </div>
       </div>
     </section>
 
@@ -62,7 +64,7 @@
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
-          <button class="save-btn active-save">
+          <button class="save-btn active-save" @click="removeFavorite(project.projectCode)">
             <el-icon><StarFilled /></el-icon>
           </button>
         </div>
@@ -91,12 +93,10 @@
         <div class="card-actions">
           <button class="ghost-btn" @click="removeFavorite(project.projectCode)">移除收藏</button>
           <button class="secondary-btn" @click="router.push('/student/hall')">查看详情</button>
-          <button class="primary-btn" @click="router.push('/student/hall')">立即申请</button>
+          <button class="primary-btn" @click="openApply(project)">{{ project.application ? '查看申请' : '立即申请' }}</button>
         </div>
       </div>
     </section>
-
-
   </section>
 </template>
 
@@ -132,7 +132,7 @@ const filteredFavorites = computed(() => {
   return list
 })
 const highMatchCount = computed(() => filteredFavorites.value.filter((item) => projectTags(item).length >= 3).length)
-const readyCount = computed(() => filteredFavorites.value.length)
+const readyCount = computed(() => filteredFavorites.value.filter((item) => !item.application).length)
 const urgentCount = computed(() => Math.min(filteredFavorites.value.length, 2))
 
 function projectTags(project) {
@@ -141,6 +141,14 @@ function projectTags(project) {
 
 function matchLevel(project) {
   return projectTags(project).length >= 3 ? '高' : '中'
+}
+
+function openApply(project) {
+  if (project.application) {
+    router.push('/student/tracker')
+    return
+  }
+  router.push('/student/hall')
 }
 
 async function removeFavorite(projectCode) {
@@ -153,7 +161,24 @@ async function removeFavorite(projectCode) {
   }
 }
 
+async function applyAllFavorites() {
+  try {
+    const response = await api.post('/flow/student/favorites/apply-all')
+    ElMessage.success(response.data?.message || 'Favorite projects applied successfully.')
+    await fetchDashboard()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Apply all favorites failed.')
+  }
+}
+
 onMounted(fetchDashboard)
 </script>
 
 <style scoped src="../../website_template/student_web/favourites.css"></style>
+<style scoped>
+.favorite-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+</style>

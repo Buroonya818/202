@@ -29,7 +29,11 @@ public record StudentDashboardResponse(
         String major,
         StudentGrade grade,
         List<String> skills,
-        List<String> resumeLinks
+        List<String> resumeLinks,
+        String avatarUrl,
+        String profileSummary,
+        String email,
+        String phone
     ) {}
 
     @Builder

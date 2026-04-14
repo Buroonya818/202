@@ -24,9 +24,14 @@
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-right" style="margin-left: auto;">
+          <button type="button" class="icon-btn notification-btn" @click="openNotifications">
+            <el-icon><Bell /></el-icon>
+            <span v-if="teacherUnread" class="dot"></span>
+          </button>
           <el-dropdown trigger="click">
             <div class="profile-box" style="cursor: pointer;">
-              <span>{{ userStore.username || 'Teacher' }}</span>
+              <img :src="avatarSrc" alt="avatar" class="avatar-img">
+              <span>{{ userStore.name || userStore.username || 'Teacher' }}</span>
               <el-icon><ArrowDown style="margin-left:8px;"/></el-icon>
             </div>
             <template #dropdown>
@@ -44,24 +49,31 @@
 
     <ProfileCompletionDialog />
     <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
+    <FlowNotificationDrawer v-model="drawerVisible" :items="teacherNotifications" title="教师通知中心" />
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, Document, FolderOpened, QuestionFilled, Setting, TrendCharts, Star } from '@element-plus/icons-vue'
+import { ArrowDown, Bell, Document, FolderOpened, QuestionFilled, Setting, TrendCharts, Star } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
+import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
 import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
+import { useFlowNotifications } from '@/composables/useFlowNotifications'
+import { DEFAULT_TEACHER_AVATAR, resolveAvatarUrl } from '@/lib/avatar'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const drawerVisible = ref(false)
 const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
+const { teacherNotifications, teacherUnread, fetchTeacherNotifications, markSeen } = useFlowNotifications()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const avatarSrc = computed(() => resolveAvatarUrl(userStore.avatarUrl, DEFAULT_TEACHER_AVATAR))
 const menuItems = computed(() => [
   { label: isChinese.value ? '总览' : 'Dashboard', path: '/teacher/dashboard', icon: TrendCharts },
   { label: isChinese.value ? '申请审批' : 'Applications', path: '/teacher/applications', icon: Document },
@@ -85,9 +97,19 @@ function onAcknowledged(noticeId) {
   }
 }
 
+async function openNotifications() {
+  await fetchTeacherNotifications()
+  drawerVisible.value = true
+  markSeen('teacher')
+}
+
 onMounted(async () => {
   await fetchActiveNotice()
-  timerId = window.setInterval(fetchActiveNotice, 60000)
+  await fetchTeacherNotifications()
+  timerId = window.setInterval(() => {
+    fetchActiveNotice()
+    fetchTeacherNotifications()
+  }, 60000)
 })
 
 onBeforeUnmount(() => {
@@ -119,10 +141,13 @@ onBeforeUnmount(() => {
 }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 26px; }
 .profile-box {
-  display: flex; align-items: center; background: #fff; border: 1px solid #ede4da; border-radius: 14px;
+  display: flex; align-items: center; background: #fff; border: 1px solid #ede4da; border-radius: 14px; padding: 12px 16px; font-weight: 700; color: #3b2b20;
 }
 .topbar-right { display: flex; align-items: center; gap: 14px; }
-.profile-box { padding: 12px 16px; font-weight: 700; color: #3b2b20; }
+.icon-btn { width: 44px; height: 44px; border: none; border-radius: 50%; background: #fff; position: relative; cursor: pointer; }
+.notification-btn { display: inline-flex; align-items: center; justify-content: center; z-index: 5; }
+.dot { position: absolute; right: 10px; top: 10px; width: 10px; height: 10px; background: #ff6767; border-radius: 50%; }
+.avatar-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: 10px; }
 
 @media (max-width: 900px) {
   .sidebar { position: relative; width: 100%; height: auto; border-right: none; border-bottom: 1px solid #efe7db; }

@@ -11,13 +11,13 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
-import java.util.ArrayList;
-import java.util.Collections;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.TeacherRepository;
 import com.cpt202.backend.util.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -294,8 +294,7 @@ public class AccountService {
         }
 
         Account account = accountOptional.get();
-        
-        // 更新 Account 基础信息
+
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
             account.setEmail(request.getEmail());
         }
@@ -306,7 +305,6 @@ public class AccountService {
             account.setPreferredLanguage(request.getPreferredLanguage());
         }
 
-        // 更新身份关联表
         if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
             Student student = account.getStudent();
             if (request.getName() != null) student.setName(request.getName());
@@ -314,14 +312,22 @@ public class AccountService {
             if (request.getMajor() != null) student.setMajor(request.getMajor());
             if (request.getGrade() != null) student.setGrade(request.getGrade());
             if (request.getProfileSummary() != null) student.setProfileSummary(request.getProfileSummary());
-            if (request.getAvatarUrl() != null) student.setAvatarUrl(request.getAvatarUrl());
+            if (Boolean.TRUE.equals(request.getRemoveAvatar())) {
+                student.setAvatarUrl(null);
+            } else if (request.getAvatarUrl() != null) {
+                student.setAvatarUrl(request.getAvatarUrl());
+            }
             studentRepository.save(student);
         } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
             Teacher teacher = account.getTeacher();
             if (request.getName() != null) teacher.setName(request.getName());
             if (request.getDepartment() != null) teacher.setDepartment(request.getDepartment());
             if (request.getProfileSummary() != null) teacher.setProfileSummary(request.getProfileSummary());
-            if (request.getAvatarUrl() != null) teacher.setAvatarUrl(request.getAvatarUrl());
+            if (Boolean.TRUE.equals(request.getRemoveAvatar())) {
+                teacher.setAvatarUrl(null);
+            } else if (request.getAvatarUrl() != null) {
+                teacher.setAvatarUrl(request.getAvatarUrl());
+            }
             if (request.getEmail() != null) teacher.setEmail(request.getEmail());
             if (request.getPhone() != null) teacher.setPhone(request.getPhone());
             teacherRepository.save(teacher);

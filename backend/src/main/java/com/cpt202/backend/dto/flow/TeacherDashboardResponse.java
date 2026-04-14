@@ -25,7 +25,9 @@ public record TeacherDashboardResponse(
         String name,
         String department,
         String email,
-        String phone
+        String phone,
+        String avatarUrl,
+        String profileSummary
     ) {}
 
     @Builder

@@ -10,7 +10,9 @@ function getDefaultUserInfo() {
     identity: '',
     username: '',
     isProfileComplete: false,
-    preferredLanguage: 'ENGLISH'
+    preferredLanguage: 'ENGLISH',
+    avatarUrl: '',
+    name: ''
   }
 }
 
@@ -36,6 +38,8 @@ export const useUserStore = defineStore('user', () => {
   const accountId = ref(storedUser.accountId)
   const identity = ref(storedUser.identity || '')
   const username = ref(storedUser.username || '')
+  const name = ref(storedUser.name || '')
+  const avatarUrl = ref(storedUser.avatarUrl || '')
   const isProfileComplete = ref(!!storedUser.isProfileComplete)
   const preferredLanguage = ref(storedUser.preferredLanguage || 'ENGLISH')
 
@@ -46,6 +50,8 @@ export const useUserStore = defineStore('user', () => {
         accountId: accountId.value,
         identity: identity.value,
         username: username.value,
+        name: name.value,
+        avatarUrl: avatarUrl.value,
         isProfileComplete: isProfileComplete.value,
         preferredLanguage: preferredLanguage.value
       })
@@ -72,6 +78,8 @@ export const useUserStore = defineStore('user', () => {
     accountId.value = info.accountId ?? null
     identity.value = info.identity ?? ''
     username.value = info.username ?? info.displayName ?? ''
+    name.value = info.name ?? info.displayName ?? info.username ?? ''
+    avatarUrl.value = info.avatarUrl || ''
     preferredLanguage.value = info.preferredLanguage || 'ENGLISH'
 
     if (info.identity === 'STUDENT') {
@@ -90,6 +98,8 @@ export const useUserStore = defineStore('user', () => {
     accountId.value = null
     identity.value = ''
     username.value = ''
+    name.value = ''
+    avatarUrl.value = ''
     isProfileComplete.value = false
     preferredLanguage.value = 'ENGLISH'
     localStorage.removeItem(TOKEN_KEY)
@@ -101,6 +111,8 @@ export const useUserStore = defineStore('user', () => {
     accountId,
     identity,
     username,
+    name,
+    avatarUrl,
     isProfileComplete,
     preferredLanguage,
     setToken,

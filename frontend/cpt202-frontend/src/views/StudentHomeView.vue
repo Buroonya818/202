@@ -51,8 +51,8 @@
                 <h4>{{ text(project.title) }}</h4>
                 <p>{{ teacherLine(project.teacher) }}</p>
               </div>
-              <button class="save-btn">
-                <el-icon><Star /></el-icon>
+              <button class="save-btn" :class="{ active: project.favorited }" @click="toggleFavorite(project)">
+                <el-icon><component :is="project.favorited ? StarFilled : Star" /></el-icon>
               </button>
             </div>
             <div class="tag-row">
@@ -167,7 +167,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Star } from '@element-plus/icons-vue'
+import { Star, StarFilled } from '@element-plus/icons-vue'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
@@ -265,6 +265,21 @@ function openApplyDialog(project) {
   applyDialogVisible.value = true
 }
 
+async function toggleFavorite(project) {
+  try {
+    if (project.favorited) {
+      const response = await api.delete(`/flow/student/favorites/${project.projectCode}`)
+      ElMessage.success(response.data?.message || '已取消收藏。')
+    } else {
+      const response = await api.post(`/flow/student/favorites/${project.projectCode}`)
+      ElMessage.success(response.data?.message || '已加入收藏。')
+    }
+    await fetchDashboard()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '收藏状态更新失败。')
+  }
+}
+
 async function submitApplication() {
   if (!selectedProject.value) return
   submitting.value = true
@@ -314,5 +329,10 @@ onMounted(fetchDashboard)
   background: #fff7ef;
   color: #8e5a34;
   line-height: 1.7;
+}
+
+.save-btn.active {
+  background: #fff1f1;
+  color: #ff6767;
 }
 </style>

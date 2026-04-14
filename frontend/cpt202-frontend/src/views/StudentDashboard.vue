@@ -24,15 +24,15 @@
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-right" style="margin-left: auto;">
-          <button type="button" class="icon-btn">
+          <button type="button" class="icon-btn notification-btn" @click="openNotifications">
             <el-icon><Bell /></el-icon>
-            <span class="dot"></span>
+            <span v-if="studentUnread" class="dot"></span>
           </button>
 
           <el-dropdown trigger="click">
             <div class="profile-box" style="cursor: pointer;">
-              <img :src="avatarImage" alt="avatar">
-              <span>{{ userStore.username || 'Hong Xiao' }}</span>
+              <img :src="avatarSrc" alt="avatar">
+              <span>{{ userStore.name || userStore.username || 'Hong Xiao' }}</span>
               <el-icon><ArrowDown /></el-icon>
             </div>
             <template #dropdown>
@@ -50,6 +50,7 @@
 
     <ProfileCompletionDialog />
     <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
+    <FlowNotificationDrawer v-model="drawerVisible" :items="studentNotifications" title="学生通知中心" />
   </div>
 </template>
 
@@ -71,16 +72,20 @@ import {
 import { useUserStore } from '@/stores/user'
 import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
+import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
 import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
-import avatarImage from '../../website_template/student_web/image.png'
+import { useFlowNotifications } from '@/composables/useFlowNotifications'
+import { DEFAULT_STUDENT_AVATAR, resolveAvatarUrl } from '@/lib/avatar'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const searchQuery = ref('')
+const drawerVisible = ref(false)
 const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
+const { studentNotifications, studentUnread, fetchStudentNotifications, markSeen } = useFlowNotifications()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const avatarSrc = computed(() => resolveAvatarUrl(userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
 const menuItems = computed(() => [
   { label: isChinese.value ? '总览' : 'Dashboard', path: '/student/dashboard', icon: Grid },
   { label: isChinese.value ? '项目大厅' : 'Browse Projects', path: '/student/hall', icon: Search },
@@ -105,9 +110,19 @@ function onAcknowledged(noticeId) {
   }
 }
 
+async function openNotifications() {
+  await fetchStudentNotifications()
+  drawerVisible.value = true
+  markSeen('student')
+}
+
 onMounted(async () => {
   await fetchActiveNotice()
-  timerId = window.setInterval(fetchActiveNotice, 60000)
+  await fetchStudentNotifications()
+  timerId = window.setInterval(() => {
+    fetchActiveNotice()
+    fetchStudentNotifications()
+  }, 60000)
 })
 
 onBeforeUnmount(() => {
@@ -115,199 +130,12 @@ onBeforeUnmount(() => {
 })
 </script>
 
+<style scoped src="../../website_template/student_web/dashboard.css"></style>
 <style scoped>
-.dashboard-container {
-  width: 100%;
-  height: 100vh;
-  background: #f5f6fa;
-  color: #1f2452;
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 270px;
-  height: 100vh;
-  background: #ffffff;
-  border-right: 1px solid #ececf2;
-  padding: 28px 20px;
-  overflow-y: auto;
-  z-index: 1000;
-}
-
-.sidebar-top {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.logo {
-  margin-bottom: 28px;
-}
-
-.logo h1 {
-  margin: 0 0 8px;
-  font-size: 40px;
-  font-weight: 800;
-  color: #111111;
-  line-height: 1;
-}
-
-.logo p {
-  margin: 0;
-  font-size: 13px;
-  color: #8c90a8;
-  font-weight: 600;
-}
-
-.menu-section {
-  margin-top: 8px;
-}
-
-.menu-title {
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: #a0a0ad;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-}
-
-.menu-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.menu-list li {
-  margin-bottom: 10px;
-}
-
-.menu-btn {
-  display: flex;
+.notification-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 13px 12px;
-  border: none;
-  border-radius: 14px;
-  background: transparent;
-  color: #77788a;
-  font: inherit;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.menu-btn:hover {
-  background: #f7f7fb;
-  color: #ff6767;
-}
-
-.menu-list li.active .menu-btn {
-  background: #fff1f1;
-  color: #ff6767;
-  font-weight: 700;
-}
-
-.main-content {
-  position: fixed;
-  top: 0;
-  left: 270px;
-  right: 0;
-  bottom: 0;
-  overflow-y: auto;
-  padding: 26px 30px 32px;
-  background: #f5f6fa;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 26px;
-}
-
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.icon-btn {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #ececf3;
-  color: #6f738f;
-  cursor: pointer;
-}
-
-.dot {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 8px;
-  height: 8px;
-  background: #ff5f5f;
-  border-radius: 50%;
-}
-
-.profile-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border: 1px solid #ececf3;
-  border-radius: 24px;
-  padding: 6px 12px 6px 6px;
-}
-
-.profile-box img {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.profile-box span {
-  font-weight: 700;
-  color: #28305f;
-}
-
-
-@media (max-width: 900px) {
-  .sidebar {
-    position: relative;
-    width: 100%;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid #ececf2;
-  }
-
-  .main-content {
-    position: relative;
-    left: 0;
-    top: 0;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-    overflow: visible;
-    padding: 24px 18px 28px;
-  }
-
-  .topbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .topbar-right {
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
+  justify-content: center;
+  z-index: 5;
 }
 </style>

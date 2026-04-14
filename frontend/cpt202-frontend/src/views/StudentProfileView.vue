@@ -8,13 +8,17 @@
     <section class="profile-vertical-layout" style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 80px;">
       <div class="profile-card main-profile-card">
         <div class="profile-card-top">
-          <img :src="avatarImage" alt="profile avatar" class="large-avatar">
+          <img :src="avatarPreview" alt="profile avatar" class="large-avatar">
           <div class="profile-summary">
             <h3>{{ profileForm.name || userStore.username || 'Student User' }}</h3>
             <p>{{ text(dashboard.student?.major) || 'Student Profile' }}</p>
             <span class="student-id">Student ID: {{ dashboard.student?.studentId || '-' }}</span>
           </div>
-          <button class="secondary-btn" @click="profileForm.avatarUrl = avatarImage">Edit Photo</button>
+          <div class="photo-actions">
+            <button class="secondary-btn" @click="triggerAvatarUpload">Edit Photo</button>
+            <button class="ghost-btn avatar-remove-btn" :disabled="!hasCustomAvatar" @click="removeAvatar">Delete</button>
+            <input ref="avatarInputRef" type="file" accept="image/*" style="display: none;" @change="handleAvatarChange">
+          </div>
         </div>
         <div class="progress-section">
           <div class="progress-header">
@@ -116,20 +120,31 @@
       <button class="ghost-btn" style="width:160px; height: 44px; border-radius: 12px; border: none; font-weight: bold; color: #555; background: #f2f2f7;" @click="resetProfileForm">Cancel</button>
       <button class="primary-btn" style="width:160px; height: 44px; border-radius: 12px;" @click="saveProfile">Save Changes</button>
     </div>
+
+    <el-dialog v-model="cropDialogVisible" width="520px" title="Crop Avatar">
+      <div class="crop-dialog-body">
+        <img v-if="cropPreview" :src="cropPreview" alt="crop preview" class="crop-preview-image">
+        <p class="crop-help">The image will be cropped to a square and stored in the database.</p>
+      </div>
+      <template #footer>
+        <div class="crop-dialog-footer">
+          <el-button @click="cancelCrop">Cancel</el-button>
+          <el-button type="primary" class="crop-confirm-btn" @click="confirmCrop">Use This Photo</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </section>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 import api from '@/lib/api'
-import avatarImage from '../../website_template/student_web/image.png'
+import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
 
-const router = useRouter()
 const userStore = useUserStore()
 const { dashboard, fetchDashboard, text, displayList, completionPercent } = useStudentDashboard()
 
@@ -141,13 +156,21 @@ const profileForm = reactive({
   major: '',
   grade: 'JUNIOR',
   profileSummary: '',
-  avatarUrl: ''
+  avatarUrl: '',
+  removeAvatar: false
 })
 
+const avatarInputRef = ref(null)
+const cropDialogVisible = ref(false)
+const cropSource = ref('')
+const cropPreview = ref('')
 const mockResumes = ref([
   { id: 1, name: 'SWE_Intern_Resume_2025.pdf', date: '2025-10-01', isPrimary: true },
   { id: 2, name: 'Research_CV_V2.pdf', date: '2025-10-15', isPrimary: false }
 ])
+
+const hasCustomAvatar = computed(() => !!(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl))
+const avatarPreview = computed(() => resolveAvatarUrl(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
 
 function simulateResumeUpload() {
   if (mockResumes.value.length >= 5) return
@@ -169,15 +192,60 @@ function setPrimaryResume(id) {
   })
 }
 
+function triggerAvatarUpload() {
+  avatarInputRef.value?.click()
+}
+
+async function handleAvatarChange(event) {
+  const file = event.target?.files?.[0]
+  if (!file) return
+  try {
+    const dataUrl = await readFileAsDataUrl(file)
+    cropSource.value = dataUrl
+    cropPreview.value = await cropImageToSquare(dataUrl, 320)
+    cropDialogVisible.value = true
+  } catch {
+    ElMessage.error('Failed to read the selected image.')
+  } finally {
+    if (event.target) {
+      event.target.value = ''
+    }
+  }
+}
+
+function cancelCrop() {
+  cropDialogVisible.value = false
+  cropSource.value = ''
+  cropPreview.value = ''
+}
+
+async function confirmCrop() {
+  try {
+    profileForm.avatarUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
+    profileForm.removeAvatar = false
+    userStore.setUserInfo({ ...userStore.$state, avatarUrl: profileForm.avatarUrl })
+    cropDialogVisible.value = false
+  } catch {
+    ElMessage.error('Avatar crop failed.')
+  }
+}
+
+function removeAvatar() {
+  profileForm.avatarUrl = ''
+  profileForm.removeAvatar = true
+  userStore.setUserInfo({ ...userStore.$state, avatarUrl: '' })
+}
+
 function syncProfileForm() {
   profileForm.name = text(dashboard.value.student?.name) || userStore.username || ''
-  profileForm.email = ''
-  profileForm.phone = ''
+  profileForm.email = dashboard.value.student?.email || ''
+  profileForm.phone = dashboard.value.student?.phone || ''
   profileForm.department = text(dashboard.value.student?.department) || ''
   profileForm.major = text(dashboard.value.student?.major) || ''
   profileForm.grade = dashboard.value.student?.grade || 'JUNIOR'
   profileForm.profileSummary = text(dashboard.value.student?.profileSummary) || ''
-  profileForm.avatarUrl = dashboard.value.student?.avatarUrl || avatarImage
+  profileForm.avatarUrl = dashboard.value.student?.avatarUrl || userStore.avatarUrl || ''
+  profileForm.removeAvatar = false
 }
 
 async function saveProfile() {
@@ -188,10 +256,13 @@ async function saveProfile() {
       major: profileForm.major,
       grade: profileForm.grade,
       profileSummary: profileForm.profileSummary,
-      avatarUrl: profileForm.avatarUrl,
+      avatarUrl: profileForm.removeAvatar ? null : profileForm.avatarUrl,
+      removeAvatar: profileForm.removeAvatar,
       phone: profileForm.phone,
       email: profileForm.email
     })
+    const data = response.data?.data || {}
+    userStore.setUserInfo(data)
     ElMessage.success(response.data?.message || 'Profile updated.')
     await fetchDashboard()
     syncProfileForm()
@@ -226,6 +297,51 @@ onMounted(async () => {
   z-index: 100;
   box-shadow: 0 -4px 12px rgba(0,0,0,0.02);
 }
+
+.photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.avatar-remove-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.crop-dialog-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.crop-preview-image {
+  width: 320px;
+  height: 320px;
+  border-radius: 24px;
+  object-fit: cover;
+  border: 1px solid #ececf2;
+}
+
+.crop-help {
+  margin: 0;
+  color: #8c90a8;
+}
+
+.crop-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.crop-confirm-btn {
+  background: #ff6767 !important;
+  border-color: #ff6767 !important;
+  color: #fff !important;
+}
+
 @media (max-width: 900px) {
   .bottom-action-bar { left: 0; }
 }

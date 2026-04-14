@@ -57,7 +57,8 @@ public class Student {
     @Column(name = "skills")
     private List<String> skills;
 
-    @Column(name = "avatar_url", length = 500)
+    @Lob
+    @Column(name = "avatar_url", columnDefinition = "CLOB")
     private String avatarUrl;
 
     @Size(max = 500, message = "Length must be at most 500")

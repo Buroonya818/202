@@ -1,6 +1,5 @@
 <template>
   <section>
-
     <section class="overview-grid">
       <div class="stat-card soft-peach">
         <h3>面试邀请</h3>
@@ -62,7 +61,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Mode</span>
-                <strong>{{ canRespondInterview(application) ? 'Online' : 'Confirmed' }}</strong>
+                <strong>{{ canRespondInterview(application) ? 'Choose Slot' : 'Confirmed' }}</strong>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Deadline</span>
@@ -70,9 +69,18 @@
               </div>
             </div>
 
+            <div v-if="canRespondInterview(application)" class="slot-picker">
+              <label class="detail-label">Available Slots</label>
+              <el-radio-group v-model="selectedSlots[application.applicationId]">
+                <el-radio v-for="slot in application.interviewSlots || []" :key="slot" :value="slot">
+                  {{ formatDateTime(slot) }}
+                </el-radio>
+              </el-radio-group>
+            </div>
+
             <div class="card-actions">
               <button v-if="canRespondInterview(application)" class="ghost-btn" @click="respondInterview(application.applicationId, false, null)">Decline</button>
-              <button v-if="canRespondInterview(application)" class="secondary-btn" @click="respondInterview(application.applicationId, true, application.interviewSlots?.[0])">Accept Slot</button>
+              <button v-if="canRespondInterview(application)" class="secondary-btn" @click="acceptSelectedSlot(application)">Accept Slot</button>
               <button v-if="!canRespondInterview(application)" class="secondary-btn" @click="fetchDashboard">View Details</button>
             </div>
           </div>
@@ -153,8 +161,6 @@
           </div>
         </div>
       </div>
-
-
     </section>
 
     <section v-if="(dashboard.delegatedReviews || []).length" class="panel">
@@ -194,12 +200,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
 const { dashboard, fetchDashboard, text, formatDateTime, canRespondInterview, statusText } = useStudentDashboard()
+const selectedSlots = reactive({})
 
 const interviewInvitations = computed(() => (dashboard.value.applications || []).filter(canRespondInterview))
 const scheduledInterviews = computed(() => (dashboard.value.applications || []).filter((item) => item.interviewAccepted === true))
@@ -213,7 +220,7 @@ const scheduleItems = computed(() => {
     items.push({
       title: 'Respond to invitation',
       project: text(application.projectTitle),
-      time: interviewDate(application),
+      time: selectedSlots[application.applicationId] ? formatDateTime(selectedSlots[application.applicationId]) : interviewDate(application),
       urgent: true
     })
   }
@@ -228,12 +235,26 @@ const scheduleItems = computed(() => {
   return items.slice(0, 3)
 })
 
+watch(
+  () => dashboard.value.applications,
+  (applications) => {
+    for (const application of applications || []) {
+      if (application?.applicationId && application?.interviewSlots?.length && !selectedSlots[application.applicationId]) {
+        selectedSlots[application.applicationId] = application.selectedInterviewSlot || application.interviewSlots[0]
+      }
+    }
+  },
+  { immediate: true, deep: true }
+)
+
 function interviewDate(application) {
-  return formatDateTime(application.interviewSlots?.[0]).split(' ').slice(0, 3).join(' ')
+  const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
+  return formatDateTime(slot).split(' ').slice(0, 3).join(' ')
 }
 
 function interviewTime(application) {
-  return formatDateTime(application.interviewSlots?.[0]).split(' ').slice(-1)[0]
+  const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
+  return formatDateTime(slot).split(' ').slice(-1)[0]
 }
 
 async function respondInterview(applicationId, accepted, selectedSlot) {
@@ -247,6 +268,15 @@ async function respondInterview(applicationId, accepted, selectedSlot) {
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Interview response failed.')
   }
+}
+
+function acceptSelectedSlot(application) {
+  const selectedSlot = selectedSlots[application.applicationId]
+  if (!selectedSlot) {
+    ElMessage.warning('Please choose one interview slot first.')
+    return
+  }
+  respondInterview(application.applicationId, true, selectedSlot)
 }
 
 async function decideOffer(applicationId, accepted) {
@@ -277,3 +307,15 @@ onMounted(fetchDashboard)
 </script>
 
 <style scoped src="../../website_template/student_web/interviews-offers.css"></style>
+<style scoped>
+.slot-picker {
+  margin-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.slot-picker :deep(.el-radio-group) {
+  display: grid;
+  gap: 8px;
+}
+</style>

@@ -20,6 +20,7 @@ public class ProfileUpdateRequestDTO {
     private StudentGrade grade;
     private String profileSummary;
     private String avatarUrl;
+    private Boolean removeAvatar;
 
     @Pattern(
         regexp = "^\\+?[0-9\\-()\\s]{7,20}$",

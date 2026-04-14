@@ -3,6 +3,7 @@ package com.cpt202.backend.service;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
+import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
@@ -14,6 +15,7 @@ import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.FavoriteProject;
+import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
@@ -27,6 +29,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
+import com.cpt202.backend.repository.OperationLogRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
@@ -34,9 +37,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -55,6 +60,7 @@ public class SelectionFlowService {
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
+    private final OperationLogRepository operationLogRepository;
     private final ActionRateLimitService actionRateLimitService;
     private final OperationLogService operationLogService;
 
@@ -65,6 +71,7 @@ public class SelectionFlowService {
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
+        OperationLogRepository operationLogRepository,
         ActionRateLimitService actionRateLimitService,
         OperationLogService operationLogService
     ) {
@@ -74,6 +81,7 @@ public class SelectionFlowService {
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
+        this.operationLogRepository = operationLogRepository;
         this.actionRateLimitService = actionRateLimitService;
         this.operationLogService = operationLogService;
     }
@@ -137,6 +145,10 @@ public class SelectionFlowService {
                     .grade(student.getGrade())
                     .skills(student.getSkills())
                     .resumeLinks(student.getResumeLinks())
+                    .avatarUrl(student.getAvatarUrl())
+                    .profileSummary(student.getProfileSummary())
+                    .email(getAccount(accountId).getEmail())
+                    .phone(getAccount(accountId).getPhone())
                     .build()
             )
             .summary(
@@ -180,6 +192,33 @@ public class SelectionFlowService {
             .build();
 
         return Result.success("Student dashboard fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<FlowNotificationResponse> getStudentNotifications(Long accountId) {
+        Student student = getStudentByAccount(accountId);
+        Map<Long, Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId()).stream()
+            .collect(Collectors.toMap(Application::getApplicationId, value -> value));
+        List<FlowNotificationResponse.NotificationItem> items = operationLogRepository.findTop300ByOrderByCreatedAtDesc().stream()
+            .map(log -> toStudentNotification(log, applications, student.getStudentId()))
+            .filter(Objects::nonNull)
+            .sorted(Comparator.comparing(FlowNotificationResponse.NotificationItem::createdAt).reversed())
+            .toList();
+        return Result.success("Student notifications fetched", FlowNotificationResponse.builder().items(items).build());
+    }
+
+    @Transactional(readOnly = true)
+    public Result<FlowNotificationResponse> getTeacherNotifications(Long accountId) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        Set<String> ownedProjects = projectRepository.findByTeacherTeacherId(teacher.getTeacherId()).stream()
+            .map(Project::getProjectCode)
+            .collect(Collectors.toSet());
+        List<FlowNotificationResponse.NotificationItem> items = operationLogRepository.findTop300ByOrderByCreatedAtDesc().stream()
+            .map(log -> toTeacherNotification(log, ownedProjects))
+            .filter(Objects::nonNull)
+            .sorted(Comparator.comparing(FlowNotificationResponse.NotificationItem::createdAt).reversed())
+            .toList();
+        return Result.success("Teacher notifications fetched", FlowNotificationResponse.builder().items(items).build());
     }
 
     @Transactional
@@ -232,8 +271,63 @@ public class SelectionFlowService {
             .secondRoundApplication(secondRoundMode)
             .build();
         applicationRepository.save(application);
+        logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application", null, null);
 
         return Result.success("Application submitted", null);
+    }
+
+    @Transactional
+    public Result<Void> applyAllFavorites(Long accountId) {
+        Account account = getStudentAccount(accountId);
+        Student student = getStudentByAccount(accountId);
+        ensureStudentHasNoConfirmedOffer(student.getStudentId());
+        List<Application> existingApplications = applicationRepository.findByStudentStudentId(student.getStudentId());
+        int remainingSlots = Math.max(0, MAX_ACTIVE_APPLICATIONS - existingApplications.size());
+        if (remainingSlots <= 0) {
+            return Result.failure(400, "You have already reached the 5-project application limit");
+        }
+
+        List<String> resumeLinks = optionalStringList(student.getResumeLinks());
+        if (resumeLinks.isEmpty()) {
+            return Result.failure(400, "Please upload at least one resume before applying to favorites");
+        }
+        String selectedResumeUrl = resumeLinks.get(0);
+
+        Set<String> appliedCodes = existingApplications.stream()
+            .map(application -> application.getProject().getProjectCode())
+            .collect(Collectors.toSet());
+
+        List<Project> favoriteProjects = favoriteProjectRepository.findProjectCodesByAccountId(account.getAccountId()).stream()
+            .map(projectCode -> projectRepository.findById(projectCode).orElse(null))
+            .filter(Objects::nonNull)
+            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
+            .filter(project -> !appliedCodes.contains(project.getProjectCode()))
+            .sorted(Comparator.comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+            .limit(remainingSlots)
+            .toList();
+
+        if (favoriteProjects.isEmpty()) {
+            return Result.failure(400, "No eligible favorite projects can be applied right now");
+        }
+
+        for (Project project : favoriteProjects) {
+            Application application = Application.builder()
+                .project(project)
+                .teacher(project.getTeacher())
+                .student(student)
+                .applyTime(LocalDateTime.now())
+                .status(ApplicationStatus.PENDING)
+                .coverLetter("Applied from favorites in one click.")
+                .selectedResumeUrl(selectedResumeUrl)
+                .isGroupLeaderRequest(false)
+                .assignedRole(ProjectMemberRole.MEMBER)
+                .secondRoundApplication(false)
+                .build();
+            applicationRepository.save(application);
+            logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application from favorites", null, null);
+        }
+
+        return Result.success("Favorite projects applied successfully", null);
     }
 
     @Transactional
@@ -263,6 +357,7 @@ public class SelectionFlowService {
         application.setStatus(ApplicationStatus.WITHDRAWN);
         applicationRepository.save(application);
         operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, request);
+        logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
         return Result.success("Application withdrawn", null);
     }
 
@@ -280,7 +375,10 @@ public class SelectionFlowService {
         List<Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId());
         applications.stream()
             .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
-            .forEach(application -> application.setStatus(ApplicationStatus.WITHDRAWN));
+            .forEach(application -> {
+                application.setStatus(ApplicationStatus.WITHDRAWN);
+                logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
+            });
         applicationRepository.saveAll(applications);
         operationLogService.log(accountId, "APPLICATIONS_WITHDRAWN_ALL", student.getStudentId().toString(), "Withdrew all pending applications", true, request);
         return Result.success("All pending applications withdrawn", null);
@@ -300,9 +398,11 @@ public class SelectionFlowService {
             }
             application.setSelectedInterviewSlot(request.getSelectedSlot());
             application.setInterviewAccepted(true);
+            logFlowEvent(accountId, "INTERVIEW_ACCEPTED", application, application.getProject(), student.getName() + " accepted the interview invitation", request.getSelectedSlot(), null);
         } else {
             application.setSelectedInterviewSlot(null);
             application.setInterviewAccepted(false);
+            logFlowEvent(accountId, "INTERVIEW_DECLINED", application, application.getProject(), student.getName() + " declined the interview invitation", null, null);
         }
 
         applicationRepository.save(application);
@@ -322,9 +422,11 @@ public class SelectionFlowService {
             applicationRepository.save(application);
             createOrUpdateMember(application);
             rejectOtherApplications(student.getStudentId(), application.getApplicationId());
+            logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", application.getSelectedInterviewSlot(), null);
         } else {
             application.setStatus(ApplicationStatus.REJECTED);
             applicationRepository.save(application);
+            logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", application.getSelectedInterviewSlot(), null);
         }
 
         syncProjectMemberCount(application.getProject().getProjectCode());
@@ -365,6 +467,8 @@ public class SelectionFlowService {
                     .department(teacher.getDepartment())
                     .email(teacher.getEmail())
                     .phone(teacher.getPhone())
+                    .avatarUrl(teacher.getAvatarUrl())
+                    .profileSummary(teacher.getProfileSummary())
                     .build()
             )
             .summary(
@@ -416,7 +520,7 @@ public class SelectionFlowService {
                     .map(member -> member.getStudent().getName())
                     .filter(Objects::nonNull)
                     .toList();
-                
+
                 return ShowcaseDashboardResponse.ProjectCard.builder()
                     .projectCode(p.getProjectCode())
                     .title(p.getTitle())
@@ -456,11 +560,12 @@ public class SelectionFlowService {
         application.setStatus(ApplicationStatus.PENDING);
         application.setInterviewAccepted(null);
         applicationRepository.save(application);
+        logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation", null, slots);
         return Result.success("Interview invitation sent", null);
     }
 
     @Transactional
-    public Result<Void> issueOffers(Long accountId, OfferBatchRequest request) {
+    public Result<Void> issueOffers(Long accountId, OfferBatchRequest request, HttpServletRequest servletRequest) {
         Account account = getAccount(accountId);
         Project project = projectRepository.findById(request.getProjectCode())
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
@@ -510,10 +615,12 @@ public class SelectionFlowService {
                 createOrUpdateMember(application);
                 rejectOtherApplications(application.getStudent().getStudentId(), application.getApplicationId());
                 syncProjectMemberCount(application.getProject().getProjectCode());
+                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
                 application.setWaitingRank(null);
                 application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
+                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", application.getSelectedInterviewSlot(), null);
             }
         }
 
@@ -528,9 +635,11 @@ public class SelectionFlowService {
             application.setStatus(ApplicationStatus.REJECTED);
             application.setWaitingRank(null);
             application.setOfferExpireAt(null);
+            logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", application.getSelectedInterviewSlot(), null);
         }
 
         applicationRepository.saveAll(projectApplications);
+        operationLogService.log(accountId, "FLOW_DECISION_BATCH", project.getProjectCode(), "Saved teacher offer decisions", true, servletRequest);
         return Result.success("Offer decisions saved", null);
     }
 
@@ -787,6 +896,127 @@ public class SelectionFlowService {
             .toList();
     }
 
+    private FlowNotificationResponse.NotificationItem toStudentNotification(OperationLog log, Map<Long, Application> applications, Long currentStudentId) {
+        Map<String, Object> metadata = log.getMetadata();
+        if (metadata == null) {
+            return null;
+        }
+        Long studentId = toLong(metadata.get("studentId"));
+        if (!Objects.equals(studentId, currentStudentId)) {
+            return null;
+        }
+        Long applicationId = toLong(metadata.get("applicationId"));
+        Application application = applicationId == null ? null : applications.get(applicationId);
+        String category = String.valueOf(log.getActionType());
+        String projectTitle = valueOr(application == null ? null : application.getProject().getTitle(), metadata.get("projectTitle"));
+        String projectCode = valueOr(application == null ? null : application.getProject().getProjectCode(), metadata.get("projectCode"));
+        String teacherName = stringify(metadata.get("teacherName"));
+        String slot = stringify(metadata.get("selectedSlot"));
+        String actionTime = formatTimelineTime(log.getCreatedAt());
+        String title;
+        String message;
+        switch (category) {
+            case "INTERVIEW_INVITED" -> {
+                title = "面试邀请";
+                message = teacherName + " 于 " + actionTime + " 为项目“" + projectTitle + "”发出了面试邀请" + buildSlotSuffix(metadata, slot);
+            }
+            case "INTERVIEW_ACCEPTED" -> {
+                title = "已确认面试";
+                message = "你已于 " + actionTime + " 确认项目“" + projectTitle + "”的面试" + (isBlank(slot) ? "" : "，时间：" + slot);
+            }
+            case "INTERVIEW_DECLINED" -> {
+                title = "已拒绝面试";
+                message = "你已于 " + actionTime + " 拒绝项目“" + projectTitle + "”的面试邀请";
+            }
+            case "OFFER_ISSUED" -> {
+                title = "收到录取";
+                message = teacherName + " 于 " + actionTime + " 向你发出项目“" + projectTitle + "”的录取通知";
+            }
+            case "APPLICATION_REJECTED" -> {
+                title = "申请被拒绝";
+                message = teacherName + " 于 " + actionTime + " 拒绝了你对项目“" + projectTitle + "”的申请";
+            }
+            case "OFFER_ACCEPTED" -> {
+                title = "已接受录取";
+                message = "你已于 " + actionTime + " 接受项目“" + projectTitle + "”的录取";
+            }
+            case "OFFER_REJECTED" -> {
+                title = "已放弃录取";
+                message = "你已于 " + actionTime + " 放弃项目“" + projectTitle + "”的录取";
+            }
+            default -> {
+                return null;
+            }
+        }
+        return FlowNotificationResponse.NotificationItem.builder()
+            .id(String.valueOf(log.getLogId()))
+            .category(category)
+            .title(title)
+            .message(message)
+            .projectCode(projectCode)
+            .projectTitle(projectTitle)
+            .applicationId(applicationId)
+            .createdAt(log.getCreatedAt())
+            .build();
+    }
+
+    private FlowNotificationResponse.NotificationItem toTeacherNotification(OperationLog log, Set<String> ownedProjects) {
+        Map<String, Object> metadata = log.getMetadata();
+        if (metadata == null) {
+            return null;
+        }
+        String projectCode = stringify(metadata.get("projectCode"));
+        if (isBlank(projectCode) || !ownedProjects.contains(projectCode)) {
+            return null;
+        }
+        String category = String.valueOf(log.getActionType());
+        String projectTitle = stringify(metadata.get("projectTitle"));
+        String studentName = stringify(metadata.get("studentName"));
+        String slot = stringify(metadata.get("selectedSlot"));
+        String actionTime = formatTimelineTime(log.getCreatedAt());
+        String title;
+        String message;
+        switch (category) {
+            case "APPLICATION_SUBMITTED" -> {
+                title = "收到新申请";
+                message = studentName + " 于 " + actionTime + " 向项目“" + projectTitle + "”提交了申请";
+            }
+            case "APPLICATION_WITHDRAWN" -> {
+                title = "学生撤回申请";
+                message = studentName + " 于 " + actionTime + " 撤回了项目“" + projectTitle + "”的申请";
+            }
+            case "INTERVIEW_ACCEPTED" -> {
+                title = "学生接受面试";
+                message = studentName + " 于 " + actionTime + " 接受了项目“" + projectTitle + "”的面试" + (isBlank(slot) ? "" : "，时间：" + slot);
+            }
+            case "INTERVIEW_DECLINED" -> {
+                title = "学生拒绝面试";
+                message = studentName + " 于 " + actionTime + " 拒绝了项目“" + projectTitle + "”的面试邀请";
+            }
+            case "OFFER_ACCEPTED" -> {
+                title = "学生接受录取";
+                message = studentName + " 于 " + actionTime + " 接受了项目“" + projectTitle + "”的录取";
+            }
+            case "OFFER_REJECTED" -> {
+                title = "学生放弃录取";
+                message = studentName + " 于 " + actionTime + " 放弃了项目“" + projectTitle + "”的录取";
+            }
+            default -> {
+                return null;
+            }
+        }
+        return FlowNotificationResponse.NotificationItem.builder()
+            .id(String.valueOf(log.getLogId()))
+            .category(category)
+            .title(title)
+            .message(message)
+            .projectCode(projectCode)
+            .projectTitle(projectTitle)
+            .applicationId(toLong(metadata.get("applicationId")))
+            .createdAt(log.getCreatedAt())
+            .build();
+    }
+
     private boolean isEligibleSecondRoundProject(Project project) {
         return Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0;
     }
@@ -796,10 +1026,7 @@ public class SelectionFlowService {
             .comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
             .thenComparing(Project::getProjectCode, Comparator.nullsLast(String::compareTo));
         if (policy == RecommendationPolicy.INTERDISCIPLINARY_HORIZON_BROADENING) {
-            return Comparator
-                .comparingInt(this::vacancyCount)
-                .reversed()
-                .thenComparing(defaultComparator);
+            return Comparator.comparingInt(this::vacancyCount).reversed().thenComparing(defaultComparator);
         }
         if (policy == RecommendationPolicy.TECHNICAL_DEEP_DIVE) {
             return Comparator
@@ -878,53 +1105,127 @@ public class SelectionFlowService {
         return (int) Math.floor((capacity == null ? 0 : capacity) * 1.2d);
     }
 
-    private int countWords(String value) {
-        if (value == null || value.isBlank()) {
-            return 0;
+    private String resolveAccountDisplayName(Long accountId) {
+        if (accountId == null) {
+            return null;
         }
-        return value.trim().split("\\s+").length;
+        return accountRepository.findById(accountId).map(this::resolveActorName).orElse(null);
     }
 
-    private boolean canStudentSeeTeacherContact(Teacher teacher, boolean joined) {
-        if (joined) {
-            return true;
+    private String resolveActorName(Account account) {
+        if (account == null) {
+            return "System";
         }
-        if (teacher.getPrivacySettings() == null) {
-            return false;
+        if (account.getTeacher() != null && !isBlank(account.getTeacher().getName())) {
+            return account.getTeacher().getName();
         }
-        // The seeded data stores visibility in a map; `show_email=true` is treated as the immediate-visibility flag.
-        return Boolean.TRUE.equals(teacher.getPrivacySettings().get("show_email"));
+        if (account.getStudent() != null && !isBlank(account.getStudent().getName())) {
+            return account.getStudent().getName();
+        }
+        return account.getUsername();
+    }
+
+    private void logFlowEvent(Long actorAccountId, String actionType, Application application, Project project, String description, String selectedSlot, List<String> interviewSlots) {
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("applicationId", application.getApplicationId());
+        metadata.put("projectCode", project.getProjectCode());
+        metadata.put("projectTitle", project.getTitle());
+        metadata.put("teacherId", application.getTeacher().getTeacherId());
+        metadata.put("teacherName", application.getTeacher().getName());
+        metadata.put("studentId", application.getStudent().getStudentId());
+        metadata.put("studentName", application.getStudent().getName());
+        metadata.put("selectedSlot", selectedSlot);
+        metadata.put("interviewSlots", interviewSlots == null ? application.getInterviewSlots() : interviewSlots);
+        operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
+    }
+
+    private String buildSlotSuffix(Map<String, Object> metadata, String selectedSlot) {
+        if (!isBlank(selectedSlot)) {
+            return "，时间：" + selectedSlot;
+        }
+        Object interviewSlots = metadata.get("interviewSlots");
+        if (interviewSlots instanceof List<?> slots && !slots.isEmpty()) {
+            return "，候选时间：" + slots.stream().map(String::valueOf).collect(Collectors.joining(" / "));
+        }
+        return "";
+    }
+
+    private String formatTimelineTime(LocalDateTime createdAt) {
+        if (createdAt == null) {
+            return "未知时间";
+        }
+        return createdAt.toLocalDate() + " " + createdAt.toLocalTime().withSecond(0).withNano(0);
+    }
+
+    private String valueOr(String primary, Object fallback) {
+        return !isBlank(primary) ? primary : stringify(fallback);
+    }
+
+    private String stringify(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private Long toLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            try {
+                return Long.parseLong(text);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private List<String> sanitizeSlots(List<String> slots) {
+        return optionalList(slots).stream()
+            .map(String::trim)
+            .filter(value -> !value.isBlank())
+            .map(value -> value.replace('T', ' '))
+            .distinct()
+            .sorted()
+            .toList();
     }
 
     private boolean matchesKeyword(Project project, String keyword) {
         if (isBlank(keyword)) {
             return true;
         }
-        return containsIgnoreCase(project.getTitle(), keyword)
-            || containsIgnoreCase(project.getDescription(), keyword)
-            || containsIgnoreCase(joinText(project.getTags()), keyword)
-            || containsIgnoreCase(joinText(project.getRequiredSkills()), keyword)
-            || containsIgnoreCase(project.getTeacher().getName(), keyword);
+        String normalized = keyword.toLowerCase(Locale.ROOT);
+        return containsIgnoreCase(project.getTitle(), normalized)
+            || containsIgnoreCase(project.getDescription(), normalized)
+            || containsIgnoreCase(project.getTeacher().getName(), normalized)
+            || containsIgnoreCase(joinText(project.getRequiredSkills()), normalized)
+            || containsIgnoreCase(joinText(project.getTags()), normalized);
     }
 
     private String joinText(List<String> values) {
-        return values == null ? "" : String.join(" ", values);
+        return optionalStringList(values).stream().collect(Collectors.joining(" "));
     }
 
-    private boolean containsIgnoreCase(String source, String target) {
-        return source != null && target != null && source.toLowerCase(Locale.ROOT).contains(target.toLowerCase(Locale.ROOT));
+    private boolean containsIgnoreCase(String source, String needle) {
+        if (isBlank(needle)) {
+            return true;
+        }
+        return source != null && source.toLowerCase(Locale.ROOT).contains(needle.toLowerCase(Locale.ROOT));
     }
 
-    private boolean isBlank(String value) {
-        return value == null || value.isBlank();
+    private boolean canStudentSeeTeacherContact(Teacher teacher, boolean joined) {
+        Object visible = teacher.getPrivacySettings() == null ? null : teacher.getPrivacySettings().get("showContactsBeforeAcceptance");
+        if (visible instanceof Boolean boolValue) {
+            return boolValue || joined;
+        }
+        return joined;
     }
 
-    private List<Long> optionalList(List<Long> values) {
+    private <T> List<T> optionalList(List<T> values) {
         return values == null ? List.of() : values;
     }
 
     private List<String> optionalStringList(List<String> values) {
-        return values == null ? List.of() : values;
+        return optionalList(values).stream().filter(Objects::nonNull).toList();
     }
 
     private boolean isDisjoint(Set<Long> first, Set<Long> second, Set<Long> third) {
@@ -935,61 +1236,43 @@ public class SelectionFlowService {
         return merged.size() == first.size() + second.size() + third.size();
     }
 
-    private List<String> sanitizeSlots(List<String> slots) {
-        if (slots == null) {
-            return List.of();
+    private int countWords(String value) {
+        if (isBlank(value)) {
+            return 0;
         }
-        return slots.stream().filter(Objects::nonNull).map(String::trim).filter(value -> !value.isBlank()).distinct().toList();
+        return value.trim().split("\\s+").length;
     }
 
-    private void ensureStudentHasNoConfirmedOffer(Long studentId) {
-        if (!projectMemberRepository.findByStudentStudentId(studentId).isEmpty()) {
-            throw new IllegalArgumentException("This student has already confirmed a project");
-        }
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
-    private Student getStudentByAccount(Long accountId) {
-        Account account = getStudentAccount(accountId);
-        return account.getStudent();
+    private Account getAccount(Long accountId) {
+        return accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found"));
     }
 
     private Account getStudentAccount(Long accountId) {
         Account account = getAccount(accountId);
         if (account.getIdentity() != AccountIdentity.STUDENT || account.getStudent() == null) {
-            throw new IllegalArgumentException("Current account is not a student");
+            throw new IllegalArgumentException("Student account required");
         }
         return account;
+    }
+
+    private Student getStudentByAccount(Long accountId) {
+        return getStudentAccount(accountId).getStudent();
     }
 
     private Teacher getTeacherByAccount(Long accountId) {
         Account account = getAccount(accountId);
         if (account.getIdentity() != AccountIdentity.TEACHER || account.getTeacher() == null) {
-            throw new IllegalArgumentException("Current account is not a teacher");
+            throw new IllegalArgumentException("Teacher account required");
         }
         return account.getTeacher();
     }
 
-    private Account getAccount(Long accountId) {
-        return accountRepository.findById(accountId)
-            .orElseThrow(() -> new IllegalArgumentException("Account not found"));
-    }
-
-    private String resolveAccountDisplayName(Long accountId) {
-        if (accountId == null) {
-            return null;
-        }
-        return accountRepository.findById(accountId)
-            .map(account -> {
-                if (account.getStudent() != null) return account.getStudent().getName();
-                if (account.getTeacher() != null) return account.getTeacher().getName();
-                return account.getUsername();
-            })
-            .orElse(null);
-    }
-
     private Application getStudentOwnedApplication(Long studentId, Long applicationId) {
-        return applicationRepository.findById(applicationId)
-            .filter(application -> Objects.equals(application.getStudent().getStudentId(), studentId))
+        return applicationRepository.findByApplicationIdAndStudentStudentId(applicationId, studentId)
             .orElseThrow(() -> new IllegalArgumentException("Application not found"));
     }
 
@@ -1000,8 +1283,12 @@ public class SelectionFlowService {
     }
 
     private SystemPolicySettings getSettings() {
-        return systemPolicySettingsRepository.findById(1L).orElseGet(() -> systemPolicySettingsRepository.save(
-            SystemPolicySettings.builder().settingsId(1L).recommendationPolicy(RecommendationPolicy.DEFAULT).build()
-        ));
+        return systemPolicySettingsRepository.findAll().stream().findFirst().orElseGet(() -> systemPolicySettingsRepository.save(SystemPolicySettings.builder().recommendationPolicy(RecommendationPolicy.DEFAULT).build()));
+    }
+
+    private void ensureStudentHasNoConfirmedOffer(Long studentId) {
+        if (applicationRepository.existsByStudentStudentIdAndStatus(studentId, ApplicationStatus.ACCEPTED)) {
+            throw new IllegalArgumentException("You have already accepted an offer");
+        }
     }
 }

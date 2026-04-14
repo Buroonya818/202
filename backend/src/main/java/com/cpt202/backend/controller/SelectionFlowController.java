@@ -3,6 +3,7 @@ package com.cpt202.backend.controller;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
+import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
@@ -14,8 +15,8 @@ import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +44,21 @@ public class SelectionFlowController {
         @RequestParam(required = false) Integer quota
     ) {
         return selectionFlowService.getStudentDashboard(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @GetMapping("/student/notifications")
+    public Result<FlowNotificationResponse> getStudentNotifications(HttpServletRequest request) {
+        return selectionFlowService.getStudentNotifications(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/teacher/notifications")
+    public Result<FlowNotificationResponse> getTeacherNotifications(HttpServletRequest request) {
+        return selectionFlowService.getTeacherNotifications(getCurrentAccountId(request));
+    }
+
+    @PostMapping("/student/favorites/apply-all")
+    public Result<Void> applyAllFavorites(HttpServletRequest request) {
+        return selectionFlowService.applyAllFavorites(getCurrentAccountId(request));
     }
 
     @GetMapping("/showcase")
@@ -118,12 +134,12 @@ public class SelectionFlowController {
 
     @PostMapping("/teacher/offers")
     public Result<Void> issueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
-        return selectionFlowService.issueOffers(getCurrentAccountId(request), body);
+        return selectionFlowService.issueOffers(getCurrentAccountId(request), body, request);
     }
 
     @PostMapping("/student/delegated/offers")
     public Result<Void> delegatedIssueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
-        return selectionFlowService.issueOffers(getCurrentAccountId(request), body);
+        return selectionFlowService.issueOffers(getCurrentAccountId(request), body, request);
     }
 
     @PostMapping("/teacher/applications/{applicationId}/role")
