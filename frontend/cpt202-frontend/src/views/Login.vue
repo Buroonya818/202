@@ -42,6 +42,12 @@
           </div>
         </div>
 
+        <div v-if="hintState.visible" class="hint-card">
+          <strong>Password hint keyword</strong>
+          <p>{{ hintState.keyword }}</p>
+          <span>Triggered after 3 failed login attempts.</span>
+        </div>
+
         <div class="quick-tip">
           <span>`kanon.zhang24` / `Password123!`</span>
           <span>`prof.sun` / `Password123!`</span>
@@ -54,7 +60,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -66,6 +72,10 @@ const loading = ref(false)
 const form = reactive({
   account: '',
   password: ''
+})
+const hintState = reactive({
+  visible: false,
+  keyword: ''
 })
 
 const identityRouteMap = {
@@ -83,6 +93,8 @@ async function handleLogin() {
   }
 
   loading.value = true
+  hintState.visible = false
+  hintState.keyword = ''
   try {
     const response = await api.post('/auth/login', {
       loginId: form.account.trim(),
@@ -91,7 +103,7 @@ async function handleLogin() {
 
     const { code, message, data } = response.data || {}
     if (code !== 200 || !data?.token) {
-      ElMessage.error(message || 'Login failed.')
+      await handleLoginFailure(message, data)
       return
     }
 
@@ -127,9 +139,23 @@ async function handleLogin() {
     ElMessage.success(message || 'Login successful.')
     await router.push(targetRoute)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || error.message || 'Login request failed.')
+    const responseData = error.response?.data
+    await handleLoginFailure(responseData?.message || error.message || 'Login request failed.', responseData?.data)
   } finally {
     loading.value = false
+  }
+}
+
+async function handleLoginFailure(message, data) {
+  ElMessage.error(message || 'Login failed.')
+  if (data?.hintTriggered && data?.passwordHintKeyword) {
+    hintState.visible = true
+    hintState.keyword = data.passwordHintKeyword
+    await ElMessageBox.alert(
+      `Password hint keyword: ${data.passwordHintKeyword}`,
+      'Password hint triggered',
+      { confirmButtonText: 'OK', type: 'info' }
+    )
   }
 }
 </script>
@@ -208,6 +234,21 @@ async function handleLogin() {
   color: #ff6767;
   text-decoration: none;
   font-weight: 700;
+}
+
+.hint-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff7e8;
+  color: #7d5a00;
+}
+
+.hint-card p,
+.hint-card span {
+  margin: 0;
 }
 
 .quick-tip {

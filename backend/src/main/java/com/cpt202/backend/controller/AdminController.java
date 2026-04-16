@@ -60,7 +60,7 @@ public class AdminController {
     @PostMapping("/second-round/initialize")
     public Result<Void> initializeSecondRound(HttpServletRequest request) {
         ensureAdmin(request);
-        return adminPolicyService.initializeSecondRound();
+        return adminPolicyService.initializeSecondRound(request);
     }
 
     @PostMapping("/blind-recruiting")

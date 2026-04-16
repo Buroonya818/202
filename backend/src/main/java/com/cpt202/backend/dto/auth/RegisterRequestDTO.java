@@ -16,12 +16,16 @@ public class RegisterRequestDTO {
     @NotBlank(message = "Password is required")
     private String password;
 
-    @NotBlank(message = "Email is required")
+    @NotBlank(message = "Confirm password is required")
+    private String confirmPassword;
+
     @Email(message = "Invalid email format")
     private String email;
 
-    @NotBlank(message = "Phone is required")
     private String phone;
+
+    @NotBlank(message = "Password hint keyword is required")
+    private String passwordHintKeyword;
 
     @NotNull(message = "Identity is required")
     private AccountIdentity identity;

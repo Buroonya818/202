@@ -63,13 +63,26 @@ public class AccountService {
             return Result.failure(400, "ADMIN registration is not allowed");
         }
 
-        if (accountRepository.existsByUsername(request.getUsername())) {
+        String username = normalizeRequired(request.getUsername());
+        String password = request.getPassword();
+        String confirmPassword = request.getConfirmPassword();
+        String email = normalizeOptional(request.getEmail());
+        String phone = normalizeOptional(request.getPhone());
+        String passwordHintKeyword = normalizeRequired(request.getPasswordHintKeyword());
+
+        if ("ADMIN".equalsIgnoreCase(username)) {
+            return Result.failure(400, "This username is reserved for system administrators");
+        }
+        if (!password.equals(confirmPassword)) {
+            return Result.failure(400, "Passwords do not match");
+        }
+        if (accountRepository.existsByUsernameIgnoreCase(username)) {
             return Result.failure(400, "Username already exists");
         }
-        if (accountRepository.existsByEmail(request.getEmail())) {
+        if (email != null && accountRepository.existsByEmail(email)) {
             return Result.failure(400, "Email already exists");
         }
-        if (accountRepository.findByUsernameOrEmailOrPhone(request.getPhone(), request.getPhone(), request.getPhone()).isPresent()) {
+        if (phone != null && accountRepository.findByUsernameOrEmailOrPhone(phone, phone, phone).isPresent()) {
             return Result.failure(400, "Phone already exists");
         }
 
@@ -94,17 +107,19 @@ public class AccountService {
                     .profileSummary(request.getProfileSummary())
                     .avatarUrl(request.getAvatarUrl())
                     .resumeUrl(request.getResumeUrl())
-                    .email(request.getEmail())
-                    .phone(request.getPhone())
+                    .email(email)
+                    .phone(phone)
                     .build()
             );
         }
 
         Account account = Account.builder()
-            .username(request.getUsername())
-            .password(passwordEncoder.encode(request.getPassword()))
-            .email(request.getEmail())
-            .phone(request.getPhone())
+            .username(username)
+            .password(passwordEncoder.encode(password))
+            .email(email)
+            .phone(phone)
+            .passwordHintKeyword(passwordHintKeyword)
+            .failedLoginAttempts(0)
             .identity(request.getIdentity())
             .student(student)
             .teacher(teacher)
@@ -112,8 +127,10 @@ public class AccountService {
             .build();
         Account savedAccount = accountRepository.save(account);
 
-        log.info("Mock captcha verification passed for username={}", request.getUsername());
-        log.info("Mock email activation sent to {}, account activated immediately", request.getEmail());
+        log.info("Mock captcha verification passed for username={}", username);
+        if (email != null) {
+            log.info("Mock email activation sent to {}, account activated immediately", email);
+        }
         operationLogService.log(savedAccount.getAccountId(), "REGISTER", savedAccount.getUsername(), "Registered new account", true, servletRequest);
 
         return Result.success(
@@ -129,11 +146,7 @@ public class AccountService {
 
     @Transactional
     public Result<LoginResponseDTO> login(LoginRequestDTO request, HttpServletRequest servletRequest) {
-        Optional<Account> accountOptional = accountRepository.findByUsernameOrEmailOrPhone(
-            request.getLoginId(),
-            request.getLoginId(),
-            request.getLoginId()
-        );
+        Optional<Account> accountOptional = resolveLoginAccount(request.getLoginId());
 
         if (accountOptional.isEmpty()) {
             return Result.failure(401, "Invalid credentials");
@@ -144,16 +157,21 @@ public class AccountService {
             return Result.failure(403, "Account is inactive");
         }
         if (!passwordEncoder.matches(request.getPassword(), account.getPassword())) {
-            return Result.failure(401, "Invalid credentials");
+            int failedAttempts = (account.getFailedLoginAttempts() == null ? 0 : account.getFailedLoginAttempts()) + 1;
+            account.setFailedLoginAttempts(failedAttempts);
+            accountRepository.save(account);
+            return new Result<>(
+                401,
+                "Invalid credentials",
+                buildFailedLoginResponse(account, failedAttempts, failedAttempts >= 3)
+            );
         }
 
+        account.setFailedLoginAttempts(0);
+        accountRepository.save(account);
+
         String token = jwtUtils.generateToken(account);
-        String displayName = account.getUsername();
-        if (account.getStudent() != null) {
-            displayName = account.getStudent().getName();
-        } else if (account.getTeacher() != null) {
-            displayName = account.getTeacher().getName();
-        }
+        String displayName = resolveLoginDisplayName(account);
 
         operationLogService.log(account.getAccountId(), "LOGIN", account.getUsername(), "User logged in", true, servletRequest);
         return Result.success(
@@ -167,7 +185,10 @@ public class AccountService {
                 account.getIdentity(),
                 account.getIsActive(),
                 displayName,
-                account.getPreferredLanguage()
+                account.getPreferredLanguage(),
+                0,
+                false,
+                null
             )
         );
     }
@@ -282,6 +303,7 @@ public class AccountService {
         }
 
         account.setPassword(passwordEncoder.encode(newPassword));
+        account.setFailedLoginAttempts(0);
         accountRepository.save(account);
         return Result.success("Password reset success", null);
     }
@@ -350,5 +372,53 @@ public class AccountService {
             return request.getDepartment();
         }
         return "UNASSIGNED";
+    }
+
+    private Optional<Account> resolveLoginAccount(String loginId) {
+        String normalizedLoginId = loginId == null ? "" : loginId.trim();
+        Optional<Account> usernameMatch = accountRepository.findByUsernameIgnoreCase(normalizedLoginId);
+        if (usernameMatch.isPresent()) {
+            return usernameMatch;
+        }
+        return accountRepository.findByUsernameOrEmailOrPhone(normalizedLoginId, normalizedLoginId, normalizedLoginId);
+    }
+
+    private LoginResponseDTO buildFailedLoginResponse(Account account, int failedAttempts, boolean hintTriggered) {
+        return new LoginResponseDTO(
+            null,
+            account.getAccountId(),
+            account.getUsername(),
+            account.getEmail(),
+            account.getPhone(),
+            account.getIdentity(),
+            account.getIsActive(),
+            resolveLoginDisplayName(account),
+            account.getPreferredLanguage(),
+            failedAttempts,
+            hintTriggered,
+            hintTriggered ? account.getPasswordHintKeyword() : null
+        );
+    }
+
+    private String resolveLoginDisplayName(Account account) {
+        String displayName = account.getUsername();
+        if (account.getStudent() != null) {
+            displayName = account.getStudent().getName();
+        } else if (account.getTeacher() != null) {
+            displayName = account.getTeacher().getName();
+        }
+        return displayName;
+    }
+
+    private String normalizeRequired(String value) {
+        return value == null ? null : value.trim();
+    }
+
+    private String normalizeOptional(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -74,14 +74,19 @@ async function confirmDelete(account) {
   try {
     await ElMessageBox.confirm(
       `确认删除 ${account.displayName}（${identityText(account.identity)}）并执行级联清理吗？`,
-      '确认删除账号',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+      '第一次确认：删除账号',
+      { confirmButtonText: '继续', cancelButtonText: '取消', type: 'warning' }
+    )
+    await ElMessageBox.confirm(
+      `这是最后确认。删除 ${account.displayName} 后将无法恢复，并会触发相关项目/申请的级联清理。是否确认执行？`,
+      '第二次确认：不可恢复',
+      { confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'error' }
     )
     const response = await deleteAccount(account.accountId)
     ElMessage.success(response.data?.message || '账号已删除。')
     await fetchDashboard()
   } catch (error) {
-    if (error === 'cancel') return
+    if (error === 'cancel' || error === 'close') return
     ElMessage.error(error.response?.data?.message || '账号删除失败。')
   }
 }

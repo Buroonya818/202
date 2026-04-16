@@ -22,16 +22,34 @@
             <el-input v-model="form.username" placeholder="Use pinyin or English name" :prefix-icon="User" />
           </el-form-item>
 
-          <el-form-item label="Email" prop="email">
+          <el-form-item label="Email (Optional)" prop="email">
             <el-input v-model="form.email" placeholder="example@domain.com" :prefix-icon="Message" />
           </el-form-item>
 
-          <el-form-item label="Phone" prop="phone">
+          <el-form-item label="Phone (Optional)" prop="phone">
             <el-input v-model="form.phone" placeholder="Contact phone number" :prefix-icon="Iphone" />
           </el-form-item>
 
           <el-form-item label="Password" prop="password">
             <el-input v-model="form.password" type="password" show-password placeholder="At least 6 characters" :prefix-icon="Lock" />
+          </el-form-item>
+
+          <el-form-item label="Confirm Password" prop="confirmPassword">
+            <el-input
+              v-model="form.confirmPassword"
+              type="password"
+              show-password
+              placeholder="Enter the same password again"
+              :prefix-icon="Lock"
+            />
+          </el-form-item>
+
+          <el-form-item label="Password Hint Keyword" prop="passwordHintKeyword">
+            <el-input
+              v-model="form.passwordHintKeyword"
+              placeholder="Required hint shown after 3 failed attempts"
+              :prefix-icon="Edit"
+            />
           </el-form-item>
 
           <el-form-item label="Identity" prop="identity">
@@ -83,6 +101,8 @@ const loading = ref(false)
 const form = reactive({
   username: '',
   password: '',
+  confirmPassword: '',
+  passwordHintKeyword: '',
   email: '',
   phone: '',
   identity: 'STUDENT',
@@ -90,6 +110,30 @@ const form = reactive({
   department: '',
   major: ''
 })
+
+const validateConfirmPassword = (_rule, value, callback) => {
+  if (!value) {
+    callback(new Error('Please confirm your password'))
+    return
+  }
+  if (value !== form.password) {
+    callback(new Error('Passwords do not match'))
+    return
+  }
+  callback()
+}
+
+const validateOptionalPhone = (_rule, value, callback) => {
+  if (!value) {
+    callback()
+    return
+  }
+  if (!/^[0-9+\-()\s]{7,20}$/.test(value)) {
+    callback(new Error('Please enter a valid phone number'))
+    return
+  }
+  callback()
+}
 
 const rules = {
   username: [
@@ -100,14 +144,10 @@ const rules = {
     { required: true, message: 'Please enter a password', trigger: 'blur' },
     { min: 6, message: 'Password must be at least 6 characters', trigger: 'blur' }
   ],
-  email: [
-    { required: true, message: 'Please enter an email', trigger: 'blur' },
-    { type: 'email', message: 'Please enter a valid email', trigger: 'blur' }
-  ],
-  phone: [
-    { required: true, message: 'Please enter a phone number', trigger: 'blur' },
-    { pattern: /^[0-9+\-()\s]{7,20}$/, message: 'Please enter a valid phone number', trigger: 'blur' }
-  ],
+  confirmPassword: [{ validator: validateConfirmPassword, trigger: ['blur', 'change'] }],
+  passwordHintKeyword: [{ required: true, message: 'Please enter a password hint keyword', trigger: 'blur' }],
+  email: [{ type: 'email', message: 'Please enter a valid email', trigger: 'blur' }],
+  phone: [{ validator: validateOptionalPhone, trigger: 'blur' }],
   identity: [{ required: true, message: 'Please choose an identity', trigger: 'change' }],
   name: [{ required: true, message: 'Please enter your real name', trigger: 'blur' }],
   department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }]
@@ -121,7 +161,14 @@ async function handleRegister() {
 
   loading.value = true
   try {
-    const response = await api.post('/auth/register', { ...form })
+    const payload = {
+      ...form,
+      username: form.username.trim(),
+      email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
+      passwordHintKeyword: form.passwordHintKeyword.trim()
+    }
+    const response = await api.post('/auth/register', payload)
     const { code, message } = response.data || {}
 
     if (code === 200) {

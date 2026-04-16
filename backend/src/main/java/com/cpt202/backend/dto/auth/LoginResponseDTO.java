@@ -18,4 +18,7 @@ public class LoginResponseDTO {
     private Boolean isActive;
     private String displayName;
     private PreferredLanguage preferredLanguage;
+    private Integer failedAttempts;
+    private Boolean hintTriggered;
+    private String passwordHintKeyword;
 }

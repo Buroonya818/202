@@ -66,8 +66,15 @@ public class Account {
     private String phone;
 
     @Email(message = "Invalid email format")
-    @Column(name = "email", nullable = false, length = 255)
+    @Column(name = "email", length = 255)
     private String email;
+
+    @Column(name = "password_hint_keyword", length = 255)
+    private String passwordHintKeyword;
+
+    @Builder.Default
+    @Column(name = "failed_login_attempts", nullable = false)
+    private Integer failedLoginAttempts = 0;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "identity", nullable = false, length = 20)
