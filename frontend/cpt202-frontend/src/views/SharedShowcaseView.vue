@@ -54,7 +54,7 @@
                     :class="{ active: selectedYear === 'all' }"
                     @click="selectedYear = 'all'; fetchShowcase()"
                 >
-                                    <span class="dot"></span>
+                    <span class="dot"></span>
                     <span class="year-text">{{ isChinese ? '全部' : 'All' }}</span>
                 </button>
 
@@ -149,9 +149,7 @@
                     </div>
 
                     <div class="card-actions">
-                        <button class="primary-btn" @click="goDetail(project.id)" style="width: 100%;">
-                            {{ isChinese ? '查看详情' : 'View Details' }}
-                        </button>
+                        <button class="secondary-btn" style="flex:1;" @click="router.push({ name: 'student-project-detail', params: { projectCode: project.projectCode } })">查看详情</button>
                     </div>
                 </div>
             </article>
@@ -251,9 +249,20 @@ function toggleLike(project) {
     }
 }
 
-function goDetail(id) {
-    if (!id) return
-    alert(isChinese.value ? '占位: 后期跳转到相应的课程详细界面' : 'Placeholder: Will navigate to course detail UI in the future')
+function goDetail(projectCode) {
+    if (!projectCode) return
+    
+    // Determine the correct route based on user identity (though this is SharedShowcase, usually accessed by students here)
+    const userInfo = JSON.parse(localStorage.getItem('user-info') || '{}')
+    const role = userInfo.identity || 'STUDENT'
+    
+    if (role === 'STUDENT') {
+        router.push({ name: 'student-project-detail', params: { projectCode } })
+    } else {
+        // Teachers might not have a detail view yet, or it's different. 
+        // For now, let's just stick to student navigation as requested for the Student workflow.
+        ElMessage.info('Detail view for teachers is under development.')
+    }
 }
 
 onMounted(() => {

@@ -8,10 +8,14 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.ProjectDetailResponse;
+import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
+import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
+import java.util.List;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -82,6 +86,25 @@ public class SelectionFlowController {
     @DeleteMapping("/student/favorites/{projectCode}")
     public Result<Void> removeFavorite(HttpServletRequest request, @PathVariable String projectCode) {
         return selectionFlowService.removeFavorite(getCurrentAccountId(request), projectCode);
+    }
+
+    @GetMapping("/student/projects/{projectCode}")
+    public Result<ProjectDetailResponse> getProjectDetail(@PathVariable String projectCode) {
+        return selectionFlowService.getProjectDetail(projectCode);
+    }
+
+    @GetMapping("/student/projects/{projectCode}/questions")
+    public Result<List<ProjectQuestionResponse>> getProjectQuestions(@PathVariable String projectCode) {
+        return selectionFlowService.getProjectQuestions(projectCode);
+    }
+
+    @PostMapping("/student/projects/{projectCode}/questions")
+    public Result<Void> submitProjectQuestion(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @Valid @RequestBody SubmitProjectQuestionRequest body
+    ) {
+        return selectionFlowService.submitProjectQuestion(getCurrentAccountId(request), projectCode, body);
     }
 
     @PostMapping("/student/applications/{applicationId}/withdraw")

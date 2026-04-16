@@ -79,6 +79,7 @@
               <span class="table-text">{{ formatDateTime(application.applyTime) }}</span>
               <span class="status" :class="statusCss(application.status)">{{ statusText(application.status) }}</span>
               <div class="action-group">
+                <button class="text-btn" @click="router.push({ name: 'student-project-detail', params: { projectCode: application.projectCode } })">Project</button>
                 <button class="text-btn" @click="respondOrView(application)">View</button>
                 <button v-if="canWithdraw(application)" class="text-btn danger-btn" @click="withdrawOne(application.applicationId)">Withdraw</button>
                 <button v-else-if="canRespondInterview(application)" class="text-btn" @click="respondInterview(application, true)">Respond</button>

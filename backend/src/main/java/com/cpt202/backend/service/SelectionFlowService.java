@@ -8,9 +8,12 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.ProjectDetailResponse;
+import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
+import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
@@ -18,6 +21,7 @@ import com.cpt202.backend.entity.FavoriteProject;
 import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.entity.ProjectQuestion;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
@@ -31,6 +35,7 @@ import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
 import com.cpt202.backend.repository.OperationLogRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -59,6 +64,7 @@ public class SelectionFlowService {
     private final ApplicationRepository applicationRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
+    private final ProjectQuestionRepository projectQuestionRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final OperationLogRepository operationLogRepository;
     private final ActionRateLimitService actionRateLimitService;
@@ -70,6 +76,7 @@ public class SelectionFlowService {
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
+        ProjectQuestionRepository projectQuestionRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         OperationLogRepository operationLogRepository,
         ActionRateLimitService actionRateLimitService,
@@ -80,6 +87,7 @@ public class SelectionFlowService {
         this.applicationRepository = applicationRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
+        this.projectQuestionRepository = projectQuestionRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.operationLogRepository = operationLogRepository;
         this.actionRateLimitService = actionRateLimitService;
@@ -196,6 +204,72 @@ public class SelectionFlowService {
             .build();
 
         return Result.success("Student dashboard fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<ProjectDetailResponse> getProjectDetail(String projectCode) {
+        Project project = projectRepository.findById(projectCode)
+            .orElseThrow(() -> new IllegalArgumentException("Project not found: " + projectCode));
+
+        boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), false);
+
+        ProjectDetailResponse response = ProjectDetailResponse.builder()
+            .projectCode(project.getProjectCode())
+            .title(project.getTitle())
+            .description(project.getDescription())
+            .capacity(project.getCapacity())
+            .currentMembers(project.getCurrentMembers())
+            .raPositions(project.getRaPositions())
+            .requiredSkills(project.getRequiredSkills())
+            .tags(project.getTags())
+            .posterUrl(project.getPosterUrl())
+            .teacher(
+                ProjectDetailResponse.TeacherDetail.builder()
+                    .teacherId(project.getTeacher().getTeacherId())
+                    .name(project.getTeacher().getName())
+                    .department(project.getTeacher().getDepartment())
+                    .email(contactVisible ? project.getTeacher().getEmail() : "Hidden until formal acceptance")
+                    .profileSummary(project.getTeacher().getProfileSummary())
+                    .avatarUrl(project.getTeacher().getAvatarUrl())
+                    .build()
+            )
+            .build();
+
+        return Result.success("Project detail fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<List<ProjectQuestionResponse>> getProjectQuestions(String projectCode) {
+        List<ProjectQuestionResponse> responses = projectQuestionRepository.findByProjectCodeOrderByCreatedAtDesc(projectCode).stream()
+            .map(q -> ProjectQuestionResponse.builder()
+                .id(q.getQuestionId())
+                .question(q.getQuestion())
+                .answer(q.getAnswer())
+                .studentName(q.getStudentName())
+                .teacherName(q.getTeacherName())
+                .createdAt(q.getCreatedAt())
+                .answeredAt(q.getAnsweredAt())
+                .build())
+            .toList();
+        return Result.success("Project questions fetched", responses);
+    }
+
+    @Transactional
+    public Result<Void> submitProjectQuestion(Long accountId, String projectCode, SubmitProjectQuestionRequest request) {
+        Student student = getStudentByAccount(accountId);
+        if (!projectRepository.existsById(projectCode)) {
+            return Result.failure(404, "Project not found");
+        }
+
+        ProjectQuestion question = ProjectQuestion.builder()
+            .projectCode(projectCode)
+            .studentAccountId(accountId)
+            .studentName(student.getName())
+            .question(request.question())
+            .build();
+
+        projectQuestionRepository.save(question);
+        return Result.success("Question submitted successfully", null);
     }
 
     @Transactional(readOnly = true)

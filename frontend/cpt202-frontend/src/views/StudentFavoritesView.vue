@@ -48,7 +48,7 @@
 
         <div class="card-actions">
           <button class="ghost-btn" @click="removeFavorite(project.projectCode)">移除收藏</button>
-          <button class="secondary-btn" @click="router.push(`/student/projects/${project.projectCode}`)">查看详情</button>
+          <button class="secondary-btn" @click="router.push({ name: 'student-project-detail', params: { projectCode: project.projectCode } })">查看详情</button>
           <button class="primary-btn" @click="openApply(project)">{{ project.application ? '查看申请' : '立即申请' }}</button>
         </div>
       </div>

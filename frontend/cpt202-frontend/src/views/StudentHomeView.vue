@@ -80,7 +80,7 @@
             </div>
             <div class="project-bottom">
               <span>截止日期：{{ formatDate(project.createdAt) }}</span>
-              <button class="secondary-btn" @click="router.push(`/student/projects/${project.projectCode}`)">查看详情</button>
+              <button class="secondary-btn" @click="router.push({ name: 'student-project-detail', params: { projectCode: project.projectCode } })">查看详情</button>
             </div>
           </div>
         </div>

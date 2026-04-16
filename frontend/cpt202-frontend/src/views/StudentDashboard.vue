@@ -89,6 +89,7 @@ const avatarSrc = computed(() => resolveAvatarUrl(userStore.avatarUrl, DEFAULT_S
 const menuItems = computed(() => [
   { label: isChinese.value ? '总览' : 'Dashboard', path: '/student/dashboard', icon: Grid },
   { label: isChinese.value ? '项目大厅' : 'Browse Projects', path: '/student/hall', icon: Search },
+  { label: isChinese.value ? '详情预览' : 'Detail Preview', path: '/student/projects/preview', icon: Document },
   { label: isChinese.value ? '我的申请' : 'My Applications', path: '/student/tracker', icon: Files },
   { label: isChinese.value ? '我的在研' : 'Workspace', path: '/student/workspace', icon: Document },
   { label: isChinese.value ? '优秀作品' : 'Past Showcase', path: '/student/showcase', icon: Star },

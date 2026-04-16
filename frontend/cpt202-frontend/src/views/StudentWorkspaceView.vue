@@ -45,7 +45,7 @@
           </div>
 
           <div class="card-actions">
-            <button class="primary-btn">Project Details</button>
+            <button class="primary-btn" @click="router.push(`/student/projects/${project.projectCode || project.id}`)">Project Details</button>
             <button 
               v-if="project.memberStatus === 'ACTIVE'" 
               class="ghost-btn danger" 
@@ -174,9 +174,11 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { Lock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
+const router = useRouter()
 const viewMode = ref('active')
 
 // --- Mock Data ---

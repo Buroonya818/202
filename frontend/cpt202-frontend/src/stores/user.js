@@ -32,7 +32,7 @@ function readStoredUserInfo() {
 }
 
 function checkStudentProfileComplete(info = {}) {
-  return !!(info.name && info.studentNo && info.email && info.phone)
+  return !!(info.name && info.department && info.major && info.grade)
 }
 
 export const useUserStore = defineStore('user', () => {

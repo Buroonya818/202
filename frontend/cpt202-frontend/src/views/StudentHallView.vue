@@ -87,7 +87,7 @@
 
         <div class="card-actions" style="display: flex; gap: 8px;">
           <button class="secondary-btn" style="flex:1;" @click="toggleFavorite(project)">{{ project.favorited ? '取消收藏' : '收藏' }}</button>
-          <button class="secondary-btn" style="flex:1;" @click="router.push(`/student/projects/${project.projectCode}`)">查看详情</button>
+          <button class="secondary-btn" style="flex:1;" @click="router.push({ name: 'student-project-detail', params: { projectCode: project.projectCode } })">查看详情</button>
           <button class="primary-btn" style="flex:1;" @click="openApplyDialog(project)">{{ project.application ? '申请进度' : '立即申请' }}</button>
         </div>
       </div>
