@@ -16,18 +16,26 @@ import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.TeacherRepository;
 import com.cpt202.backend.util.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AccountService {
@@ -218,10 +226,13 @@ public class AccountService {
                 .department(student.getDepartment())
                 .major(student.getMajor())
                 .grade(student.getGrade())
+                .studentNo(student.getStudentNo())
+                .contactAddress(student.getContactAddress())
                 .skills(student.getSkills())
                 .avatarUrl(student.getAvatarUrl())
                 .profileSummary(student.getProfileSummary())
-                .resumeLinks(student.getResumeLinks());
+                .resumeLinks(student.getResumeLinks())
+                .resumeMetadata(student.getResumeMetadata());
         } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
             Teacher teacher = account.getTeacher();
             builder
@@ -309,6 +320,61 @@ public class AccountService {
     }
 
     @Transactional
+    public Result<UserInfoResponseDTO> uploadStudentResume(Long accountId, MultipartFile file, HttpServletRequest servletRequest) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+        if (file == null || file.isEmpty()) {
+            return Result.failure(400, "请选择文件");
+        }
+        String originalName = file.getOriginalFilename() == null ? "resume.pdf" : file.getOriginalFilename();
+        if (!originalName.toLowerCase().endsWith(".pdf")) {
+            return Result.failure(400, "仅支持上传 PDF 文件");
+        }
+        if (file.getSize() > 5L * 1024 * 1024) {
+            return Result.failure(400, "文件大小超过5MB限制");
+        }
+
+        Account account = accountOptional.get();
+        if (account.getIdentity() != AccountIdentity.STUDENT || account.getStudent() == null) {
+            return Result.failure(400, "Only student accounts can upload resumes");
+        }
+
+        Student student = account.getStudent();
+        try {
+            Path uploadDir = Paths.get("uploads", "resumes");
+            Files.createDirectories(uploadDir);
+            String safeName = UUID.randomUUID() + ".pdf";
+            Path targetPath = uploadDir.resolve(safeName);
+            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            String publicUrl = "/uploads/resumes/" + safeName;
+
+            List<String> resumeLinks = student.getResumeLinks() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeLinks());
+            List<Map<String, Object>> resumeMetadata = student.getResumeMetadata() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeMetadata());
+
+            resumeLinks.clear();
+            resumeLinks.add(publicUrl);
+            resumeMetadata.clear();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("name", originalName);
+            item.put("url", publicUrl);
+            item.put("uploadedAt", LocalDateTime.now().toString());
+            item.put("size", file.getSize());
+            resumeMetadata.add(item);
+
+            student.setResumeLinks(resumeLinks);
+            student.setResumeMetadata(resumeMetadata);
+            studentRepository.save(student);
+            operationLogService.log(accountId, "RESUME_UPLOADED", account.getUsername(), "Student resume uploaded", true, servletRequest);
+            return getCurrentUserInfo(accountId);
+        } catch (IOException exception) {
+            log.error("Failed to upload resume for account {}", accountId, exception);
+            return Result.failure(500, "简历上传失败");
+        }
+    }
+
+    @Transactional
     public Result<UserInfoResponseDTO> updateProfile(Long accountId, ProfileUpdateRequestDTO request, HttpServletRequest servletRequest) {
         Optional<Account> accountOptional = accountRepository.findById(accountId);
         if (accountOptional.isEmpty()) {
@@ -333,7 +399,11 @@ public class AccountService {
             if (request.getDepartment() != null) student.setDepartment(request.getDepartment());
             if (request.getMajor() != null) student.setMajor(request.getMajor());
             if (request.getGrade() != null) student.setGrade(request.getGrade());
+            if (request.getStudentNo() != null) student.setStudentNo(request.getStudentNo());
+            if (request.getContactAddress() != null) student.setContactAddress(request.getContactAddress());
             if (request.getProfileSummary() != null) student.setProfileSummary(request.getProfileSummary());
+            if (request.getResumeLinks() != null) student.setResumeLinks(request.getResumeLinks());
+            if (request.getResumeMetadata() != null) student.setResumeMetadata(request.getResumeMetadata());
             if (Boolean.TRUE.equals(request.getRemoveAvatar())) {
                 student.setAvatarUrl(null);
             } else if (request.getAvatarUrl() != null) {

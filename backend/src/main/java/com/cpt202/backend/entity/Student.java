@@ -17,6 +17,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -52,6 +53,12 @@ public class Student {
     @Column(name = "grade", length = 20)
     private StudentGrade grade;
 
+    @Column(name = "student_no", length = 50)
+    private String studentNo;
+
+    @Column(name = "contact_address", length = 255)
+    private String contactAddress;
+
     @Lob
     @Convert(converter = JpaConverterJson.class)
     @Column(name = "skills")
@@ -67,9 +74,14 @@ public class Student {
 
     @Lob
     @Convert(converter = JpaConverterJson.class)
-    @Size(max = 3, message = "At most 3 resume links")
+    @Size(max = 10, message = "At most 10 resume items")
     @Column(name = "resume_links")
     private List<String> resumeLinks;
+
+    @Lob
+    @Convert(converter = JpaConverterJson.class)
+    @Column(name = "resume_metadata")
+    private List<Map<String, Object>> resumeMetadata;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

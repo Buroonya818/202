@@ -35,6 +35,15 @@ export function useStudentDashboard() {
     return `${day} ${month} ${year} ${hours}:${minutes}`
   }
 
+  function formatDate(value) {
+    const parsed = parseDateValue(value)
+    if (!parsed) return '-'
+    const year = parsed.getFullYear()
+    const month = String(parsed.getMonth() + 1).padStart(2, '0')
+    const day = String(parsed.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
   function parseDateValue(value) {
     if (!value) return null
     if (value instanceof Date) return value
@@ -44,13 +53,13 @@ export function useStudentDashboard() {
 
   function statusText(status) {
     const map = {
-      PENDING: 'Submitted',
-      PROVISIONAL_ACCEPTED: 'Offer',
-      ACCEPTED: 'Accepted',
-      REJECTED: 'Rejected',
-      WITHDRAWN: 'Withdrawn'
+      PENDING: '审核中',
+      PROVISIONAL_ACCEPTED: '待确认录取',
+      ACCEPTED: '已接受',
+      REJECTED: '已拒绝',
+      WITHDRAWN: '已撤回'
     }
-    return map[status] || status || 'Unknown'
+    return map[status] || status || '未知状态'
   }
 
   function statusClass(status) {
@@ -74,11 +83,13 @@ export function useStudentDashboard() {
   }
 
   function completionPercent(student = dashboard.value.student || {}) {
-    const fields = [student.name, student.department, student.major, student.grade]
-    const resumeDone = displayList(student.resumeLinks).length > 0
-    const profileDone = student.profileSummary ? 1 : 0
-    const completeCount = fields.filter(Boolean).length + (resumeDone ? 1 : 0) + profileDone
-    return Math.round((completeCount / 6) * 100)
+    const requiredFields = [student.name, student.studentNo, student.email, student.phone]
+    const completeCount = requiredFields.filter((item) => typeof item === 'string' ? item.trim() : !!item).length
+    return Math.round((completeCount / 4) * 100)
+  }
+
+  function isProfileReady(student = dashboard.value.student || {}) {
+    return completionPercent(student) === 100
   }
 
   return {
@@ -88,12 +99,14 @@ export function useStudentDashboard() {
     displayList,
     teacherLine,
     formatDateTime,
+    formatDate,
     parseDateValue,
     statusText,
     statusClass,
     roleText,
     canWithdraw,
     canRespondInterview,
-    completionPercent
+    completionPercent,
+    isProfileReady
   }
 }

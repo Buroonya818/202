@@ -16,69 +16,25 @@
         <div class="stat-number">{{ urgentCount }}</div>
         <p>建议尽快比较和投递的项目</p>
       </div>
-      <div class="activity-card">
-        <h3>收藏概览</h3>
-        <div class="activity-body">
-          <p><strong>高匹配：</strong> {{ highMatchCount }}</p>
-          <p><strong>可投递：</strong> {{ readyCount }}</p>
-          <p><strong>优先关注：</strong> {{ urgentCount }}</p>
-          <p><strong>剩余申请数：</strong> {{ dashboard.summary?.remainingSlots || 0 }} / 5</p>
-        </div>
-        <div class="favorite-actions">
-          <button class="primary-btn" @click="applyAllFavorites">一键申请收藏</button>
-          <button class="secondary-btn" @click="router.push('/student/hall')">继续比较项目</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="filter-panel">
-      <div class="filter-row">
-        <div class="filter-box large-filter">
-          <label>关键词</label>
-          <input v-model="keyword" type="text" placeholder="按标题、教师或技能搜索">
-        </div>
-        <div class="filter-box">
-          <label>院系</label>
-          <select v-model="departmentFilter">
-            <option value="">全部院系</option>
-            <option v-for="department in displayList(dashboard.departments)" :key="department" :value="department">{{ department }}</option>
-          </select>
-        </div>
-        <div class="filter-box">
-          <label>排序方式</label>
-          <select v-model="sortBy">
-            <option value="match">按匹配度</option>
-            <option value="quota">按名额</option>
-            <option value="title">按标题</option>
-          </select>
-        </div>
-      </div>
     </section>
 
     <section class="saved-grid">
-      <div v-for="(project, index) in filteredFavorites" :key="project.projectCode" class="saved-card" :class="{ featured: index === 0, 'warning-card': index === filteredFavorites.length - 1 }">
+      <div v-for="(project, index) in filteredFavorites" :key="project.projectCode" class="saved-card" :class="{ featured: index === 0 }">
         <div class="card-top">
           <div>
             <span v-if="index === 0" class="badge">最佳匹配</span>
-            <span v-else-if="index === filteredFavorites.length - 1" class="warning-badge">建议优先处理</span>
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
-          <button class="save-btn active-save" @click="removeFavorite(project.projectCode)">
-            <el-icon><StarFilled /></el-icon>
-          </button>
+          <button class="heart-btn active" title="已添加到收藏夹" @click="removeFavorite(project.projectCode)">♥</button>
         </div>
 
         <p class="project-desc">{{ text(project.description) }}</p>
 
-        <div class="tag-row">
-          <span v-for="tag in projectTags(project)" :key="tag">{{ tag }}</span>
-        </div>
-
         <div class="meta-grid">
           <div class="meta-item">
-            <span class="meta-label">名额</span>
-            <strong>{{ project.capacity ?? '-' }} 人</strong>
+            <span class="meta-label">截止日期</span>
+            <strong>{{ formatDate(project.createdAt) }}</strong>
           </div>
           <div class="meta-item">
             <span class="meta-label">教师</span>
@@ -92,7 +48,7 @@
 
         <div class="card-actions">
           <button class="ghost-btn" @click="removeFavorite(project.projectCode)">移除收藏</button>
-          <button class="secondary-btn" @click="router.push('/student/hall')">查看详情</button>
+          <button class="secondary-btn" @click="router.push(`/student/projects/${project.projectCode}`)">查看详情</button>
           <button class="primary-btn" @click="openApply(project)">{{ project.application ? '查看申请' : '立即申请' }}</button>
         </div>
       </div>
@@ -101,46 +57,22 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { StarFilled } from '@element-plus/icons-vue'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
 const router = useRouter()
-const { dashboard, fetchDashboard, text, displayList, teacherLine } = useStudentDashboard()
+const { dashboard, fetchDashboard, text, teacherLine, formatDate } = useStudentDashboard()
 
-const keyword = ref('')
-const departmentFilter = ref('')
-const sortBy = ref('match')
-
-const favoriteProjects = computed(() =>
-  (dashboard.value.projects || []).filter((item) => item.favorited)
-)
-const filteredFavorites = computed(() => {
-  let list = [...favoriteProjects.value]
-  if (keyword.value.trim()) {
-    const query = keyword.value.trim().toLowerCase()
-    list = list.filter((item) => text(item.title).toLowerCase().includes(query) || teacherLine(item.teacher).toLowerCase().includes(query))
-  }
-  if (departmentFilter.value) {
-    list = list.filter((item) => text(item.teacher?.department) === departmentFilter.value)
-  }
-  if (sortBy.value === 'quota') list.sort((a, b) => (b.capacity || 0) - (a.capacity || 0))
-  if (sortBy.value === 'title') list.sort((a, b) => text(a.title).localeCompare(text(b.title)))
-  return list
-})
-const highMatchCount = computed(() => filteredFavorites.value.filter((item) => projectTags(item).length >= 3).length)
-const readyCount = computed(() => filteredFavorites.value.filter((item) => !item.application).length)
+const favoriteProjects = computed(() => (dashboard.value.projects || []).filter((item) => item.favorited))
+const filteredFavorites = computed(() => [...favoriteProjects.value])
+const highMatchCount = computed(() => filteredFavorites.value.filter((item) => (item.tags || []).length >= 3).length)
 const urgentCount = computed(() => Math.min(filteredFavorites.value.length, 2))
 
-function projectTags(project) {
-  return displayList(project.tags).slice(0, 3).length ? displayList(project.tags).slice(0, 3) : displayList(project.requiredSkills).slice(0, 3)
-}
-
 function matchLevel(project) {
-  return projectTags(project).length >= 3 ? '高' : '中'
+  return (project.tags || []).length >= 3 ? '高' : '中'
 }
 
 function openApply(project) {
@@ -154,20 +86,10 @@ function openApply(project) {
 async function removeFavorite(projectCode) {
   try {
     const response = await api.delete(`/flow/student/favorites/${projectCode}`)
-    ElMessage.success(response.data?.message || 'Removed from favourites.')
+    ElMessage.success(response.data?.message || '已从收藏夹移除')
     await fetchDashboard()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Remove favourite failed.')
-  }
-}
-
-async function applyAllFavorites() {
-  try {
-    const response = await api.post('/flow/student/favorites/apply-all')
-    ElMessage.success(response.data?.message || 'Favorite projects applied successfully.')
-    await fetchDashboard()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Apply all favorites failed.')
   }
 }
 
@@ -176,9 +98,11 @@ onMounted(fetchDashboard)
 
 <style scoped src="../../website_template/student_web/favourites.css"></style>
 <style scoped>
-.favorite-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.heart-btn {
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+  color: #ff3b30;
 }
 </style>

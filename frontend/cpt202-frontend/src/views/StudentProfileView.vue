@@ -1,63 +1,77 @@
 <template>
   <section>
     <section class="page-title">
-      <h2>Profile</h2>
-      <p>Complete your personal and academic profile to improve project matching and application readiness.</p>
+      <h2>个人资料设置</h2>
+      <p>请先完善必填信息，再开始新的项目申请。</p>
     </section>
 
-    <section class="profile-vertical-layout" style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 80px;">
+    <section class="profile-vertical-layout" style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 100px;">
       <div class="profile-card main-profile-card">
         <div class="profile-card-top">
           <img :src="avatarPreview" alt="profile avatar" class="large-avatar">
           <div class="profile-summary">
             <h3>{{ profileForm.name || userStore.username || 'Student User' }}</h3>
-            <p>{{ text(dashboard.student?.major) || 'Student Profile' }}</p>
-            <span class="student-id">Student ID: {{ dashboard.student?.studentId || '-' }}</span>
+            <p>{{ text(profileForm.major) || 'Student Profile' }}</p>
+            <span class="student-id">学号：{{ profileForm.studentNo || '未填写' }}</span>
           </div>
           <div class="photo-actions">
-            <button class="secondary-btn" @click="triggerAvatarUpload">Edit Photo</button>
-            <button class="ghost-btn avatar-remove-btn" :disabled="!hasCustomAvatar" @click="removeAvatar">Delete</button>
+            <button class="secondary-btn" @click="triggerAvatarUpload">编辑头像</button>
+            <button class="ghost-btn avatar-remove-btn" :disabled="!hasCustomAvatar" @click="removeAvatar">删除</button>
             <input ref="avatarInputRef" type="file" accept="image/*" style="display: none;" @change="handleAvatarChange">
           </div>
         </div>
         <div class="progress-section">
           <div class="progress-header">
-            <span>Profile Completion</span>
-            <strong>{{ completionPercent() }}%</strong>
+            <span>基本信息完整度</span>
+            <strong>{{ completionPercent(profileForm) }}%</strong>
           </div>
           <div class="progress-bar">
-            <div class="progress-fill" :style="{ width: `${completionPercent()}%` }"></div>
+            <div class="progress-fill" :style="{ width: `${completionPercent(profileForm)}%` }"></div>
           </div>
         </div>
       </div>
 
       <div class="form-panel large-panel" style="width: 100%;">
         <div class="panel-header">
-          <h3>Basic Information</h3>
+          <h3>基本信息</h3>
         </div>
         <div class="form-grid-inner">
           <div class="form-group">
-            <label>Full Name</label>
+            <label>学生姓名 *</label>
             <input v-model="profileForm.name" type="text">
+            <p v-if="errors.name" class="field-error">此字段为必填项</p>
           </div>
           <div class="form-group">
-            <label>Email</label>
+            <label>学号 *</label>
+            <input v-model="profileForm.studentNo" type="text">
+            <p v-if="errors.studentNo" class="field-error">此字段为必填项</p>
+          </div>
+          <div class="form-group">
+            <label>电子邮件 *</label>
             <input v-model="profileForm.email" type="email">
+            <p v-if="errors.email" class="field-error">此字段为必填项</p>
           </div>
           <div class="form-group">
-            <label>Phone</label>
+            <label>电话 *</label>
             <input v-model="profileForm.phone" type="text">
+            <p v-if="errors.phone" class="field-error">此字段为必填项</p>
+            <p v-else-if="phoneInvalid" class="field-error">电话号码格式无效</p>
           </div>
           <div class="form-group">
-            <label>Department</label>
+            <label>联系地址</label>
+            <input v-model="profileForm.contactAddress" type="text">
+            <p v-if="addressInvalid" class="field-error">联系地址格式无效</p>
+          </div>
+          <div class="form-group">
+            <label>院系</label>
             <input v-model="profileForm.department" type="text">
           </div>
           <div class="form-group">
-            <label>Major</label>
+            <label>专业</label>
             <input v-model="profileForm.major" type="text">
           </div>
           <div class="form-group">
-            <label>Grade</label>
+            <label>年级</label>
             <select v-model="profileForm.grade">
               <option value="FRESHMAN">Year 1</option>
               <option value="SOPHOMORE">Year 2</option>
@@ -71,10 +85,7 @@
 
       <div class="form-panel large-panel" style="width: 100%;">
         <div class="panel-header">
-          <h3>Skills & Interests</h3>
-        </div>
-        <div class="tag-section">
-          <span v-for="skill in displayList(dashboard.student?.skills)" :key="skill" class="tag">{{ skill }}</span>
+          <h3>个人简介</h3>
         </div>
         <div class="form-group full-width">
           <label>Personal Statement</label>
@@ -85,31 +96,36 @@
       <div class="form-panel" style="width: 100%;">
         <div class="panel-header">
           <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-            <h3>Resume Management</h3>
-            <span style="color: #8c90a8; font-size: 13px;">{{ mockResumes.length }} / 5 uploaded</span>
+            <h3>文档</h3>
+            <span style="color: #8c90a8; font-size: 13px;">{{ resumeItems.length ? '已上传 1 份简历' : '尚未上传简历' }}</span>
           </div>
         </div>
 
-        <div class="upload-box" style="cursor: pointer; margin-bottom: 20px;" @click="simulateResumeUpload" :style="{ opacity: mockResumes.length >= 5 ? '0.5' : '1', pointerEvents: mockResumes.length >= 5 ? 'none' : 'auto' }">
+        <input ref="resumeInputRef" type="file" accept="application/pdf,.pdf" style="display: none;" @change="handleResumeFileChange">
+        <div class="upload-box" style="cursor: pointer; margin-bottom: 20px;" @click="resumeInputRef?.click()">
           <el-icon size="28"><UploadFilled /></el-icon>
-          <h4>Upload New Resume</h4>
-          <p v-if="mockResumes.length >= 5">Upload limit reached (5/5). Please delete an existing file first.</p>
-          <p v-else>Click to simulate uploading a new PDF resume.</p>
+          <h4>上传简历</h4>
+          <p>仅支持 .pdf，且文件大小不超过 5MB。</p>
+        </div>
+
+        <div v-if="uploading" class="upload-progress-box">
+          <div class="progress-header">
+            <span>上传进度</span>
+            <strong>{{ uploadProgress }}%</strong>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" :style="{ width: `${uploadProgress}%` }"></div>
+          </div>
         </div>
 
         <div class="document-status">
-          <div v-for="resume in mockResumes" :key="resume.id" class="document-item" :style="{ border: resume.isPrimary ? '1px solid #ff6767' : '', background: resume.isPrimary ? '#fffafa' : '#fff' }">
+          <div v-for="resume in resumeItems" :key="resume.url" class="document-item" style="border: 1px solid #ff6767; background: #fffafa;">
             <div>
-              <h4 style="display: flex; align-items: center; gap: 8px;">
-                {{ resume.name }}
-                <span v-if="resume.isPrimary" style="font-size: 11px; padding: 2px 6px; background: #ff6767; color: white; border-radius: 4px; line-height: 1.2;">Primary</span>
-              </h4>
-              <p>Uploaded on: {{ resume.date }}</p>
+              <h4>{{ resume.name }}</h4>
+              <p>上传日期：{{ resume.date }}</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">
-              <button class="text-btn" @click="ElMessage.info('Opening preview...')">Preview</button>
-              <button v-if="!resume.isPrimary" class="text-btn" style="color: #ff6767;" @click="setPrimaryResume(resume.id)">Set Primary</button>
-              <button class="text-btn danger-btn" style="color: #d93a3a;" @click="deleteResume(resume.id)">Delete</button>
+              <a class="text-btn" :href="resume.url" target="_blank" rel="noreferrer">预览</a>
             </div>
           </div>
         </div>
@@ -117,8 +133,8 @@
     </section>
 
     <div class="bottom-action-bar">
-      <button class="ghost-btn" style="width:160px; height: 44px; border-radius: 12px; border: none; font-weight: bold; color: #555; background: #f2f2f7;" @click="resetProfileForm">Cancel</button>
-      <button class="primary-btn" style="width:160px; height: 44px; border-radius: 12px;" @click="saveProfile">Save Changes</button>
+      <button class="ghost-btn" style="width:160px; height: 44px; border-radius: 12px; border: none; font-weight: bold; color: #555; background: #f2f2f7;" @click="resetProfileForm">取消</button>
+      <button class="primary-btn" style="width:160px; height: 44px; border-radius: 12px;" :disabled="saveDisabled" @click="saveProfile">保存</button>
     </div>
 
     <el-dialog v-model="cropDialogVisible" width="520px" title="Crop Avatar">
@@ -146,7 +162,7 @@ import api from '@/lib/api'
 import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
 
 const userStore = useUserStore()
-const { dashboard, fetchDashboard, text, displayList, completionPercent } = useStudentDashboard()
+const { dashboard, fetchDashboard, text, completionPercent } = useStudentDashboard()
 
 const profileForm = reactive({
   name: '',
@@ -155,41 +171,54 @@ const profileForm = reactive({
   department: '',
   major: '',
   grade: 'JUNIOR',
+  studentNo: '',
+  contactAddress: '',
   profileSummary: '',
   avatarUrl: '',
   removeAvatar: false
 })
-
+const initialProfile = ref('')
+const errors = reactive({ name: false, studentNo: false, email: false, phone: false })
 const avatarInputRef = ref(null)
+const resumeInputRef = ref(null)
 const cropDialogVisible = ref(false)
 const cropSource = ref('')
 const cropPreview = ref('')
-const mockResumes = ref([
-  { id: 1, name: 'SWE_Intern_Resume_2025.pdf', date: '2025-10-01', isPrimary: true },
-  { id: 2, name: 'Research_CV_V2.pdf', date: '2025-10-15', isPrimary: false }
-])
+const uploadProgress = ref(0)
+const uploading = ref(false)
 
 const hasCustomAvatar = computed(() => !!(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl))
 const avatarPreview = computed(() => resolveAvatarUrl(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
+const phoneInvalid = computed(() => !!profileForm.phone && !/^\+?[0-9\-()\s]{7,20}$/.test(profileForm.phone))
+const addressInvalid = computed(() => !!profileForm.contactAddress && profileForm.contactAddress.length > 255)
+const changed = computed(() => JSON.stringify(profileForm) !== initialProfile.value)
+const saveDisabled = computed(() => phoneInvalid.value || addressInvalid.value)
+const resumeItems = computed(() => {
+  const metadata = dashboard.value.student?.resumeMetadata || []
+  if (metadata.length) {
+    return metadata.map((item) => ({
+      name: item.name || 'resume.pdf',
+      url: item.url || '#',
+      date: item.uploadedAt ? String(item.uploadedAt).replace('T', ' ').slice(0, 16) : '-'
+    }))
+  }
+  return (dashboard.value.student?.resumeLinks || []).map((url) => ({ name: url.split('/').pop(), url, date: '-' }))
+})
 
-function simulateResumeUpload() {
-  if (mockResumes.value.length >= 5) return
-  mockResumes.value.push({
-    id: Date.now(),
-    name: `New_Resume_${Math.floor(Math.random() * 1000)}.pdf`,
-    date: new Date().toISOString().split('T')[0],
-    isPrimary: mockResumes.value.length === 0
-  })
+function resetErrors() {
+  errors.name = false
+  errors.studentNo = false
+  errors.email = false
+  errors.phone = false
 }
 
-function deleteResume(id) {
-  mockResumes.value = mockResumes.value.filter((r) => r.id !== id)
-}
-
-function setPrimaryResume(id) {
-  mockResumes.value.forEach((r) => {
-    r.isPrimary = r.id === id
-  })
+function validateRequired() {
+  resetErrors()
+  errors.name = !profileForm.name.trim()
+  errors.studentNo = !profileForm.studentNo.trim()
+  errors.email = !profileForm.email.trim()
+  errors.phone = !profileForm.phone.trim()
+  return !(errors.name || errors.studentNo || errors.email || errors.phone)
 }
 
 function triggerAvatarUpload() {
@@ -207,9 +236,7 @@ async function handleAvatarChange(event) {
   } catch {
     ElMessage.error('Failed to read the selected image.')
   } finally {
-    if (event.target) {
-      event.target.value = ''
-    }
+    if (event.target) event.target.value = ''
   }
 }
 
@@ -243,27 +270,77 @@ function syncProfileForm() {
   profileForm.department = text(dashboard.value.student?.department) || ''
   profileForm.major = text(dashboard.value.student?.major) || ''
   profileForm.grade = dashboard.value.student?.grade || 'JUNIOR'
+  profileForm.studentNo = dashboard.value.student?.studentNo || ''
+  profileForm.contactAddress = dashboard.value.student?.contactAddress || ''
   profileForm.profileSummary = text(dashboard.value.student?.profileSummary) || ''
   profileForm.avatarUrl = dashboard.value.student?.avatarUrl || userStore.avatarUrl || ''
   profileForm.removeAvatar = false
+  initialProfile.value = JSON.stringify(profileForm)
+  resetErrors()
+}
+
+async function handleResumeFileChange(event) {
+  const file = event.target?.files?.[0]
+  if (!file) return
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    ElMessage.error('仅支持上传 PDF 文件')
+    event.target.value = ''
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('文件大小超过5MB限制')
+    event.target.value = ''
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+  uploading.value = true
+  uploadProgress.value = 0
+  try {
+    const response = await api.post('/auth/profile/resume', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress(progressEvent) {
+        if (!progressEvent.total) return
+        uploadProgress.value = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+      }
+    })
+    userStore.setUserInfo(response.data?.data || {})
+    await fetchDashboard()
+    syncProfileForm()
+    ElMessage.success('简历上传成功')
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '简历上传失败')
+  } finally {
+    uploading.value = false
+    if (event.target) event.target.value = ''
+  }
 }
 
 async function saveProfile() {
+  if (!validateRequired()) return
+  if (phoneInvalid.value || addressInvalid.value) return
+  if (!changed.value) {
+    ElMessage.warning('进行更改或取消')
+    return
+  }
   try {
     const response = await api.post('/auth/profile', {
-      name: profileForm.name,
+      name: profileForm.name.trim(),
+      studentNo: profileForm.studentNo.trim(),
       department: profileForm.department,
       major: profileForm.major,
       grade: profileForm.grade,
+      contactAddress: profileForm.contactAddress,
       profileSummary: profileForm.profileSummary,
       avatarUrl: profileForm.removeAvatar ? null : profileForm.avatarUrl,
       removeAvatar: profileForm.removeAvatar,
-      phone: profileForm.phone,
-      email: profileForm.email
+      phone: profileForm.phone.trim(),
+      email: profileForm.email.trim()
     })
     const data = response.data?.data || {}
     userStore.setUserInfo(data)
-    ElMessage.success(response.data?.message || 'Profile updated.')
+    ElMessage.success('信息已保存')
     await fetchDashboard()
     syncProfileForm()
   } catch (error) {
@@ -304,7 +381,8 @@ onMounted(async () => {
   gap: 10px;
 }
 
-.avatar-remove-btn:disabled {
+.avatar-remove-btn:disabled,
+.primary-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -324,9 +402,14 @@ onMounted(async () => {
   border: 1px solid #ececf2;
 }
 
-.crop-help {
-  margin: 0;
-  color: #8c90a8;
+.crop-help,
+.field-error {
+  margin: 6px 0 0;
+  color: #e53935;
+}
+
+.upload-progress-box {
+  margin-bottom: 18px;
 }
 
 .crop-dialog-footer {

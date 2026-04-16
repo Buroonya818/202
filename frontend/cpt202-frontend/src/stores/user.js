@@ -31,6 +31,10 @@ function readStoredUserInfo() {
   }
 }
 
+function checkStudentProfileComplete(info = {}) {
+  return !!(info.name && info.studentNo && info.email && info.phone)
+}
+
 export const useUserStore = defineStore('user', () => {
   const storedUser = readStoredUserInfo()
 
@@ -83,7 +87,7 @@ export const useUserStore = defineStore('user', () => {
     preferredLanguage.value = info.preferredLanguage || 'ENGLISH'
 
     if (info.identity === 'STUDENT') {
-      isProfileComplete.value = !!(info.name && info.department && info.major)
+      isProfileComplete.value = checkStudentProfileComplete(info)
     } else if (info.identity === 'TEACHER') {
       isProfileComplete.value = !!(info.name && info.department)
     } else {
