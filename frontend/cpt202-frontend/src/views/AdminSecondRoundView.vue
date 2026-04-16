@@ -30,7 +30,7 @@
 
 <script setup>
 import { onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAdminDashboard } from '@/composables/useAdminDashboard'
 
 const { dashboard, fetchDashboard, initializeSecondRound } = useAdminDashboard()
@@ -42,10 +42,21 @@ function formatDate(value) {
 
 async function enableSecondRound() {
   try {
+    await ElMessageBox.confirm(
+      'This will initialize the second round for all vacancy projects that requested it and dispatch notifications to unmatched students and underfilled project supervisors. Continue?',
+      'First confirmation: initialize second round',
+      { confirmButtonText: 'Continue', cancelButtonText: 'Cancel', type: 'warning' }
+    )
+    await ElMessageBox.confirm(
+      'Final confirmation: proceed with second-round initialization now?',
+      'Second confirmation: irreversible broadcast',
+      { confirmButtonText: 'Initialize', cancelButtonText: 'Cancel', type: 'error' }
+    )
     const response = await initializeSecondRound()
     ElMessage.success(response.data?.message || 'Second round enabled.')
     await fetchDashboard()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     ElMessage.error(error.response?.data?.message || 'Second round initialization failed.')
   }
 }

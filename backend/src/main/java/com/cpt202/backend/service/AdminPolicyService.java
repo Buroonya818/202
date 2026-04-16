@@ -32,7 +32,9 @@ import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -198,16 +200,85 @@ public class AdminPolicyService {
     }
 
     @Transactional
-    public Result<Void> initializeSecondRound() {
-        boolean hasPendingRequest = projectRepository.findAll().stream()
-            .anyMatch(project -> Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0);
-        if (!hasPendingRequest) {
+    public Result<Void> initializeSecondRound(HttpServletRequest request) {
+        List<Project> targetProjects = projectRepository.findAll().stream()
+            .filter(project -> Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0)
+            .toList();
+        if (targetProjects.isEmpty()) {
             return Result.failure(400, "No vacancy project has requested second-round collection yet");
         }
+
+        List<Account> unmatchedStudents = accountRepository.findAll().stream()
+            .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
+            .filter(account -> account.getStudent() != null)
+            .filter(account -> projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId()).isEmpty())
+            .toList();
+
+        List<Account> targetTeachers = accountRepository.findAll().stream()
+            .filter(account -> account.getIdentity() == AccountIdentity.TEACHER && Boolean.TRUE.equals(account.getIsActive()))
+            .filter(account -> account.getTeacher() != null)
+            .filter(account -> targetProjects.stream().anyMatch(project -> project.getTeacher() != null
+                && project.getTeacher().getTeacherId().equals(account.getTeacher().getTeacherId())))
+            .toList();
+
         SystemPolicySettings settings = getSettings();
         settings.setSecondRoundEnabled(true);
         settings.setSecondRoundInitializedAt(LocalDateTime.now());
         systemPolicySettingsRepository.save(settings);
+
+        Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
+        for (Account studentAccount : unmatchedStudents) {
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("studentId", studentAccount.getStudent().getStudentId());
+            metadata.put("projectCount", targetProjects.size());
+            metadata.put("projectCodes", targetProjects.stream().map(Project::getProjectCode).toList());
+            metadata.put("projectTitles", targetProjects.stream().map(Project::getTitle).toList());
+            operationLogService.log(
+                currentAdminId,
+                "SECOND_ROUND_STUDENT_NOTIFICATION",
+                studentAccount.getUsername(),
+                "Second-round notification dispatched to unmatched student",
+                true,
+                request,
+                metadata
+            );
+        }
+
+        for (Account teacherAccount : targetTeachers) {
+            List<Project> ownedProjects = targetProjects.stream()
+                .filter(project -> project.getTeacher() != null && project.getTeacher().getTeacherId().equals(teacherAccount.getTeacher().getTeacherId()))
+                .toList();
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("teacherId", teacherAccount.getTeacher().getTeacherId());
+            metadata.put("projectCount", ownedProjects.size());
+            metadata.put("projectCodes", ownedProjects.stream().map(Project::getProjectCode).toList());
+            metadata.put("projectTitles", ownedProjects.stream().map(Project::getTitle).toList());
+            operationLogService.log(
+                currentAdminId,
+                "SECOND_ROUND_TEACHER_NOTIFICATION",
+                teacherAccount.getUsername(),
+                "Second-round notification dispatched to underfilled project supervisor",
+                true,
+                request,
+                metadata
+            );
+        }
+
+        Map<String, Object> summaryMetadata = new LinkedHashMap<>();
+        summaryMetadata.put("vacancyProjectCount", targetProjects.size());
+        summaryMetadata.put("unmatchedStudentCount", unmatchedStudents.size());
+        summaryMetadata.put("teacherCount", targetTeachers.size());
+        summaryMetadata.put("projectCodes", targetProjects.stream().map(Project::getProjectCode).toList());
+        operationLogService.log(
+            currentAdminId,
+            "SECOND_ROUND_INITIALIZED",
+            "SECOND_ROUND",
+            "Second round initialized and notifications dispatched",
+            true,
+            request,
+            summaryMetadata
+        );
+
         return Result.success("Second round initialized and notifications dispatched", null);
     }
 

@@ -6,6 +6,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.Builder;
 
 @Builder
@@ -19,6 +20,7 @@ public record StudentDashboardResponse(
     List<ProjectCard> projects,
     List<ApplicationCard> applications,
     List<MemberCard> memberships,
+    List<DashboardMessage> messages,
     List<DelegatedReviewProject> delegatedReviews
 ) {
     @Builder
@@ -28,8 +30,11 @@ public record StudentDashboardResponse(
         String department,
         String major,
         StudentGrade grade,
+        String studentNo,
+        String contactAddress,
         List<String> skills,
         List<String> resumeLinks,
+        List<Map<String, Object>> resumeMetadata,
         String avatarUrl,
         String profileSummary,
         String email,
@@ -60,6 +65,7 @@ public record StudentDashboardResponse(
         Integer capacity,
         Integer currentMembers,
         Integer raPositions,
+        LocalDateTime createdAt,
         List<String> requiredSkills,
         List<String> tags,
         boolean favorited,
@@ -110,6 +116,13 @@ public record StudentDashboardResponse(
         String projectTitle,
         ProjectMemberRole role,
         LocalDateTime joinTime
+    ) {}
+
+    @Builder
+    public record DashboardMessage(
+        String title,
+        String content,
+        LocalDateTime createdAt
     ) {}
 
     @Builder

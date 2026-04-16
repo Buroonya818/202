@@ -48,18 +48,6 @@
       <div>
         <h3>开放项目列表</h3>
         <p>当前显示 {{ filteredProjects.length }} / {{ (dashboard.projects || []).length }} 个项目</p>
-        <p v-if="dashboard.summary?.slided && dashboard.policy?.secondRoundEnabled" class="second-round-tip">
-          你当前处于滑档后的二轮征集阶段。这里只展示已批准开放二轮的缺额项目，且你最多只能再提交 1 个志愿。
-        </p>
-      </div>
-
-      <div class="sort-box">
-        <label for="sort">排序方式</label>
-        <select id="sort" v-model="sortBy">
-          <option value="recommended">推荐排序</option>
-          <option value="quota">按名额</option>
-          <option value="title">按标题</option>
-        </select>
       </div>
     </section>
 
@@ -68,12 +56,11 @@
         <div class="card-top">
           <div>
             <span v-if="index === 0" class="badge">推荐</span>
-            <span v-if="project.secondRoundProject" class="badge second-round-badge">二轮</span>
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
-          <button class="save-btn" :class="{ active: project.favorited }" @click="toggleFavorite(project)">
-            <el-icon><component :is="project.favorited ? StarFilled : Star" /></el-icon>
+          <button class="heart-btn" :class="{ active: project.favorited }" :title="project.favorited ? '已添加到收藏夹' : '添加到收藏夹'" @click="toggleFavorite(project)">
+            {{ project.favorited ? '♥' : '♡' }}
           </button>
         </div>
 
@@ -93,21 +80,17 @@
             <strong>{{ text(project.teacher.name) || '待定' }}</strong>
           </div>
           <div class="meta-item">
-            <span class="meta-label">匹配标签</span>
-            <strong>{{ projectTags(project).length }} 个</strong>
+            <span class="meta-label">截止日期</span>
+            <strong>{{ formatDate(project.createdAt) }}</strong>
           </div>
         </div>
 
         <div class="card-actions" style="display: flex; gap: 8px;">
           <button class="secondary-btn" style="flex:1;" @click="toggleFavorite(project)">{{ project.favorited ? '取消收藏' : '收藏' }}</button>
-          <button class="secondary-btn" style="flex:1;" @click="openDetails(project)">查看详情</button>
+          <button class="secondary-btn" style="flex:1;" @click="router.push(`/student/projects/${project.projectCode}`)">查看详情</button>
           <button class="primary-btn" style="flex:1;" @click="openApplyDialog(project)">{{ project.application ? '申请进度' : '立即申请' }}</button>
         </div>
       </div>
-    </section>
-
-    <section class="pagination-row">
-      <button class="page-btn active-page">1</button>
     </section>
 
     <el-dialog v-model="applyDialogVisible" width="560px" title="提交项目申请">
@@ -137,47 +120,29 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Star, StarFilled } from '@element-plus/icons-vue'
 import api from '@/lib/api'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
 const router = useRouter()
-const { dashboard, fetchDashboard, text, displayList, teacherLine } = useStudentDashboard()
+const { dashboard, fetchDashboard, text, displayList, teacherLine, formatDate, isProfileReady } = useStudentDashboard()
 
 const sortBy = ref('recommended')
 const applyDialogVisible = ref(false)
 const selectedProject = ref(null)
 const submitting = ref(false)
-const filters = reactive({
-  keyword: '',
-  department: '',
-  tag: '',
-  status: 'all'
-})
-const applicationForm = reactive({
-  selectedResumeUrl: '',
-  motivation: '',
-  groupLeaderRequest: false
-})
+const filters = reactive({ keyword: '', department: '', tag: '', status: 'all' })
+const applicationForm = reactive({ selectedResumeUrl: '', motivation: '', groupLeaderRequest: false })
 
-const apiFilters = computed(() => ({
-  keyword: filters.keyword,
-  department: filters.department,
-  tag: filters.tag
+const apiFilters = computed(() => ({ keyword: filters.keyword, department: filters.department, tag: filters.tag }))
+const filteredProjects = computed(() => (dashboard.value.projects || []).filter((project) => {
+  if (filters.status === 'applied' && !project.application) return false
+  if (filters.status === 'open' && project.application) return false
+  return true
 }))
-
-const filteredProjects = computed(() =>
-  (dashboard.value.projects || []).filter((project) => {
-    if (filters.status === 'applied' && !project.application) return false
-    if (filters.status === 'open' && project.application) return false
-    return true
-  })
-)
-
 const sortedProjects = computed(() => {
   const list = [...filteredProjects.value]
-  if (sortBy.value === 'quota') return list.sort((a, b) => (b.capacity || 0) - (a.capacity || 0))
   if (sortBy.value === 'title') return list.sort((a, b) => text(a.title).localeCompare(text(b.title)))
+  if (sortBy.value === 'quota') return list.sort((a, b) => (b.capacity || 0) - (a.capacity || 0))
   return list
 })
 
@@ -193,11 +158,12 @@ function resetFilters() {
   fetchDashboard()
 }
 
-function openDetails(project) {
-  ElMessage.info('Detail page is currently under construction.')
-}
-
 function openApplyDialog(project) {
+  if (!isProfileReady()) {
+    ElMessage.warning('请先完善基本信息后再申请项目')
+    router.push('/student/profile')
+    return
+  }
   if (project.application) {
     router.push('/student/tracker')
     return
@@ -218,7 +184,7 @@ async function submitApplication() {
       motivation: applicationForm.motivation,
       groupLeaderRequest: applicationForm.groupLeaderRequest
     })
-      ElMessage.success(response.data?.message || '申请已提交。')
+    ElMessage.success(response.data?.message || '申请已提交。')
     applyDialogVisible.value = false
     await fetchDashboard(apiFilters.value)
   } catch (error) {
@@ -232,10 +198,10 @@ async function toggleFavorite(project) {
   try {
     if (project.favorited) {
       const response = await api.delete(`/flow/student/favorites/${project.projectCode}`)
-      ElMessage.success(response.data?.message || '已取消收藏。')
+      ElMessage.success(response.data?.message || '已从收藏夹移除')
     } else {
       const response = await api.post(`/flow/student/favorites/${project.projectCode}`)
-      ElMessage.success(response.data?.message || '已加入收藏。')
+      ElMessage.success(response.data?.message || '已添加到收藏夹')
     }
     await fetchDashboard(apiFilters.value)
   } catch (error) {
@@ -248,27 +214,16 @@ onMounted(fetchDashboard)
 
 <style scoped src="../../website_template/student_web/browse-projects.css"></style>
 <style scoped>
-.dialog-copy {
-  margin-bottom: 16px;
+.dialog-copy { margin-bottom: 16px; }
+.muted { color: #8a8da5; }
+.heart-btn {
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+  color: #999;
 }
-
-.muted {
-  color: #8a8da5;
-}
-
-.second-round-tip {
-  margin-top: 8px;
-  color: #bf6f24;
-}
-
-.second-round-badge {
-  margin-left: 8px;
-  background: #fff3e2;
-  color: #bf6f24;
-}
-
-.save-btn.active {
-  background: #fff1f1;
-  color: #ff6767;
+.heart-btn.active {
+  color: #ff3b30;
 }
 </style>

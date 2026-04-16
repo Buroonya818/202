@@ -25,6 +25,7 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'student-dashboard', component: () => import('../views/StudentHomeView.vue') },
         { path: 'hall', name: 'student-hall', component: () => import('../views/StudentHallView.vue') },
+        { path: 'projects/:projectCode', name: 'student-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
         { path: 'tracker', name: 'student-tracker', component: () => import('../views/StudentTrackerView.vue') },
         { path: 'favorites', name: 'student-favorites', component: () => import('../views/StudentFavoritesView.vue') },
         { path: 'workspace', name: 'student-workspace', component: () => import('../views/StudentWorkspaceView.vue') },

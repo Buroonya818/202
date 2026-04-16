@@ -143,8 +143,11 @@ public class SelectionFlowService {
                     .department(student.getDepartment())
                     .major(student.getMajor())
                     .grade(student.getGrade())
+                    .studentNo(student.getStudentNo())
+                    .contactAddress(student.getContactAddress())
                     .skills(student.getSkills())
                     .resumeLinks(student.getResumeLinks())
+                    .resumeMetadata(student.getResumeMetadata())
                     .avatarUrl(student.getAvatarUrl())
                     .profileSummary(student.getProfileSummary())
                     .email(getAccount(accountId).getEmail())
@@ -188,6 +191,7 @@ public class SelectionFlowService {
             )
             .applications(applications.stream().map(this::toStudentApplicationCard).toList())
             .memberships(memberships.stream().map(this::toMemberCard).toList())
+            .messages(buildStudentMessages(applications))
             .delegatedReviews(buildDelegatedReviewProjects(accountId))
             .build();
 
@@ -741,6 +745,7 @@ public class SelectionFlowService {
             .capacity(project.getCapacity())
             .currentMembers(project.getCurrentMembers())
             .raPositions(project.getRaPositions())
+            .createdAt(project.getCreatedAt())
             .requiredSkills(project.getRequiredSkills())
             .tags(project.getTags())
             .favorited(favorited)
@@ -881,6 +886,44 @@ public class SelectionFlowService {
                 .build())
             .filter(project -> !project.applications().isEmpty())
             .toList();
+    }
+
+    private List<StudentDashboardResponse.DashboardMessage> buildStudentMessages(List<Application> applications) {
+        return applications.stream()
+            .sorted(Comparator.comparing(Application::getApplyTime).reversed())
+            .limit(5)
+            .map(application -> StudentDashboardResponse.DashboardMessage.builder()
+                .title(buildMessageTitle(application))
+                .content(buildMessageContent(application))
+                .createdAt(application.getOfferExpireAt() != null ? application.getOfferExpireAt() : application.getApplyTime())
+                .build())
+            .toList();
+    }
+
+    private String buildMessageTitle(Application application) {
+        return switch (application.getStatus()) {
+            case ACCEPTED -> "已接受";
+            case PROVISIONAL_ACCEPTED -> "收到录取";
+            case REJECTED -> "申请结果更新";
+            case WITHDRAWN -> "申请已撤回";
+            default -> application.getInterviewSlots() != null && !application.getInterviewSlots().isEmpty() ? "面试消息" : "申请已提交";
+        };
+    }
+
+    private String buildMessageContent(Application application) {
+        if (application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED) {
+            return "项目“" + application.getProject().getTitle() + "”已向你发出录取通知，请尽快处理。";
+        }
+        if (application.getStatus() == ApplicationStatus.ACCEPTED) {
+            return "你已接受项目“" + application.getProject().getTitle() + "”的录取。";
+        }
+        if (application.getStatus() == ApplicationStatus.REJECTED) {
+            return "项目“" + application.getProject().getTitle() + "”当前结果为已拒绝。";
+        }
+        if (application.getInterviewSlots() != null && !application.getInterviewSlots().isEmpty()) {
+            return "项目“" + application.getProject().getTitle() + "”有新的面试安排，请及时查看。";
+        }
+        return "你对项目“" + application.getProject().getTitle() + "”的申请已进入流程。";
     }
 
     private List<TeacherDashboardResponse.ReviewerOption> buildReviewerOptions(Project project) {

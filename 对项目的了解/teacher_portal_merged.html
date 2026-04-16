@@ -167,11 +167,11 @@
         </div>
     </main>
 
-    <!-- ================== TAB 2: APPLICATION (Project Workspace) ================== -->
+    <!-- ================== TAB 2: APPLICATION (Project Hub) ================== -->
     <!-- Integrates Admit Management, Publish Project, and Schedule Interview seamlessly -->
     <main id="tab-workspace" class="flex-1 flex flex-col p-8 overflow-hidden relative">
         <header class="flex flex-col mb-4">
-            <h2 class="text-3xl font-black text-gray-800 mb-4">Application 申请控制台</h2>
+            <h2 class="text-3xl font-black text-gray-800 mb-4">Application 控制台</h2>
             <!-- CAPSULE TABS -->
             <div class="flex space-x-2 bg-gray-200/60 p-1.5 rounded-xl w-max shadow-inner">
                 <button onclick="switchCapsule('all')" id="cap-all" class="cap-btn flex items-center px-5 py-2 rounded-lg text-sm font-bold bg-white text-gray-800 shadow-sm transition">
@@ -199,68 +199,123 @@
             <!-- SUB-VIEW: TABLE LIST (Unified completely across all/specific logic) -->
             <!-- -------------------------------------------------------------------------------- -->
             <div id="sub-view-list" class="flex flex-col flex-1 pb-4">
-                <div class="bg-white p-4 rounded-xl shadow-sm mb-4 flex justify-between items-center border border-gray-100">
-                    <div class="flex items-center space-x-4 text-sm" id="batch-toolbar">
-                        <input type="checkbox" id="manage-select-all" onchange="toggleSelectAll(this)" class="w-5 h-5 ml-2 text-indigo-600 rounded cursor-pointer">
-                        <span class="text-gray-500" id="selected-count-label">已选中 0 人</span>
-                        <span class="w-px h-6 bg-gray-200"></span>
-                        <button onclick="initiateBatchInterview()" class="text-emerald-700 font-bold hover:underline bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200 shadow-sm transition hover:bg-emerald-100">＋ 批量带入约面试</button>
-                        <button onclick="handleBatchOffer()" class="text-blue-700 font-bold hover:underline bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm transition hover:bg-blue-100">发 Offer</button>
-                        <button onclick="handleBatchReject()" class="text-red-700 font-bold hover:underline bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 shadow-sm transition hover:bg-red-100">批量婉拒</button>
-                    </div>
+                
+                <!-- TOP TOOLBAR: BATCH OPS & EXPORT -->
+                <div class="bg-white p-4 rounded-t-xl border border-gray-100 shadow-sm flex items-center space-x-4 text-sm z-10 relative">
+                    <input type="checkbox" id="manage-select-all" onchange="toggleSelectAll(this)" class="w-5 h-5 ml-2 text-indigo-600 rounded cursor-pointer">
+                    <span class="text-gray-500" id="selected-count-label">已选取 0 名</span>
+                    <span class="w-px h-6 bg-gray-200"></span>
+                    
+                    <button onclick="initiateBatchInterview()" class="text-emerald-700 font-bold hover:underline bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200 shadow-sm transition hover:bg-emerald-100">＋ 批量带入约面试</button>
+                    <!-- Waitlist Tool -->
+                    <button onclick="alert('成功：已将选中学生划入候补名单待定池。');" class="text-amber-700 font-bold hover:underline bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 shadow-sm transition hover:bg-amber-100">置入候补菜单 (Waitlist)</button>
+                    <button onclick="handleBatchOffer()" class="text-blue-700 font-bold hover:underline bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm transition hover:bg-blue-100">发 Offer 录取</button>
+                    <button onclick="handleBatchReject()" class="text-red-700 font-bold hover:underline bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 shadow-sm transition hover:bg-red-100">婉拒驳回</button>
+
+                    <div class="flex-1"></div>
+                    <!-- Export Button (PBI 5) -->
+                    <button onclick="exportAdmittedStudents()" class="text-gray-700 font-bold hover:bg-gray-200 bg-gray-100 px-4 py-1.5 rounded-lg border border-gray-300 shadow-sm transition flex items-center">
+                        📥 导出录取学生名单
+                    </button>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex-1 flex flex-col">
+                <!-- SECOND TOOLBAR: ADVANCED DROPDOWN FILTERS (PBI 1) -->
+                <div class="bg-gray-50 p-3 border-x border-b border-gray-100 shadow-sm flex items-center gap-4 text-sm">
+                    <span class="text-gray-500 font-bold ml-2">精细过滤:</span>
+                    <select class="px-3 py-1.5 border border-gray-300 rounded focus:outline-none focus:border-indigo-500 font-bold text-gray-700">
+                        <option value="">所有院系 (Department)</option>
+                        <option value="SAT">SAT - 西浦创业家学院</option>
+                        <option value="SCD">SCD - 设计学院</option>
+                    </select>
+                    <select class="px-3 py-1.5 border border-gray-300 rounded focus:outline-none focus:border-indigo-500 font-bold text-gray-700">
+                        <option value="">所有专业 (Major)</option>
+                        <option value="SWE">软件工程</option>
+                        <option value="DMT">数字媒体技术</option>
+                    </select>
+                    <select class="px-3 py-1.5 border border-gray-300 rounded focus:outline-none focus:border-indigo-500 font-bold text-gray-700">
+                        <option value="">所有年级 (Grade)</option>
+                        <option value="Y2">大二</option>
+                        <option value="Y3">大三</option>
+                        <option value="Y4">大四</option>
+                    </select>
+                    <button onclick="alert('视图已刷新')" class="bg-white border border-gray-300 px-3 py-1.5 rounded text-gray-600 hover:bg-gray-50 font-bold transition">筛选</button>
+                </div>
+
+                <div class="bg-white rounded-b-xl shadow-sm border-x border-b border-gray-100 overflow-hidden flex-1 flex flex-col mt-2">
                     <div class="overflow-y-auto flex-1">
-                        <table class="w-full text-left border-collapse">
+                        <table class="w-full text-left border-collapse" id="main-student-table">
                             <thead class="sticky top-0 bg-gray-50 z-10 shadow-sm border-b border-gray-200">
                                 <tr class="text-gray-500 text-xs uppercase tracking-wider font-extrabold">
                                     <th class="p-4 w-12"><input type="checkbox" disabled class="w-4 h-4 rounded"></th>
-                                    <th class="p-4">申请人信息</th>
+                                    <th class="p-4">申请人学号信息</th>
                                     <th class="p-4">申报的目标项目</th> <!-- ALWAYS VISIBLE -->
-                                    <th class="p-4">硬件&标签</th>
-                                    <th class="p-4">流水线状态</th>
-                                    <th class="p-4 text-right pr-6">深层档案浏览</th>
+                                    <th class="p-4">专业年级与标签</th>
+                                    <th class="p-4">审批状态 (Status)</th>
+                                    <th class="p-4 text-right pr-6">深层档案</th>
                                 </tr>
                             </thead>
                             <!-- UNIFIED DB VIEW -->
                             <tbody id="tbody-all" class="text-sm">
-                                <tr class="border-b hover:bg-gray-50 transition cursor-pointer">
-                                    <td class="p-4"><input type="checkbox" onchange="updateSelectedCount()" class="student-checkbox w-4 h-4 rounded border-gray-300" data-name="李四"></td>
+                                <tr class="border-b hover:bg-gray-50 transition cursor-pointer row-data">
+                                    <td class="p-4"><input type="checkbox" onchange="updateSelectedCount()" class="student-checkbox w-4 h-4 rounded border-gray-300" data-name="李四" data-id="2234567" data-major="软件工程" data-status="PENDING"></td>
                                     <td class="p-4">
                                         <div class="flex items-center space-x-3">
                                             <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex justify-center items-center font-bold">李</div>
                                             <div>
                                                 <p class="font-bold text-gray-800">李四</p>
-                                                <p class="text-xs text-gray-500">软件工程 大三</p>
+                                                <p class="text-xs text-gray-500">2234567</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="p-4 font-bold text-gray-600 td-target"><span class="bg-gray-100 px-2 py-0.5 rounded border border-gray-200">AI图像识别系统</span></td>
                                     <td class="p-4 text-gray-600">
-                                        <span class="bg-blue-50 text-blue-700 px-2 py-1 rounded-sm text-xs font-bold border border-blue-100">前端选手</span>
+                                        软件工程 大三 <br>
+                                        <span class="bg-blue-50 text-blue-700 px-2 rounded-sm text-xs font-bold border border-blue-100 mt-1 inline-block">前端选手</span>
                                     </td>
-                                    <td class="p-4"><span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-[10px] font-black tracking-widest border border-gray-200">PENDING / 待捞取</span></td>
+                                    <td class="p-4 td-status text-[10px] font-black tracking-widest"><span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full border border-gray-200">PENDING 待审</span></td>
                                     <td class="p-4 text-right">
                                         <button onclick="showPrimaryTab('student-detail')" class="bg-indigo-50 border border-indigo-200 text-indigo-700 px-4 py-1.5 rounded-lg font-bold hover:bg-indigo-600 hover:text-white transition shadow-sm">查看档案库 &rarr;</button>
                                     </td>
                                 </tr>
-                                <tr class="border-b hover:bg-gray-50 transition cursor-pointer">
-                                    <td class="p-4"><input type="checkbox" onchange="updateSelectedCount()" class="student-checkbox w-4 h-4 rounded border-gray-300" data-name="陈大"></td>
+                                <tr class="border-b hover:bg-gray-50 transition cursor-pointer row-data" data-admitted="true">
+                                    <td class="p-4"><input type="checkbox" onchange="updateSelectedCount()" class="student-checkbox w-4 h-4 rounded border-gray-300" data-name="陈大" data-id="2109876" data-major="数字媒体" data-status="ADMITTED"></td>
                                     <td class="p-4">
                                         <div class="flex items-center space-x-3">
                                             <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex justify-center items-center font-bold">陈</div>
                                             <div>
                                                 <p class="font-bold text-gray-800">陈大</p>
-                                                <p class="text-xs text-gray-500">数字媒体 大四</p>
+                                                <p class="text-xs text-gray-500">2109876</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="p-4 font-bold text-gray-600 td-target"><span class="bg-gray-100 px-2 py-0.5 rounded border border-gray-200">教务大图重构</span></td>
                                     <td class="p-4 text-gray-600">
-                                        <span class="bg-blue-50 text-blue-700 px-2 py-1 rounded-sm text-xs font-bold border border-blue-100">全栈</span>
+                                        数字媒体 大四<br>
+                                        <span class="bg-blue-50 text-blue-700 px-2 rounded-sm text-xs font-bold border border-blue-100 mt-1 inline-block">已保研</span>
                                     </td>
-                                    <td class="p-4"><span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-[10px] font-black tracking-widest border border-amber-200">INTERVIEW / 面试中</span></td>
+                                    <!-- MARKED AS ADMITTED TO TEST EXPORT (PBI 5) -->
+                                    <td class="p-4 td-status text-[10px] font-black tracking-widest"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">ADMITTED 已录取</span></td>
+                                    <td class="p-4 text-right">
+                                        <button onclick="showPrimaryTab('student-detail')" class="text-indigo-600 hover:underline px-4 py-1.5 font-bold transition">调阅资料 &rarr;</button>
+                                    </td>
+                                </tr>
+                                <tr class="border-b hover:bg-gray-50 transition cursor-pointer row-data">
+                                    <td class="p-4"><input type="checkbox" onchange="updateSelectedCount()" class="student-checkbox w-4 h-4 rounded border-gray-300" data-name="王老五" data-id="2400011" data-major="信息科学" data-status="WAITLIST"></td>
+                                    <td class="p-4">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex justify-center items-center font-bold">王</div>
+                                            <div>
+                                                <p class="font-bold text-gray-800">王老五</p>
+                                                <p class="text-xs text-gray-500">2400011</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 font-bold text-gray-600 td-target"><span class="bg-gray-100 px-2 py-0.5 rounded border border-gray-200">教务大图重构</span></td>
+                                    <td class="p-4 text-gray-600">
+                                        信息科学 大二
+                                    </td>
+                                    <!-- MARKED AS WAITLIST -->
+                                    <td class="p-4 td-status text-[10px] font-black tracking-widest"><span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full border border-amber-200">WAITLIST 候补名单</span></td>
                                     <td class="p-4 text-right">
                                         <button onclick="showPrimaryTab('student-detail')" class="text-indigo-600 hover:underline px-4 py-1.5 font-bold transition">调阅资料 &rarr;</button>
                                     </td>
@@ -276,7 +331,7 @@
             </div>
 
             <!-- -------------------------------------------------------------------------------- -->
-            <!-- SUB-VIEW: SCHEDULE INTERVIEW -->
+            <!-- SUB-VIEW: SCHEDULE INTERVIEW (Multi Slot Added) -->
             <!-- -------------------------------------------------------------------------------- -->
             <div id="sub-view-schedule" class="hidden flex-col flex-1 pb-4">
                 <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white rounded-t-2xl p-4 shadow-lg flex justify-between items-center -mx-0">
@@ -295,21 +350,36 @@
                                 <div>
                                     <label class="block text-sm font-bold text-gray-800 mb-2">会议载体形式</label>
                                     <div class="flex bg-gray-100 p-1 rounded-lg relative">
-                                        <!-- Mock Toggle Logic Visually -->
                                         <button onclick="toggleScheduleMode('online')" id="btn-mode-online" class="flex-1 bg-white shadow-sm text-indigo-600 font-bold py-1.5 rounded-md text-sm transition">在线模式</button>
                                         <button onclick="toggleScheduleMode('offline')" id="btn-mode-offline" class="flex-1 text-gray-500 font-medium py-1.5 rounded-md text-sm hover:text-gray-700 transition">线下模式</button>
                                     </div>
                                 </div>
 
-                                <!-- Dynamic Inputs -->
-                                <div id="input-time-group">
-                                    <label class="block text-xs font-bold text-gray-600 mb-2">预约面试日期与时间</label>
-                                    <input type="text" id="input-time" placeholder="输入 或 点击下方快捷标签..." class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-bold shadow-sm mb-2">
-                                    <div class="flex flex-wrap gap-2">
-                                        <button onclick="document.getElementById('input-time').value='本周五 14:00-14:30'" class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded border border-gray-200 hover:bg-gray-200 hover:border-gray-300">本周五 14:00</button>
-                                        <button onclick="document.getElementById('input-time').value='下周一 10:00-10:45'" class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded border border-gray-200 hover:bg-gray-200 hover:border-gray-300">下周一 10:00</button>
+                                <!-- Dynamic Inputs (Multi Slots for PBI 2) -->
+                                <div id="input-time-group" class="border border-indigo-100 p-3 rounded-xl bg-gray-50">
+                                    <label class="block text-xs font-bold text-indigo-700 mb-2 flex justify-between">多备选时段面邀配置 <span class="bg-indigo-100 text-indigo-600 px-1 rounded">PBI特供</span></label>
+                                    
+                                    <div id="m-slots-container" class="space-y-2 mb-3">
+                                        <input type="text" id="input-time-1" placeholder="备选时段 1 (点击下方快捷输入)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-indigo-500 font-bold shadow-sm">
+                                    </div>
+                                    
+                                    <button onclick="addTimeSlot()" class="w-full bg-indigo-50 text-indigo-700 text-xs px-2 py-1.5 rounded border border-indigo-200 hover:bg-indigo-100 font-bold transition border-dashed text-center">
+                                        + 追加提供其他备选时段
+                                    </button>
+                                    
+                                    <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-200">
+                                        <button onclick="document.getElementById('input-time-1').value='本周五 14:00-14:30'" class="bg-white text-gray-600 text-xs px-2 py-1.5 rounded border border-gray-300 shadow-sm hover:border-indigo-400">本周五 14:00</button>
+                                        <button onclick="document.getElementById('input-time-1').value='下周一 10:00-10:45'" class="bg-white text-gray-600 text-xs px-2 py-1.5 rounded border border-gray-300 shadow-sm hover:border-indigo-400">下周一 10:00</button>
                                     </div>
                                 </div>
+                                <script>
+                                    let slotCount = 1;
+                                    function addTimeSlot() {
+                                        slotCount++;
+                                        const c = document.getElementById('m-slots-container');
+                                        c.insertAdjacentHTML('beforeend', `<input type="text" placeholder="备选时段 ${slotCount}" class="w-full px-3 py-2 border border-blue-200 bg-blue-50/50 rounded text-sm focus:border-indigo-500 font-bold mt-1">`);
+                                    }
+                                </script>
 
                                 <div id="input-online-group" class="bg-blue-50/50 p-3 rounded-lg border border-blue-100">
                                     <label class="block text-xs font-bold text-blue-700 mb-2">粘贴会议公网链接</label>
@@ -331,7 +401,7 @@
                                 <!-- JS INJECTED HERE -->
                             </div>
                             <button onclick="scheduleSubmit()" class="mt-4 bg-gray-900 text-white w-full py-3 rounded-lg font-bold hover:bg-black transition shadow-md">
-                                发送排期通知
+                                发送多时段排期测验邀请
                             </button>
                         </div>
                     </div>
@@ -340,17 +410,8 @@
                     <div class="flex-1 bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex flex-col">
                         <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">本周可视排期冲突网格图参阅</h3>
                         <div class="flex-1 border-t border-l border-gray-100 relative overflow-hidden bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:100px_40px]">
-                            <!-- Mocked blocks representing existing interviews directly on grid -->
-                            <div class="absolute top-[80px] left-[100px] w-[80px] h-[40px] bg-indigo-500 text-white rounded shadow-sm flex items-center justify-center text-xs font-black">
-                                李四
-                            </div>
-                            <div class="absolute top-[200px] left-[300px] w-[80px] h-[60px] bg-emerald-500 text-white rounded shadow-sm flex items-center justify-center text-xs font-black">
-                                王五
-                            </div>
-                            <!-- Mock label overlay -->
-                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                                <span class="bg-white/80 px-4 py-2 text-gray-400 font-bold border border-gray-200 shadow-sm rounded-full backdrop-blur text-sm">全交互式日历组件渲染区域</span>
-                            </div>
+                            <div class="absolute top-[80px] left-[100px] w-[80px] h-[40px] bg-indigo-500 text-white rounded shadow-sm flex items-center justify-center text-xs font-black">李四</div>
+                            <div class="absolute top-[200px] left-[300px] w-[80px] h-[60px] bg-emerald-500 text-white rounded shadow-sm flex items-center justify-center text-xs font-black">王五</div>
                         </div>
                     </div>
                 </div>
@@ -369,59 +430,22 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-8">
-                    <!-- Form Area -->
                     <div class="glass-card rounded-2xl p-8 border border-gray-100 shadow-sm">
                         <div class="space-y-6">
-                            <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">主要标题 (Title)</label>
-                                <input type="text" placeholder="比如：基于大模型的辅助编程" class="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-indigo-600 font-bold text-gray-800 transition focus:outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">核心工作包描述 (Description)</label>
-                                <textarea rows="3" placeholder="写一点让学生兴奋的规划..." class="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-indigo-600 transition focus:outline-none"></textarea>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">最高容纳配额</label>
-                                    <input type="number" min="1" value="4" class="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-indigo-600 transition font-bold focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">必须掌握的栈</label>
-                                    <input type="text" placeholder="Vue, Node, PyTorch..." class="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-indigo-600 transition focus:outline-none">
-                                </div>
-                            </div>
-                            
+                            ...基本表单字段...
                             <!-- 附加问题模块 -->
                             <div class="pt-4 border-t-2 border-gray-100 border-dashed">
                                 <div class="flex justify-between items-center mb-4">
                                     <div>
-                                        <label class="block text-sm font-black text-gray-800">附加问题卡位设定设定</label>
-                                        <p class="text-xs text-gray-500 mt-1">启用后系统强制要求特定书面回应回答，不启用则无。</p>
+                                        <label class="block text-sm font-black text-gray-800">附加问题设定区</label>
                                     </div>
-                                    <button onclick="document.getElementById('additional-qos').classList.toggle('hidden')" class="bg-indigo-50 text-indigo-700 font-bold text-sm px-3 py-1.5 rounded-lg border border-indigo-200">+ 开关模块</button>
+                                    <button onclick="document.getElementById('additional-qos').classList.toggle('hidden')" class="bg-indigo-50 text-indigo-700 font-bold text-sm px-3 py-1.5 rounded-lg border border-indigo-200">+ 开发问题模块</button>
                                 </div>
-                                
                                 <div id="additional-qos" class="hidden bg-gray-50 p-5 rounded-xl border border-gray-200 space-y-4 shadow-inner">
-                                    <div>
-                                        <label class="block text-xs font-bold text-gray-400 tracking-widest uppercase mb-1">Question 1</label>
-                                        <input type="text" value="你每周可以稳定投入在项目上的时长是多少？" class="w-full px-3 py-2 text-sm rounded font-bold border border-gray-300 focus:outline-none">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-bold text-gray-400 tracking-widest uppercase mb-1">Question 2</label>
-                                        <div class="flex space-x-2">
-                                            <input type="text" placeholder="是否有使用过Prompt工程工具链的经验..." class="w-full px-3 py-2 text-sm rounded font-bold border border-gray-300 focus:outline-none">
-                                            <button class="bg-white border border-gray-300 text-red-500 font-black px-3 py-1 rounded hover:bg-red-50">&times;</button>
-                                        </div>
-                                    </div>
                                     <button class="w-full py-2 border-2 border-dashed border-gray-300 text-gray-400 font-bold rounded-lg text-sm hover:bg-gray-100 transition">+ 追加附加问题字段</button>
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Live Preview omitted basically styling -->
-                    <div class="flex flex-col items-center justify-center bg-gray-50 rounded-2xl border-4 bg-stripes border-white shadow-inner relative">
-                        <p class="absolute top-6 font-black text-gray-300 tracking-widest uppercase text-center w-full">大厅端侧实时预览</p>
                     </div>
                 </div>
             </div>
@@ -445,13 +469,13 @@
             
             <div class="flex items-center space-x-3">
                 <button onclick="alert('放入待定区。'); showPrimaryTab('workspace')" class="bg-white text-gray-600 px-4 py-2.5 rounded-lg border-2 border-gray-200 font-bold hover:bg-gray-50 flex items-center">
-                    放入待定区保留
+                    划入候补名单 (Waitlist)
                 </button>
                 <button onclick="alert('Offer已发送'); showPrimaryTab('workspace')" class="bg-blue-600 text-white px-5 py-2.5 rounded-lg font-bold hover:bg-blue-700 transition flex items-center shadow-lg shadow-blue-500/30">
-                    发 Offer 落锤
+                    发 Offer 录取
                 </button>
                 <button onclick="directScheduleFromDetail('李四')" class="bg-gray-900 text-white px-5 py-2.5 rounded-lg font-bold hover:bg-black transition flex items-center shadow-lg">
-                    直接对其发面试
+                    对其直接排期面试
                 </button>
             </div>
         </header>
@@ -465,8 +489,8 @@
                     <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex justify-center items-center font-black text-2xl shadow-inner mr-5">李</div>
                     <div>
                         <h3 class="font-black text-2xl text-gray-900 leading-none">李四 <span class="text-xs text-gray-400 font-bold ml-2">21 岁</span></h3>
-                        <p class="text-sm font-bold text-gray-500 mt-2 tracking-wide uppercase">计算机软件工程专业</p>
-                        <p class="text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded inline-block mt-1">技能: VUE, JAVA, PS</p>
+                        <p class="text-sm font-bold text-gray-500 mt-2 tracking-wide uppercase">网络工程</p>
+                        <p class="text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded inline-block mt-1">技能: VUE</p>
                     </div>
                 </div>
 
@@ -514,14 +538,11 @@
 
     <!-- ================== SCRIPTS ================== -->
     <script>
-        // Start state
-        showPrimaryTab('workspace'); // default boot
+        showPrimaryTab('workspace'); 
         switchCapsule('all');
 
-        let currentProjectLimit = 999;
-        let returnToDetailName = null; // tracking deep navigation 
+        let returnToDetailName = null; 
 
-        // 1. Primary Layout Switching
         function showPrimaryTab(tabId) {
             document.getElementById('tab-dashboard').classList.add('hidden');
             document.getElementById('tab-workspace').classList.add('hidden');
@@ -539,7 +560,6 @@
             }
         }
 
-        // 2. Project Workspace Capsule Logic
         function switchCapsule(mode) {
             ['cap-all', 'cap-a', 'cap-b', 'cap-pub'].forEach(id => {
                 const el = document.getElementById(id);
@@ -559,23 +579,19 @@
                 activeEl.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
             }
 
-            // Hide sub-views
             document.getElementById('sub-view-list').classList.add('hidden');
             document.getElementById('sub-view-publish').classList.add('hidden');
             document.getElementById('sub-view-schedule').classList.add('hidden');
 
-            // Reset checkboxes
             document.getElementById('manage-select-all').checked = false;
             document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = false);
             updateSelectedCount();
 
-            // Render
             if (mode === 'publish') {
                 document.getElementById('sub-view-publish').classList.remove('hidden');
             } else {
                 document.getElementById('sub-view-list').classList.remove('hidden');
                 
-                // NO More Difference in Columns between All vs specific. We just hide/show rows.
                 const rows = Array.from(document.querySelectorAll('#tbody-all tr'));
                 rows.forEach(r => {
                      const targetText = r.querySelector('.td-target').innerText;
@@ -584,11 +600,9 @@
                      } else if (mode === 'projA') {
                          if(targetText.includes("AI图像")) r.classList.remove('hidden');
                          else r.classList.add('hidden');
-                         currentProjectLimit = 2; // Mock AI quota
                      } else if (mode === 'projB') {
                          if(targetText.includes("教务")) r.classList.remove('hidden');
                          else r.classList.add('hidden');
-                         currentProjectLimit = 1; // Mock 教务 quota
                      }
                 });
             }
@@ -612,6 +626,26 @@
                 .map(cb => cb.getAttribute('data-name'));
         }
 
+        function exportAdmittedStudents() {
+            // Find all checkboxes representing rows that are exposed 
+            // V4 logic constraint: Export only ADMITTED.
+            // Check HTML data attributes specifically hardcoded for the demo.
+            const rows = document.querySelectorAll('#tbody-all tr:not(.hidden) .student-checkbox');
+            let results = [];
+            rows.forEach(cb => {
+                const status = cb.getAttribute('data-status');
+                if (status === 'ADMITTED') {
+                    results.push(`学号: ${cb.getAttribute('data-id')} | 姓名: ${cb.getAttribute('data-name')} | 专业: ${cb.getAttribute('data-major')} | 状态: 录取`);
+                }
+            });
+
+            if (results.length === 0) {
+                alert("当前视图下没有已录取的学生数据可导。");
+            } else {
+                alert("【模拟执行成功】📥 正在将以下录取名单导出为 CSV / Excel:\n\n" + results.join("\n"));
+            }
+        }
+
         /* ------------------------- Schedule Mode ------------------------- */
         function toggleScheduleMode(mode) {
             const btnOnline = document.getElementById('btn-mode-online');
@@ -632,7 +666,6 @@
             }
         }
 
-        // Jump inside workspace from List -> Schedule view
         function initiateBatchInterview() {
             const selected = getSelectedNames();
             if (selected.length === 0) return alert("请先勾选学生。");
@@ -646,7 +679,7 @@
                 container.innerHTML += `
                     <div class="flex items-center p-3 bg-gray-50 border border-gray-200 rounded-lg shadow-sm">
                         <span class="font-black text-gray-800 text-sm whitespace-nowrap overflow-hidden text-ellipsis">${name}</span>
-                        <span class="text-[10px] bg-gray-200 text-gray-600 font-bold px-1.5 rounded-sm ml-auto">Pending</span>
+                        <span class="text-[10px] bg-gray-200 text-gray-600 font-bold px-1.5 rounded-sm ml-auto">待调度排期</span>
                     </div>`;
             });
             document.getElementById('schedule-counter').innerText = selected.length;
@@ -658,16 +691,15 @@
         }
 
         function scheduleSubmit() {
-            alert("⏰ 系统已发出排期邀请邮件。");
+            alert("⏰ [包含多备选时段] 评定组件系统已发出排期邀请邮件。");
             if(returnToDetailName) {
                 showPrimaryTab('student-detail');
                 returnToDetailName = null;
             } else {
-                returnToListFromSchedule(); // return to list batch mode
+                returnToListFromSchedule(); 
             }
         }
 
-        // Triggered inside deep dive detail profile
         function directScheduleFromDetail(name) {
             showPrimaryTab('workspace'); 
             ['sub-view-list', 'sub-view-publish'].forEach(v => document.getElementById(v).classList.add('hidden'));
@@ -685,11 +717,8 @@
         function handleBatchOffer() {
             const selected = getSelectedNames();
             if (selected.length === 0) return;
-            if (selected.length > currentProjectLimit) {
-                alert(`⚠️ 后端系统拦截：容量 ${currentProjectLimit} 人，无法接纳 ${selected.length} 人。`);
-            } else {
-                alert(`✅ Offer 下发流程通过验证！`);
-            }
+            // V4 logic note: Over-quota limit logic (1.2N rule) disabled at PR request.
+            alert(`✅ Offer 下发信件发送成功！当前操作 ${selected.length} 人。`);
         }
         function handleBatchReject() { alert("🛑 发出批量婉拒邮件。"); }
     </script>

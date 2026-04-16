@@ -16,13 +16,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -90,6 +93,27 @@ public class AuthController {
         }
 
         return accountService.updateProfile(accountIdValue.longValue(), request, servletRequest);
+    }
+
+    @PostMapping(path = "/profile/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<UserInfoResponseDTO> uploadResume(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @RequestParam("file") MultipartFile file,
+        HttpServletRequest servletRequest
+    ) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Result.failure(401, "Missing or invalid Authorization header");
+        }
+        String token = authorization.substring(7);
+        if (!jwtUtils.validateToken(token)) {
+            return Result.failure(401, "Invalid or expired token");
+        }
+        Claims claims = jwtUtils.parseToken(token);
+        Number accountIdValue = claims.get("accountId", Number.class);
+        if (accountIdValue == null) {
+            return Result.failure(401, "Invalid token payload");
+        }
+        return accountService.uploadStudentResume(accountIdValue.longValue(), file, servletRequest);
     }
 
     @PostMapping("/security-questions")

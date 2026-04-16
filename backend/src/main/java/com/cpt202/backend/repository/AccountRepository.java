@@ -8,6 +8,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Optional<Account> findByUsername(String username);
 
+    Optional<Account> findByUsernameIgnoreCase(String username);
+
     Optional<Account> findByEmail(String email);
 
     Optional<Account> findByUsernameOrEmailOrPhone(String username, String email, String phone);
@@ -17,6 +19,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByTeacherTeacherId(Long teacherId);
 
     boolean existsByUsername(String username);
+
+    boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmail(String email);
 }

@@ -4,6 +4,8 @@ import com.cpt202.backend.enums.PreferredLanguage;
 import com.cpt202.backend.enums.StudentGrade;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,6 +23,10 @@ public class ProfileUpdateRequestDTO {
     private String profileSummary;
     private String avatarUrl;
     private Boolean removeAvatar;
+    private String studentNo;
+    private String contactAddress;
+    private List<String> resumeLinks;
+    private List<Map<String, Object>> resumeMetadata;
 
     @Pattern(
         regexp = "^\\+?[0-9\\-()\\s]{7,20}$",
