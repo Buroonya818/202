@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-gray-900 text-white flex flex-col pt-8 shrink-0">
+        <h1 class="text-2xl font-bold px-6 mb-10 text-indigo-400">Projex <span class="text-sm font-normal text-gray-400 block mt-1">Teacher Portal</span></h1>
+        <nav class="flex-1 px-4 space-y-2">
+            <a href="test.html" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg transition">📊 仪表盘</a>
+            <a href="publish_project.html" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg transition">📁 发布项目</a>
+            <a href="admit_student.html" class="block px-4 py-3 bg-indigo-600 rounded-lg text-white font-medium shadow-md">👥 录取管理</a>
+            <a href="schedule_interview.html" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg transition">📅 约面试</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col p-8 overflow-y-auto">
+        <header class="flex justify-between items-center mb-6">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-800 flex items-center">
+                    录取管理 
+                    <span class="ml-4 text-lg font-medium text-gray-500">
+                        <!-- Project Switcher -->
+                        <select class="bg-gray-100 border border-gray-200 text-gray-800 rounded-lg px-3 py-1 text-sm focus:outline-none focus:border-indigo-500">
+                            <option>当前项目：AI图像识别系统 (12人申请)</option>
+                            <option>当前项目：教务管理网站 (28人申请)</option>
+                        </select>
+                    </span>
+                </h2>
+                <p class="text-gray-500 mt-2">在这里快速筛选学生、进入面试或发Offer。剩余名额: <span class="font-bold text-blue-600">2 / 4</span></p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- View Toggle & Actions -->
+                <div class="bg-gray-200 p-1 rounded-lg flex space-x-1">
+                    <button class="bg-white shadow text-gray-800 px-4 py-1.5 rounded-md text-sm font-bold">列表处理视图</button>
+                    <button class="text-gray-600 hover:text-gray-800 px-4 py-1.5 rounded-md text-sm font-medium">看版拖拽视图</button>
+                </div>
+                <button class="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-lg font-bold hover:bg-indigo-100 transition border border-indigo-200">
+                    沉浸式快速审阅 (全屏)
+                </button>
+            </div>
+        </header>
+
+        <!-- Toolbars for batch processing -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex justify-between items-center border border-gray-100">
+            <div class="flex items-center space-x-4 text-sm">
+                <input type="checkbox" class="w-5 h-5 ml-2 text-indigo-600 rounded">
+                <span class="text-gray-500">已选中 3 人</span>
+                <span class="w-px h-6 bg-gray-200"></span>
+                <button class="text-emerald-600 font-medium hover:underline">批量通过初筛 (去约面试)</button>
+                <button class="text-blue-600 font-medium hover:underline">批量发 Offer</button>
+                <button class="text-red-500 font-medium hover:underline">批量拒绝</button>
+            </div>
+            <div class="flex space-x-2">
+                <input type="text" placeholder="搜索学生姓名、专业..." class="px-4 py-2 rounded-lg border border-gray-200 text-sm w-64 focus:border-indigo-500 focus:outline-none">
+            </div>
+        </div>
+
+        <!-- Table View Data -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 text-gray-500 text-sm">
+                        <th class="p-4 w-12 border-b"><input type="checkbox" class="w-4 h-4 rounded"></th>
+                        <th class="p-4 border-b">学生姓名</th>
+                        <th class="p-4 border-b">专业与年级</th>
+                        <th class="p-4 border-b">成绩/亮点</th>
+                        <th class="p-4 border-b">当前状态</th>
+                        <th class="p-4 border-b text-right">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    <!-- Row 1 -->
+                    <tr class="border-b hover:bg-gray-50 transition cursor-pointer">
+                        <td class="p-4"><input type="checkbox" checked class="w-4 h-4 rounded"></td>
+                        <td class="p-4 flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex justify-center items-center font-bold">李</div>
+                            <span class="font-bold text-gray-800">李四</span>
+                        </td>
+                        <td class="p-4 text-gray-600">软件工程 | 大三</td>
+                        <td class="p-4 text-gray-600">
+                            <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-xs">GPA 3.8</span>
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs ml-1">Vue经验</span>
+                        </td>
+                        <td class="p-4"><span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-bold">待筛选 (Pending)</span></td>
+                        <td class="p-4 text-right space-x-3">
+                            <button class="text-indigo-600 hover:underline">预览简历</button>
+                        </td>
+                    </tr>
+                    <!-- Row 2 -->
+                    <tr class="border-b hover:bg-gray-50 transition cursor-pointer">
+                        <td class="p-4"><input type="checkbox" class="w-4 h-4 rounded"></td>
+                        <td class="p-4 flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex justify-center items-center font-bold">王</div>
+                            <span class="font-bold text-gray-800">王五</span>
+                        </td>
+                        <td class="p-4 text-gray-600">计算机科学 | 大三</td>
+                        <td class="p-4 text-gray-600">
+                            <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-xs">GPA 3.5</span>
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs ml-1">后端开发</span>
+                        </td>
+                        <td class="p-4"><span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">面试中</span></td>
+                        <td class="p-4 text-right space-x-3">
+                            <button class="text-indigo-600 hover:underline">前往约面试</button>
+                        </td>
+                    </tr>
+                    <!-- Row 3 -->
+                    <tr class="hover:bg-gray-50 transition cursor-pointer">
+                        <td class="p-4"><input type="checkbox" checked class="w-4 h-4 rounded"></td>
+                        <td class="p-4 flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-pink-100 text-pink-700 flex justify-center items-center font-bold">赵</div>
+                            <span class="font-bold text-gray-800">赵六</span>
+                        </td>
+                        <td class="p-4 text-gray-600">信息管理 | 大二</td>
+                        <td class="p-4 text-gray-600">
+                            <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-xs">GPA 3.9</span>
+                        </td>
+                        <td class="p-4"><span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-bold">待筛选 (Pending)</span></td>
+                        <td class="p-4 text-right space-x-3">
+                            <button class="text-indigo-600 hover:underline">预览简历</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+    </main>
+</body>
+</html>
