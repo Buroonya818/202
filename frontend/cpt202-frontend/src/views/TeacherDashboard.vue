@@ -80,7 +80,6 @@ const menuItems = computed(() => [
   { label: isChinese.value ? '项目管理' : 'Projects', path: '/teacher/projects', icon: FolderOpened },
   { label: isChinese.value ? '组员管理' : 'Workspace', path: '/teacher/workspace', icon: FolderOpened },
   { label: isChinese.value ? '优秀作品' : 'Past Showcase', path: '/teacher/showcase', icon: Star },
-  { label: isChinese.value ? '支持与问答' : 'Support', path: '/teacher/support', icon: QuestionFilled },
   { label: isChinese.value ? '设置' : 'Settings', path: '/teacher/settings', icon: Setting }
 ])
 
