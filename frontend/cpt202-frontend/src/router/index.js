@@ -39,12 +39,16 @@ const router = createRouter({
     {
       path: '/teacher',
       name: 'teacher',
-      component: () => import('../views/TeacherDashboard.vue'),
+      component: () => import('../views/teacher/TeacherDashboard.vue'),
       redirect: '/teacher/dashboard',
       meta: { requiresAuth: true, roles: ['TEACHER'] },
       children: [
-        { path: 'dashboard', name: 'teacher-dashboard', component: () => import('../views/TeacherWelcomeView.vue') },
-        { path: 'applications', name: 'teacher-applications', component: () => import('../views/TeacherApplicationsView.vue') },
+        { path: 'dashboard', name: 'teacher-dashboard', component: () => import('../views/teacher/TeacherWelcomeView.vue') },
+        {
+          path: 'applications',
+          name: 'TeacherApplications',
+          component: () => import('@/views/teacher/TeacherApplicationsView.vue')
+        },
         { path: 'projects', name: 'teacher-projects', component: () => import('../views/TeacherProjectsView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },

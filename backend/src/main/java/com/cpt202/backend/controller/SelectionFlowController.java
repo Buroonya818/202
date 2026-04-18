@@ -12,6 +12,8 @@ import com.cpt202.backend.dto.flow.ProjectDetailResponse;
 import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
+import com.cpt202.backend.dto.flow.BatchScheduleRequest;
+import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
@@ -153,6 +155,16 @@ public class SelectionFlowController {
         @Valid @RequestBody InterviewInviteRequest body
     ) {
         return selectionFlowService.inviteInterview(getCurrentAccountId(request), applicationId, body);
+    }
+
+    @PostMapping("/teacher/schedule")
+    public Result<Void> batchScheduleInterviews(HttpServletRequest request, @Valid @RequestBody BatchScheduleRequest body) {
+        return selectionFlowService.batchScheduleInterviews(getCurrentAccountId(request), body, request);
+    }
+
+    @PostMapping("/teacher/projects")
+    public Result<Void> publishProject(HttpServletRequest request, @Valid @RequestBody PublishProjectRequest body) {
+        return selectionFlowService.publishProject(getCurrentAccountId(request), body);
     }
 
     @PostMapping("/teacher/offers")

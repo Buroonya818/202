@@ -1,48 +1,39 @@
-# CPT202 通用协作工作流框架 V1.0 (Specification)
-
-本规范是 AI 与用户在 CPT202 项目中进行全栈集成的“宪法”，旨在确保代码质量、提高验收效率、支持分模块报告输出。
+# CPT202 通用协作工作流框架 V1.1 (Specification)
 
 ## 1. 目录组织标准 (`工作流/$TaskName/`)
 每个开发任务（PBI）必须拥有独立的文件夹，包含：
 - `phase1_analysis.md`: 静态 Vue 分析 + 接口 DataContract 定义。
-- `phase2_tasks.md`: 功能分解表 + 后端 DTO 原型。
-- `phase4_smoke_test.ps1`: 针对接口契约的专属 PowerShell 测试。
+- `phase2_tasks.md`: **必须使用 `_template/` 下的标准模板**，包含决策点与依赖表。
+- `phase4_smoke_test.ps1`: 针对接口契约的专属 PowerShell 测试脚本。
 - `phase4_junit_report.md`: 模块化 JUnit 运行结果记录。
 - `phase5_bug_report.md`: 用户/AI 巡检后的 Bug 分类清单。
 
 ## 2. 六阶段流水线
 
 ### Phase 1: 契约挖掘 (Discovery)
-- **输入**: 静态 Vue 文件。
 - **输出**: `analysis.md`。
-- **目的**: 明确需要哪些 API、哪些字段是数据库新增的。
+- **强制要求**: **交互元素清单 (Interaction Mapping)**。
+    - 必须包含“技术路径”与“用户视角 (User Perspective)”双列描述。
+    - 不仅要说明点击跳转到哪，还要说明用户执行此操作的业务意图。
 
 ### Phase 2: 蓝图确认 (Blueprint)
-- **输入**: AI 提出的方案。
-- **操作**: 用户进行审核，确认数据库变更和 DTO 结构。
+- **输出**: `phase2_tasks.md`。
+- **审计挂门 (Gatekeeping)**: AI 必须等待用户在 `phase2_tasks.md` 中**手动勾选 [x] 确认决策项**。仅凭对话中的“可以开始”不足以启动 Phase 3，除非 AI 已确认文件已被修改。
 
 ### Phase 3: 构造实现 (Construction)
-- **操作**: AI 编写后端代码、完成前端变量替换。
+- **操作**: AI 编写后端代码、完成前端变量替换。不建议在此阶段擅自修改 UI 文案，除非蓝图中有定义。
 
 ### Phase 4: 自动化验收 (Validation)
-1. **API 冒烟 (PS)**: 模拟请求，验证字段是否符合契约。
-2. **逻辑 JUnit (Modular)**: 运行 `src/test/java/com/cpt202/backend/modules/Module-N/` 下的逻辑测试。
+- **强制要求**: 在宣称任务完成前，AI 必须在对话中提供 **PowerShell 冒烟测试的 PASS 日志块**。
+- **目的**: 绕过复杂的 UI，直接验证后端接口契约的健壮性。
 
 ### Phase 5: 入口集成 (Integration)
 - **操作**: 确保从 Dashboard 或 Hall 等既有入口能正确跳转。
 
 ### Phase 6: 巡检与闭环 (Inspection)
-1. **用户巡检**: 手动点击浏览器，记录视觉 Bug。
-2. **AI 代巡 (可选/需授权)**: 用户授权后，AI 使用浏览器子智能体自动截图、报错分析、逻辑检查。
+- **AI 代巡**: 需获得用户单次显式授权后，方可启动浏览器子智能体进行视觉巡检。
 
-## 3. 测试组织规范 (Feature-based Architecture)
-所有的集成测试必须按照以下规则组织：
-- **物理路径**: `src/test/java/com/cpt202/backend/integration/[feature_name]/`
-- **命名规范**: `[VueComponentName]IntegrationTest.java` (例如 `StudentProjectDetailIntegrationTest.java`)
-- **标签注解**: 使用 `@Tag("Feature:[Name]")` 标注核心功能。
-- **目的**: 这种“按功能分包”的方式是演进式的，未来可以非常容易地通过“文件夹移动”操作划归到具体的业务模块中。
-
-## 4. 给 AI 的指令原则
-- **不擅自改库**: 涉及数据库变动，必须先在 Phase 2 等待用户确认。
-- **测试先行**: 在说“我改完了”之前，必须展示通过 Phase 4 冒烟测试的截图/日志。
-- **保护 Token**: 只有用户说“允许巡检”，才使用浏览器工具。
+## 3. 给 AI 的指令原则 (Rules of Engagement)
+1. **模板至上**: 禁止 AI 自创任务列表格式，必须套用标准模板。
+2. **测试先行**: 没有冒烟测试通过的记录，严禁进入集成验收阶段。
+3. **备份意识**: 在 Phase 5 之前，严禁擅自物理删除任何旧版视图文件，除非 Blueprint 中明确要求删除。

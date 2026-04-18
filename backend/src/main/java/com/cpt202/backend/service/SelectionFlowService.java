@@ -8,6 +8,8 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.BatchScheduleRequest;
+import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.ProjectDetailResponse;
 import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
@@ -520,9 +522,11 @@ public class SelectionFlowService {
         String grade
     ) {
         Teacher teacher = getTeacherByAccount(accountId);
+
         SystemPolicySettings settings = getSettings();
         List<Project> projects = projectRepository.findByTeacherTeacherId(teacher.getTeacherId())
             .stream()
+            .filter(p -> p.getStatus() != ProjectStatus.COMPLETED && p.getStatus() != ProjectStatus.ARCHIVED)
             .sorted(Comparator.comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
             .toList();
         Set<String> ownedProjectCodes = projects.stream().map(Project::getProjectCode).collect(Collectors.toSet());
@@ -640,6 +644,55 @@ public class SelectionFlowService {
         applicationRepository.save(application);
         logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation", null, slots);
         return Result.success("Interview invitation sent", null);
+    }
+
+    @Transactional
+    public Result<Void> batchScheduleInterviews(Long accountId, BatchScheduleRequest request, HttpServletRequest servletRequest) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        List<String> slots = sanitizeSlots(request.slots());
+        if (slots.size() < 2) {
+            return Result.failure(400, "At least two candidate interview slots are required");
+        }
+
+        for (Long applicationId : request.applicationIds()) {
+            Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
+            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) continue;
+
+            application.setInterviewSlots(slots);
+            application.setSelectedInterviewSlot(null);
+            application.setStatus(ApplicationStatus.PENDING);
+            application.setInterviewAccepted(null);
+            applicationRepository.save(application);
+            logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation (Batch)", null, slots);
+        }
+
+        operationLogService.log(accountId, "INTERVIEW_BATCH_SCHEDULE", "Batch", "Issued interview invitations", true, servletRequest);
+        return Result.success("Batch interview invitations sent", null);
+    }
+
+    @Transactional
+    public Result<Void> publishProject(Long accountId, PublishProjectRequest request) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        if (projectRepository.existsById(request.projectCode())) {
+            return Result.failure(400, "Project code already exists: " + request.projectCode());
+        }
+
+        Project project = Project.builder()
+            .projectCode(request.projectCode())
+            .title(request.title())
+            .description(request.description())
+            .capacity(request.capacity())
+            .currentMembers(0)
+            .raPositions(request.offerLimit() != null ? request.offerLimit() : request.capacity())
+            .requiredSkills(request.additionalQuestions() != null ? request.additionalQuestions() : List.of()) 
+            .tags(request.department() != null ? List.of(request.department()) : List.of("General"))
+            .status(ProjectStatus.AVAILABLE)
+            .teacher(teacher)
+            .createdAt(LocalDateTime.now())
+            .build();
+
+        projectRepository.save(project);
+        return Result.success("Project published successfully", null);
     }
 
     @Transactional

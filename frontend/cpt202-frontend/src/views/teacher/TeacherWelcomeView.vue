@@ -20,7 +20,7 @@
     <section class="metric-grid">
       <article class="metric-card">
         <span>活跃项目数</span>
-        <strong>{{ dashboard.projects?.length || 0 }}</strong>
+        <strong>{{ (dashboard.projects || []).filter(p => !['COMPLETED', 'ARCHIVED'].includes(p.status)).length }}</strong>
       </article>
 
       <article class="metric-card">
@@ -46,7 +46,6 @@
             <h3>全局最近动态</h3>
             <p>这里聚合了新申请、项目缺额和待跟进事项。</p>
           </div>
-          <el-button text @click="router.push('/teacher/applications')">查看申请中心</el-button>
         </div>
 
         <div class="timeline-list">
@@ -117,11 +116,10 @@
     import { computed, onMounted, ref } from 'vue'
     import { useRouter } from 'vue-router'
     import api from '@/lib/api'
-    import { teacherDemoDashboard } from '@/mock/teacherDemoData'
 
     const router = useRouter()
     const dashboard = ref({})
-    const DEMO_MODE = true
+    const DEMO_MODE = false
 
     const pendingApplications = computed(() =>
       (dashboard.value.applications || []).filter((item) => item.status === 'PENDING').length
@@ -203,16 +201,10 @@
 
     async function fetchDashboard() {
       try {
-        if (DEMO_MODE) {
-          dashboard.value = JSON.parse(JSON.stringify(teacherDemoDashboard))
-          return
-        }
-
         const response = await api.get('/flow/teacher/dashboard')
-        const data = response.data?.data || {}
-        dashboard.value = data?.applications?.length ? data : JSON.parse(JSON.stringify(teacherDemoDashboard))
+        dashboard.value = response.data?.data || {}
       } catch {
-        dashboard.value = JSON.parse(JSON.stringify(teacherDemoDashboard))
+        dashboard.value = {}
       }
     }
 

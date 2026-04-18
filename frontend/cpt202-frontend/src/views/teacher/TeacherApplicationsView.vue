@@ -13,7 +13,7 @@
       </div>
     </section>
 
-    <section class="project-filter-bar capsule-rail">
+    <section class="capsule-rail">
       <button
         type="button"
         class="project-chip inset-chip"
@@ -24,7 +24,7 @@
       </button>
 
       <button
-        v-for="project in dashboard.projects || []"
+        v-for="project in (dashboard.projects || []).slice(0, 3)"
         :key="project.projectCode"
         type="button"
         class="project-chip inset-chip"
@@ -128,7 +128,6 @@
 
             <div class="table-toolbar-actions">
               <el-button plain @click="openBatchSchedule" :disabled="!selectedRows.length">安排面试</el-button>
-              <el-button plain @click="batchMoveWaitlist" :disabled="!selectedRows.length">划入候补</el-button>
               <el-button type="success" plain @click="batchOffer" :disabled="!selectedRows.length">Offer</el-button>
               <el-button type="danger" plain @click="batchReject" :disabled="!selectedRows.length">Reject</el-button>
               <el-button @click="exportAdmittedStudents">导出录取名单</el-button>
@@ -167,7 +166,7 @@
                         {{ (application.student?.name || '匿').slice(0, 1) }}
                       </div>
                       <div>
-                        <strong>{{ application.student?.name || '匿名候选人' }}</strong>
+                        <strong>{{ maskName(application) }}</strong>
                         <p>{{ application.student?.studentId || application.student?.id || '-' }}</p>
                       </div>
                     </div>
@@ -313,7 +312,6 @@
           </div>
 
           <div class="profile-actions">
-            <el-button plain @click="moveSingleWaitlist(currentProfile)">候补名单</el-button>
             <el-button type="success" @click="submitDecision(currentProfile, 'offer')">发 Offer</el-button>
             <el-button type="primary" plain @click="openSingleSchedule(currentProfile)">直接排期</el-button>
           </div>
@@ -326,7 +324,7 @@
                 {{ (currentProfile.student?.name || '匿').slice(0, 1) }}
               </div>
               <div>
-                <h4>{{ currentProfile.student?.name || '匿名候选人' }}</h4>
+                <h4>{{ maskName(currentProfile) }}</h4>
                 <p>{{ academicLine(currentProfile.student) }}</p>
                 <span class="identity-chip">
                   {{ joinList(currentProfile.student?.skills) || '暂无技能标签' }}
@@ -372,8 +370,19 @@
             </div>
 
             <div class="resume-body">
-              <div class="resume-paper">
-                <h2>{{ currentProfile.student?.name || 'Student Resume' }}</h2>
+              <!-- Resume Fallback Logic -->
+              <div v-if="currentProfile.selectedResumeUrl?.endsWith('.pdf')" class="pdf-preview-box">
+                <el-result icon="info" title="PDF Resume Detected">
+                  <template #extra>
+                    <el-button type="primary" @click="openPdf(currentProfile.selectedResumeUrl)">
+                      Open PDF in New Tab
+                    </el-button>
+                  </template>
+                </el-result>
+              </div>
+
+              <div v-else class="resume-paper">
+                <h2>{{ maskName(currentProfile) }}</h2>
                 <p>{{ academicLine(currentProfile.student) }}</p>
                 <div class="mock-line long"></div>
                 <div class="mock-line"></div>
@@ -395,9 +404,8 @@
     import { computed, onMounted, reactive, ref, watch } from 'vue'
     import { ElMessage, ElMessageBox } from 'element-plus'
     import api from '@/lib/api'
-    import { teacherDemoDashboard } from '@/mock/teacherDemoData'
 
-    const DEMO_MODE = true
+    const DEMO_MODE = false
 
     const dashboard = ref({})
     const activeProjectCode = ref('')
@@ -490,19 +498,11 @@
 
     async function fetchDashboard() {
       try {
-        if (DEMO_MODE) {
-          dashboard.value = JSON.parse(JSON.stringify(teacherDemoDashboard))
-          return
-        }
-
         const response = await api.get('/flow/teacher/dashboard')
-        const data = response.data?.data || {}
-        dashboard.value = data?.applications?.length
-          ? data
-          : JSON.parse(JSON.stringify(teacherDemoDashboard))
+        dashboard.value = response.data?.data || {}
       } catch {
-        dashboard.value = JSON.parse(JSON.stringify(teacherDemoDashboard))
-        ElMessage.warning('当前使用演示数据预览教师端功能。')
+        dashboard.value = {}
+        ElMessage.error('无法加载申请数据，请检查网络连接。')
       }
     }
 
@@ -537,8 +537,18 @@
       return (values || []).filter(Boolean).join('、')
     }
 
+    function maskName(application) {
+      if (dashboard.value?.policy?.blindRecruiting) {
+        return `候选人 ${application.applicationId}`
+      }
+      return application.student?.name || '匿名候选人'
+    }
+
     function academicLine(student = {}) {
-      return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || '盲审模式下已隐藏'
+      if (dashboard.value?.policy?.blindRecruiting) {
+        return '盲审模式下已隐藏'
+      }
+      return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || '信息缺失'
     }
 
     function statusType(status) {
@@ -562,100 +572,55 @@
     }
 
     async function submitDecision(application, decision) {
-      if (DEMO_MODE) {
-        const target = dashboard.value.applications.find(
-          (item) => item.applicationId === application.applicationId
-        )
-        if (target) {
-          target.status = decision === 'offer' ? 'ADMITTED' : 'REJECTED'
-        }
-
-        ElMessage.success(
-          decision === 'offer'
-            ? `已向 ${application.student?.name || '该学生'} 发出 Offer。`
-            : `已拒绝 ${application.student?.name || '该学生'}。`
-        )
-        closeProfile()
-        return
-      }
-
       try {
-        const response = await api.post('/flow/teacher/offers', {
-          projectCode: application.projectCode,
-          offerApplicationIds: decision === 'offer' ? [application.applicationId] : [],
-          rejectApplicationIds: decision === 'reject' ? [application.applicationId] : []
-        })
+        const payload = { projectCode: application.projectCode }
+        if (decision === 'offer') payload.offerApplicationIds = [application.applicationId]
+        if (decision === 'reject') payload.rejectApplicationIds = [application.applicationId]
+
+        const response = await api.post('/flow/teacher/offers', payload)
         ElMessage.success(response.data?.message || '审批结果已保存。')
         await fetchDashboard()
+        closeProfile()
       } catch (error) {
         ElMessage.error(error.response?.data?.message || '审批失败。')
       }
     }
 
-    async function batchOffer() {
+    async function executeGroupedProjectAction(actionType, messageTpl) {
       if (!selectedRows.value.length) {
         ElMessage.warning('请先选择学生。')
         return
       }
 
-      if (DEMO_MODE) {
-        for (const item of selectedRows.value) {
-          const target = dashboard.value.applications.find(
-            (row) => row.applicationId === item.applicationId
-          )
-          if (target) target.status = 'ADMITTED'
-        }
-        ElMessage.success(`已为 ${selectedRows.value.length} 名学生发出 Offer。`)
+      const grouped = {}
+      selectedRows.value.forEach(app => {
+        const pCode = app.projectCode;
+        if (!grouped[pCode]) grouped[pCode] = [];
+        grouped[pCode].push(app.applicationId);
+      });
+
+      try {
+        const promises = Object.entries(grouped).map(([pCode, ids]) => {
+          const payload = { projectCode: pCode }
+          payload[actionType] = ids
+          return api.post('/flow/teacher/offers', payload)
+        });
+        
+        await Promise.all(promises);
+        ElMessage.success(messageTpl.replace('{count}', selectedRows.value.length));
         selectedIds.value = []
-        return
+        await fetchDashboard()
+      } catch (error) {
+        ElMessage.error(error.response?.data?.message || '批量操作失败。')
       }
+    }
+
+    async function batchOffer() {
+      await executeGroupedProjectAction('offerApplicationIds', `成功为 {count} 名学生发出 Offer。`)
     }
 
     async function batchReject() {
-      if (!selectedRows.value.length) {
-        ElMessage.warning('请先选择学生。')
-        return
-      }
-
-      if (DEMO_MODE) {
-        for (const item of selectedRows.value) {
-          const target = dashboard.value.applications.find(
-            (row) => row.applicationId === item.applicationId
-          )
-          if (target) target.status = 'REJECTED'
-        }
-        ElMessage.success(`已拒绝 ${selectedRows.value.length} 名学生。`)
-        selectedIds.value = []
-        return
-      }
-    }
-
-    async function batchMoveWaitlist() {
-      if (!selectedRows.value.length) {
-        ElMessage.warning('请先选择学生。')
-        return
-      }
-
-      for (const item of selectedRows.value) {
-        const target = dashboard.value.applications.find(
-          (row) => row.applicationId === item.applicationId
-        )
-        if (target) target.status = 'WAITLIST'
-      }
-
-      ElMessage.success(`已将 ${selectedRows.value.length} 名学生划入候补名单。`)
-      selectedIds.value = []
-    }
-
-    async function moveSingleWaitlist(application) {
-      const target = dashboard.value.applications.find(
-        (item) => item.applicationId === application.applicationId
-      )
-      if (target) {
-        target.status = 'WAITLIST'
-      }
-      ElMessage.success(`已将 ${application.student?.name || '该学生'} 划入候补名单。`)
-      closeProfile()
+      await executeGroupedProjectAction('rejectApplicationIds', `已拒绝 {count} 名学生。`)
     }
 
     function exportAdmittedStudents() {
@@ -734,27 +699,25 @@
       }
 
       if (validSlots.length < 2) {
-        ElMessage.warning('请至少提供两个备选时段。')
+        ElMessage.warning('请至少提供两个备选时段供学生选择。')
         return
       }
 
-      if (DEMO_MODE) {
-        for (const application of selectedRows.value) {
-          const target = dashboard.value.applications.find(
-            (item) => item.applicationId === application.applicationId
-          )
-          if (target) {
-            target.interviewAccepted = true
-            target.selectedInterviewSlot = validSlots[0]
-          }
-        }
-
-        ElMessage.success('面试排期邀请已发送。')
+      try {
+        await api.post('/flow/teacher/schedule', {
+          applicationIds: selectedIds.value,
+          mode: scheduleForm.mode,
+          locationOrLink: scheduleForm.mode === 'online' ? scheduleForm.link : scheduleForm.location,
+          slots: validSlots
+        })
+        ElMessage.success('面试排期邀请已成功发送。')
         subView.value = 'list'
         scheduleForm.link = ''
         scheduleForm.location = ''
         scheduleForm.slots = ['', '']
-        return
+        await fetchDashboard()
+      } catch (error) {
+        ElMessage.error(error.response?.data?.message || '发送面试邀请失败。')
       }
     }
 
@@ -771,6 +734,10 @@
     function profileAnswers(application) {
       const raw = application.additionalQuestionAnswers || application.extraAnswers || []
       return Array.isArray(raw) ? raw : []
+    }
+
+    function openPdf(url) {
+      window.open(url, '_blank')
     }
 
     function resumeFileName(url) {
@@ -797,9 +764,23 @@
       publishForm.additionalQuestions = []
     }
 
-    function submitPublishProject() {
-      ElMessage.success('发布项目表单已完成（当前为前端演示提交）。')
-      activeProjectCode.value = ''
+    async function submitPublishProject() {
+      if (!publishForm.title || !publishForm.projectCode) {
+        ElMessage.warning('项目名称和编号不能为空。')
+        return
+      }
+      try {
+        await api.post('/flow/teacher/projects', {
+          ...publishForm,
+          additionalQuestions: publishForm.additionalQuestions.filter((q) => q.trim())
+        })
+        ElMessage.success('项目发布成功！')
+        activeProjectCode.value = ''
+        resetPublishForm()
+        await fetchDashboard()
+      } catch (error) {
+        ElMessage.error(error.response?.data?.message || '项目发布失败。')
+      }
     }
 
     onMounted(fetchDashboard)
@@ -921,17 +902,28 @@ p {
 }
 
 .capsule-rail {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 12px;
-  padding: 8px;
-  border: 1px solid #d5d2da;
+  gap: 4px;
+  padding: 6px;
+  margin: 10px 0;
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 999px;
-  background: #f1f1f3;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  width: fit-content;
-  max-width: 100%;
-  flex-wrap: wrap;
+  background: #f3f3f5;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.capsule-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.capsule-rail::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
 }
 
 .project-filter-bar {
@@ -941,29 +933,28 @@ p {
 .project-chip,
 .schedule-mode-btn,
 .shortcut-btn {
-  border: 1px solid transparent;
+  border: none;
   background: transparent;
-  color: #656a79;
+  color: #6d7384;
   border-radius: 999px;
-  padding: 12px 22px;
-  font: inherit;
-  font-weight: 800;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: 0.18s ease;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.project-chip:hover,
-.schedule-mode-btn:hover,
-.shortcut-btn:hover {
-  color: var(--text-main);
+.project-chip:hover {
+  color: var(--text-strong);
 }
 
 .project-chip.active,
 .schedule-mode-btn.active {
-  background: var(--surface);
-  color: #ff6b57;
-  box-shadow: 0 1px 2px rgba(31, 41, 55, 0.06);
+  background: #ffffff !important;
+  color: #ff6b57 !important;
+  box-shadow: 0 4px 12px rgba(255, 107, 87, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .publish-chip {
