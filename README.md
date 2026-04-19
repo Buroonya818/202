@@ -92,5 +92,12 @@ A: 不需要。项目内置了 H2 数据库，会自动在 `backend/data` 生成
 **Q: `npm install` 报错怎么办？**
 A: 请检查你的 Node.js 版本（建议 20 以上），并尝试使用镜像源（如 `npm config set registry https://registry.npmmirror.com`）后再试。
 
+**Q: Mac/Linux 用户遇到 `Permission denied` 或 `mvnw.cmd: command not found`？**
+A: 这是因为脚本权限或操作系统差异导致的，请尝试以下步骤：
+1. **赋予执行权限**: 在项目根目录运行 `chmod -R 755 node_modules/.bin/` 和 `chmod +x backend/mvnw`。
+2. **Node.js 缺失**: 如果提示 `zsh: command not found: npm`，说明你没装 Node.js。Mac 用户建议通过 [官网下载](https://nodejs.org/) 或使用 `brew install node` 安装。
+3. **Conda 环境错误**: 如果看到 `Error while loading conda entry point`，这是你的 Conda 环境损坏了。建议**关闭当前终端**，打开一个全新的、非 Conda 的终端窗口（如原生的 Terminal 或 iTerm2）再操作。
+4. **代理报错 (ECONNREFUSED)**: 如果看到 Vite 提示代理错误，通常是因为后端服务没跑起来。请确保后端控制台没有报错。
+
 ---
 **祝你开发顺利！**
