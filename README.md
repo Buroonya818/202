@@ -31,20 +31,45 @@ git checkout jiahao    # 切换到对应的功能分支
 ```
 
 ### 3. 如何运行
-本项目支持前后端一键启动服务，但需要**先安装前端依赖**：
 
+本项目需要先安装依赖，然后可以根据你的操作系统选择相应的启动方式。
+
+#### 依赖安装 (所有系统)
 ```bash
-# A. 进入前端目录安装核心依赖 (必须执行)
+# 1. 安装前端核心依赖 (必须在此目录下执行)
 cd frontend/cpt202-frontend
 npm install
 
-# B. 返回根目录并启动项目
+# 2. 安装根目录工具 (用于一键启动)
 cd ../..
-npm install            # 安装根目录工具 (如 concurrently)
-npm run dev            # 同时启动前后端服务
+npm install
 ```
 
-> **提示**：启动成功后，前端地址为 `http://localhost:5173`，后端地址为 `http://localhost:8080`。
+#### 启动服务 (不同系统有差异)
+
+**Windows 用户 (推荐使用一键启动)**
+直接在项目根目录运行即可同时开启前后端：
+```bash
+npm run dev
+```
+
+**Mac / Linux 用户 (推荐分两个终端手动开启)**
+由于 Mac 系统权限及 Shell 环境差异，建议开启**两个独立的终端窗口**分别启动：
+
+- **终端窗口 1 (启动后端服务)**:
+  ```bash
+  cd backend
+  chmod +x mvnw           # 仅首次运行需要
+  ./mvnw spring-boot:run
+  ```
+
+- **终端窗口 2 (启动前端服务)**:
+  ```bash
+  cd frontend/cpt202-frontend
+  npm run dev
+  ```
+
+> **提示**：启动成功后，前端地址为 `http://localhost:5173`，后端地址为 `http://localhost:8080`。如果 Mac 用户在一键启动时遇到 `Permission denied`，请按上述分终端方案操作。
 
 ---
 
