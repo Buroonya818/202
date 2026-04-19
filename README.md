@@ -14,23 +14,34 @@
 在运行项目之前，请确保你的电脑已安装：
 - **Java JDK 21**: 后端开发与运行环境。
 - **Node.js (v20 或 v22)**: 前端开发与构建工具。
+  - **如果你没有下载过 npm**: 请前往 [Node.js 官网](https://nodejs.org/) 下载并安装 **LTS (Recommended For Most Users)** 版本。安装完成后，打开命令行输入 `node -v` 和 `npm -v` 检查是否成功。
 - **Git**: 用于克隆代码仓库。
 
-### 2. 下载代码
+### 2. 下载与切换分支
 ```bash
+# 克隆代码
 git clone https://github.com/tokisaka23/CPT202-Group-Work.git
 cd CPT202-Group-Work
+
+# 切换到开发分支 (以 jiahao 分支为例)
+git fetch              # 获取远程分支更新
+git branch -a          # 查看所有可用分支
+git stash              # 暂存如果你本地有未提交的修改 (避免冲突)
+git checkout jiahao    # 切换到对应的功能分支
 ```
 
 ### 3. 如何运行
-本项目支持前后端一键启动服务：
+本项目支持前后端一键启动服务，但需要**先安装前端依赖**：
 
 ```bash
-# 1. 安装项目根目录依赖
+# A. 进入前端目录安装核心依赖 (必须执行)
+cd frontend/cpt202-frontend
 npm install
 
-# 2. 同时启动前后端服务
-npm run dev
+# B. 返回根目录并启动项目
+cd ../..
+npm install            # 安装根目录工具 (如 concurrently)
+npm run dev            # 同时启动前后端服务
 ```
 
 > **提示**：启动成功后，前端地址为 `http://localhost:5173`，后端地址为 `http://localhost:8080`。
@@ -46,8 +57,6 @@ npm run dev
 | **学生** | `kanon.zhang24` | `Password123!` | 浏览项目、提交申请、管理简历 |
 | **教师** | `prof.wang` | `Password123!` | 创建项目、审核学生申请、发送面试 |
 
-> **提示**：如果需要创建新账号，请在登录页面点击“注册”。
-
 ---
 
 ## 📂 目录结构
@@ -58,7 +67,7 @@ CPT202-Group-Work/
 │   ├── src/main/java       # Java 业务逻辑
 │   └── data/               # 数据库文件保存位置
 ├── frontend/               # 前端代码 (Vue 3)
-│   └── cpt202-frontend/    # Vue 项目源码
+│   └── cpt202-frontend/    # Vue 项目源码 (依赖需在此安装)
 ├── 对项目的了解/            # 需求文档与设计草案
 └── vue工作流/              # 前端开发规范文档
 ```
