@@ -116,6 +116,7 @@ public class DataLoader implements CommandLineRunner {
             for (StudentDTO studentDTO : studentDTOs) {
                 Student student = Student.builder()
                     .name(decodeUnicodeEscapes(studentDTO.getName()))
+                    .studentNo(decodeUnicodeEscapes(studentDTO.getStudentNo()))
                     .department(decodeUnicodeEscapes(studentDTO.getDepartment()))
                     .major(decodeUnicodeEscapes(studentDTO.getMajor()))
                     .grade(StudentGrade.valueOf(studentDTO.getGrade()))
@@ -328,6 +329,7 @@ public class DataLoader implements CommandLineRunner {
         private String username;
         private String password;
         private String name;
+        private String studentNo;
         private String email;
         private String phone;
         private String department;

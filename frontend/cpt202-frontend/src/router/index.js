@@ -98,9 +98,9 @@ router.beforeEach((to) => {
     return '/login'
   }
 
-  // Block incomplete-profile students from accessing child routes
-  if (to.path.startsWith('/student') && to.path !== '/student' && identity === 'STUDENT' && !isProfileComplete) {
-    return '/student'
+  // Block incomplete-profile students from accessing child routes except dashboard
+  if (to.path.startsWith('/student') && to.path !== '/student' && to.path !== '/student/dashboard' && identity === 'STUDENT' && !isProfileComplete) {
+    return '/student/dashboard'
   }
 
   if (to.meta.guestOnly && token) {
