@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -95,6 +96,27 @@ public class AuthController {
         return accountService.updateProfile(accountIdValue.longValue(), request, servletRequest);
     }
 
+    @PostMapping(path = "/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<UserInfoResponseDTO> uploadAvatar(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @RequestParam("file") MultipartFile file,
+        HttpServletRequest servletRequest
+    ) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Result.failure(401, "Missing or invalid Authorization header");
+        }
+        String token = authorization.substring(7);
+        if (!jwtUtils.validateToken(token)) {
+            return Result.failure(401, "Invalid or expired token");
+        }
+        Claims claims = jwtUtils.parseToken(token);
+        Number accountIdValue = claims.get("accountId", Number.class);
+        if (accountIdValue == null) {
+            return Result.failure(401, "Invalid token payload");
+        }
+        return accountService.uploadAvatar(accountIdValue.longValue(), file, servletRequest);
+    }
+
     @PostMapping(path = "/profile/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<UserInfoResponseDTO> uploadResume(
         @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -114,6 +136,48 @@ public class AuthController {
             return Result.failure(401, "Invalid token payload");
         }
         return accountService.uploadStudentResume(accountIdValue.longValue(), file, servletRequest);
+    }
+
+    @DeleteMapping("/profile/resumes/{resumeId}")
+    public Result<UserInfoResponseDTO> deleteResume(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @PathVariable String resumeId,
+        HttpServletRequest servletRequest
+    ) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Result.failure(401, "Missing or invalid Authorization header");
+        }
+        String token = authorization.substring(7);
+        if (!jwtUtils.validateToken(token)) {
+            return Result.failure(401, "Invalid or expired token");
+        }
+        Claims claims = jwtUtils.parseToken(token);
+        Number accountIdValue = claims.get("accountId", Number.class);
+        if (accountIdValue == null) {
+            return Result.failure(401, "Invalid token payload");
+        }
+        return accountService.deleteResume(accountIdValue.longValue(), resumeId, servletRequest);
+    }
+
+    @PostMapping("/profile/resumes/{resumeId}/default")
+    public Result<UserInfoResponseDTO> setDefaultResume(
+        @RequestHeader(value = "Authorization", required = false) String authorization,
+        @PathVariable String resumeId,
+        HttpServletRequest servletRequest
+    ) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Result.failure(401, "Missing or invalid Authorization header");
+        }
+        String token = authorization.substring(7);
+        if (!jwtUtils.validateToken(token)) {
+            return Result.failure(401, "Invalid or expired token");
+        }
+        Claims claims = jwtUtils.parseToken(token);
+        Number accountIdValue = claims.get("accountId", Number.class);
+        if (accountIdValue == null) {
+            return Result.failure(401, "Invalid token payload");
+        }
+        return accountService.setDefaultResume(accountIdValue.longValue(), resumeId, servletRequest);
     }
 
     @PostMapping("/security-questions")

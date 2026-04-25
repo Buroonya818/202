@@ -23,4 +23,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmail(String email);
+
+    boolean existsByEmailAndAccountIdNot(String email, Long accountId);
+
+    Optional<Account> findByPhone(String phone);
+
+    boolean existsByPhoneAndAccountIdNot(String phone, Long accountId);
 }

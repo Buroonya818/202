@@ -16,26 +16,30 @@
     </div>
 
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="completion-form">
-      <el-form-item label="真实姓名" prop="name">
-        <el-input v-model="form.name" placeholder="请输入真实姓名" />
+      <el-form-item label="Real Name" prop="name">
+        <el-input v-model="form.name" placeholder="Your real name" />
       </el-form-item>
 
-      <el-form-item label="院系" prop="department">
-        <el-input v-model="form.department" placeholder="例如：智能工程学院" />
+      <el-form-item label="Department" prop="department">
+        <el-input v-model="form.department" placeholder="e.g. School of AI and Advanced Computing" />
       </el-form-item>
 
       <template v-if="userStore.identity === 'STUDENT'">
-        <el-form-item label="专业" prop="major">
-          <el-input v-model="form.major" placeholder="例如：计算机科学与技术" />
+        <el-form-item label="Student Number" prop="studentNo">
+          <el-input v-model="form.studentNo" placeholder="e.g. 2001001" />
         </el-form-item>
 
-        <el-form-item label="年级" prop="grade">
-          <el-select v-model="form.grade" placeholder="请选择年级" style="width: 100%">
-            <el-option label="大一" value="FRESHMAN" />
-            <el-option label="大二" value="SOPHOMORE" />
-            <el-option label="大三" value="JUNIOR" />
-            <el-option label="大四" value="SENIOR" />
-            <el-option label="研究生" value="GRADUATE" />
+        <el-form-item label="Major" prop="major">
+          <el-input v-model="form.major" placeholder="e.g. Computer Science" />
+        </el-form-item>
+
+        <el-form-item label="Grade" prop="grade">
+          <el-select v-model="form.grade" placeholder="Select grade" style="width: 100%">
+            <el-option label="Freshman" value="FRESHMAN" />
+            <el-option label="Sophomore" value="SOPHOMORE" />
+            <el-option label="Junior" value="JUNIOR" />
+            <el-option label="Senior" value="SENIOR" />
+            <el-option label="Graduate" value="GRADUATE" />
           </el-select>
         </el-form-item>
       </template>
@@ -44,7 +48,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button type="primary" size="large" :loading="loading" @click="handleSubmit" class="submit-btn">
-          保存并进入系统
+          Save and Enter System
         </el-button>
       </div>
     </template>
@@ -67,6 +71,7 @@ const visible = computed(() => !userStore.isProfileComplete && !!userStore.token
 const form = reactive({
   name: '',
   department: '',
+  studentNo: '',
   major: '',
   grade: ''
 })
@@ -75,7 +80,7 @@ watch(
   () => visible.value,
   (next) => {
     if (next) {
-      form.name = userStore.username || ''
+      form.name = '' // PBI-A003: name 不再预填充 username
     }
   },
   { immediate: true }
@@ -83,15 +88,16 @@ watch(
 
 const rules = computed(() => {
   const baseRules = {
-    name: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
-    department: [{ required: true, message: '请输入院系', trigger: 'blur' }]
+    name: [{ required: true, message: 'Please enter your real name', trigger: 'blur' }],
+    department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }]
   }
 
   if (userStore.identity === 'STUDENT') {
     return {
       ...baseRules,
-      major: [{ required: true, message: '请输入专业', trigger: 'blur' }],
-      grade: [{ required: true, message: '请选择年级', trigger: 'change' }]
+      studentNo: [{ required: true, message: 'Please enter your student number', trigger: 'blur' }],
+      major: [{ required: true, message: 'Please enter your major', trigger: 'blur' }],
+      grade: [{ required: true, message: 'Please select your grade', trigger: 'change' }]
     }
   }
 
@@ -109,6 +115,7 @@ async function handleSubmit() {
       const response = await api.post('/auth/profile', {
         name: form.name,
         department: form.department,
+        studentNo: form.studentNo,
         major: form.major,
         grade: form.grade
       })
@@ -116,12 +123,12 @@ async function handleSubmit() {
       const { code, data, message } = response.data || {}
       if (code === 200 && data) {
         userStore.setUserInfo(data)
-        ElMessage.success('个人信息已完善。')
+        ElMessage.success('Basic info saved. You can complete more details in Profile.')
       } else {
-        ElMessage.error(message || '保存失败。')
+        ElMessage.error(message || 'Save failed.')
       }
     } catch (error) {
-      ElMessage.error(error.response?.data?.message || error.message || '保存失败。')
+      ElMessage.error(error.response?.data?.message || error.message || 'Save failed.')
     } finally {
       loading.value = false
     }

@@ -8,7 +8,12 @@
     <section class="profile-vertical-layout" style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 100px;">
       <div class="profile-card main-profile-card">
         <div class="profile-card-top">
-          <img :src="avatarPreview" alt="profile avatar" class="large-avatar">
+          <div class="avatar-container">
+            <el-avatar v-if="!avatarPreview || avatarPreview.includes('image.png')" :size="100" class="text-avatar">
+              {{ (profileForm.name || userStore.username || 'S').charAt(0).toUpperCase() }}
+            </el-avatar>
+            <img v-else :src="avatarPreview" alt="profile avatar" class="large-avatar">
+          </div>
           <div class="profile-summary">
             <h3>{{ profileForm.name || userStore.username || 'Student User' }}</h3>
             <p>{{ text(profileForm.major) || 'Student Profile' }}</p>
@@ -16,7 +21,6 @@
           </div>
           <div class="photo-actions">
             <button class="secondary-btn" @click="triggerAvatarUpload">编辑头像</button>
-            <button class="ghost-btn avatar-remove-btn" :disabled="!hasCustomAvatar" @click="removeAvatar">删除</button>
             <input ref="avatarInputRef" type="file" accept="image/*" style="display: none;" @change="handleAvatarChange">
           </div>
         </div>
@@ -89,7 +93,32 @@
         </div>
         <div class="form-group full-width">
           <label>Personal Statement</label>
-          <textarea v-model="profileForm.profileSummary" rows="6" placeholder="Write a short profile summary..."></textarea>
+          <textarea v-model="profileForm.profileSummary" rows="6" placeholder="Please briefly describe your strengths and characteristics"></textarea>
+        </div>
+        <div class="form-group full-width" style="margin-top: 20px;">
+          <label>Skills & Expertise (Max 10)</label>
+          <div class="skills-editor">
+            <div class="skills-list">
+              <el-tag
+                v-for="skill in profileForm.skills"
+                :key="skill"
+                closable
+                @close="removeSkill(skill)"
+                class="skill-tag"
+              >
+                {{ skill }}
+              </el-tag>
+            </div>
+            <div class="skill-input-row" style="display: flex; gap: 10px; margin-top: 10px;">
+              <el-input
+                v-model="newSkill"
+                placeholder="Add a skill"
+                @keyup.enter="addSkill"
+                :disabled="profileForm.skills.length >= 10"
+              />
+              <el-button type="primary" @click="addSkill" :disabled="profileForm.skills.length >= 10">Add</el-button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -97,15 +126,21 @@
         <div class="panel-header">
           <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
             <h3>文档</h3>
-            <span style="color: #8c90a8; font-size: 13px;">{{ resumeItems.length ? '已上传 1 份简历' : '尚未上传简历' }}</span>
+            <span style="color: #8c90a8; font-size: 13px;">已上传 {{ resumeItems.length }} / 5 份简历</span>
           </div>
         </div>
 
         <input ref="resumeInputRef" type="file" accept="application/pdf,.pdf" style="display: none;" @change="handleResumeFileChange">
-        <div class="upload-box" style="cursor: pointer; margin-bottom: 20px;" @click="resumeInputRef?.click()">
+        <div 
+          class="upload-box" 
+          :class="{ 'disabled': resumeItems.length >= 5 }"
+          style="cursor: pointer; margin-bottom: 20px;" 
+          @click="resumeItems.length < 5 && resumeInputRef?.click()"
+        >
           <el-icon size="28"><UploadFilled /></el-icon>
           <h4>上传简历</h4>
-          <p>仅支持 .pdf，且文件大小不超过 5MB。</p>
+          <p v-if="resumeItems.length < 5">仅支持 .pdf，且文件大小不超过 5MB。</p>
+          <p v-else style="color: #ff6767;">已达到上限 (最多 5 份)</p>
         </div>
 
         <div v-if="uploading" class="upload-progress-box">
@@ -119,13 +154,18 @@
         </div>
 
         <div class="document-status">
-          <div v-for="resume in resumeItems" :key="resume.url" class="document-item" style="border: 1px solid #ff6767; background: #fffafa;">
-            <div>
-              <h4>{{ resume.name }}</h4>
+          <div v-for="resume in resumeItems" :key="resume.id" class="document-item" :style="resume.isDefault ? 'border: 1px solid #3b82f6; background: #f0f7ff;' : 'border: 1px solid #ececf2;'">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h4>{{ resume.name }}</h4>
+                <el-tag v-if="resume.isDefault" size="small" type="primary">默认</el-tag>
+              </div>
               <p>上传日期：{{ resume.date }}</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">
               <a class="text-btn" :href="resume.url" target="_blank" rel="noreferrer">预览</a>
+              <button v-if="!resume.isDefault" class="text-btn action-link" @click="setResumeDefault(resume.id)">设为默认</button>
+              <button class="text-btn delete-link" style="color: #ef4444;" @click="deleteResume(resume.id)">删除</button>
             </div>
           </div>
         </div>
@@ -174,6 +214,7 @@ const profileForm = reactive({
   studentNo: '',
   contactAddress: '',
   profileSummary: '',
+  skills: [],
   avatarUrl: '',
   removeAvatar: false
 })
@@ -186,24 +227,15 @@ const cropSource = ref('')
 const cropPreview = ref('')
 const uploadProgress = ref(0)
 const uploading = ref(false)
+const newSkill = ref('')
 
 const hasCustomAvatar = computed(() => !!(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl))
 const avatarPreview = computed(() => resolveAvatarUrl(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
 const phoneInvalid = computed(() => !!profileForm.phone && !/^\+?[0-9\-()\s]{7,20}$/.test(profileForm.phone))
+const emailInvalid = computed(() => !!profileForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.email))
 const addressInvalid = computed(() => !!profileForm.contactAddress && profileForm.contactAddress.length > 255)
 const changed = computed(() => JSON.stringify(profileForm) !== initialProfile.value)
-const saveDisabled = computed(() => phoneInvalid.value || addressInvalid.value)
-const resumeItems = computed(() => {
-  const metadata = dashboard.value.student?.resumeMetadata || []
-  if (metadata.length) {
-    return metadata.map((item) => ({
-      name: item.name || 'resume.pdf',
-      url: item.url || '#',
-      date: item.uploadedAt ? String(item.uploadedAt).replace('T', ' ').slice(0, 16) : '-'
-    }))
-  }
-  return (dashboard.value.student?.resumeLinks || []).map((url) => ({ name: url.split('/').pop(), url, date: '-' }))
-})
+const saveDisabled = computed(() => phoneInvalid.value || emailInvalid.value || addressInvalid.value)
 
 function resetErrors() {
   errors.name = false
@@ -219,6 +251,18 @@ function validateRequired() {
   errors.email = !profileForm.email.trim()
   errors.phone = !profileForm.phone.trim()
   return !(errors.name || errors.studentNo || errors.email || errors.phone)
+}
+
+function addSkill() {
+  const val = newSkill.value.trim()
+  if (val && !profileForm.skills.includes(val) && profileForm.skills.length < 10) {
+    profileForm.skills.push(val)
+    newSkill.value = ''
+  }
+}
+
+function removeSkill(tag) {
+  profileForm.skills = profileForm.skills.filter(s => s !== tag)
 }
 
 function triggerAvatarUpload() {
@@ -248,32 +292,78 @@ function cancelCrop() {
 
 async function confirmCrop() {
   try {
-    profileForm.avatarUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
+    const croppedDataUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
+    // Convert dataUrl to Blob
+    const response_blob = await fetch(croppedDataUrl)
+    const blob = await response_blob.blob()
+    const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' })
+
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await api.post('/auth/profile/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+
+    const data = response.data?.data || {}
+    userStore.setUserInfo(data)
+    profileForm.avatarUrl = data.avatarUrl
     profileForm.removeAvatar = false
-    userStore.setUserInfo({ ...userStore.$state, avatarUrl: profileForm.avatarUrl })
     cropDialogVisible.value = false
-  } catch {
-    ElMessage.error('Avatar crop failed.')
+    ElMessage.success('Avatar updated successfully')
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Avatar upload failed.')
   }
 }
 
-function removeAvatar() {
-  profileForm.avatarUrl = ''
-  profileForm.removeAvatar = true
-  userStore.setUserInfo({ ...userStore.$state, avatarUrl: '' })
+async function setResumeDefault(resumeId) {
+  try {
+    const response = await api.post(`/auth/profile/resumes/${resumeId}/default`)
+    userStore.setUserInfo(response.data?.data || {})
+    await fetchDashboard()
+    syncProfileForm()
+    ElMessage.success('Default resume updated')
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Failed to set default resume')
+  }
 }
 
+async function deleteResume(resumeId) {
+  try {
+    const response = await api.delete(`/auth/profile/resumes/${resumeId}`)
+    userStore.setUserInfo(response.data?.data || {})
+    await fetchDashboard()
+    syncProfileForm()
+    ElMessage.success('Resume deleted')
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Failed to delete resume')
+  }
+}
+
+const resumeItems = computed(() => {
+  const metadata = dashboard.value.student?.resumeMetadata || []
+  return metadata.map((item) => ({
+    id: item.resumeId,
+    name: item.name || 'resume.pdf',
+    url: item.url || '#',
+    date: item.uploadedAt ? String(item.uploadedAt).replace('T', ' ').slice(0, 16) : '-',
+    isDefault: !!item.isDefault
+  }))
+})
+
 function syncProfileForm() {
-  profileForm.name = text(dashboard.value.student?.name) || userStore.username || ''
-  profileForm.email = dashboard.value.student?.email || ''
-  profileForm.phone = dashboard.value.student?.phone || ''
-  profileForm.department = text(dashboard.value.student?.department) || ''
-  profileForm.major = text(dashboard.value.student?.major) || ''
-  profileForm.grade = dashboard.value.student?.grade || 'JUNIOR'
-  profileForm.studentNo = dashboard.value.student?.studentNo || ''
-  profileForm.contactAddress = dashboard.value.student?.contactAddress || ''
-  profileForm.profileSummary = text(dashboard.value.student?.profileSummary) || ''
-  profileForm.avatarUrl = dashboard.value.student?.avatarUrl || userStore.avatarUrl || ''
+  const student = dashboard.value.student || {}
+  profileForm.name = text(student.name) || userStore.name || ''
+  profileForm.email = student.email || ''
+  profileForm.phone = student.phone || ''
+  profileForm.department = text(student.department) || ''
+  profileForm.major = text(student.major) || ''
+  profileForm.grade = student.grade || 'JUNIOR'
+  profileForm.studentNo = student.studentNo || ''
+  profileForm.contactAddress = student.contactAddress || ''
+  profileForm.profileSummary = text(student.profileSummary) || ''
+  profileForm.skills = Array.isArray(student.skills) ? [...student.skills] : []
+  profileForm.avatarUrl = student.avatarUrl || userStore.avatarUrl || ''
   profileForm.removeAvatar = false
   initialProfile.value = JSON.stringify(profileForm)
   resetErrors()
@@ -282,6 +372,11 @@ function syncProfileForm() {
 async function handleResumeFileChange(event) {
   const file = event.target?.files?.[0]
   if (!file) return
+  if (resumeItems.value.length >= 5) {
+    ElMessage.warning('Maximum 5 resumes allowed')
+    event.target.value = ''
+    return
+  }
   if (!file.name.toLowerCase().endsWith('.pdf')) {
     ElMessage.error('仅支持上传 PDF 文件')
     event.target.value = ''
@@ -319,9 +414,9 @@ async function handleResumeFileChange(event) {
 
 async function saveProfile() {
   if (!validateRequired()) return
-  if (phoneInvalid.value || addressInvalid.value) return
+  if (phoneInvalid.value || emailInvalid.value || addressInvalid.value) return
   if (!changed.value) {
-    ElMessage.warning('进行更改或取消')
+    ElMessage.warning('No changes detected.')
     return
   }
   try {
@@ -333,6 +428,7 @@ async function saveProfile() {
       grade: profileForm.grade,
       contactAddress: profileForm.contactAddress,
       profileSummary: profileForm.profileSummary,
+      skills: profileForm.skills,
       avatarUrl: profileForm.removeAvatar ? null : profileForm.avatarUrl,
       removeAvatar: profileForm.removeAvatar,
       phone: profileForm.phone.trim(),
@@ -340,7 +436,7 @@ async function saveProfile() {
     })
     const data = response.data?.data || {}
     userStore.setUserInfo(data)
-    ElMessage.success('信息已保存')
+    ElMessage.success('Information saved successfully')
     await fetchDashboard()
     syncProfileForm()
   } catch (error) {
@@ -348,8 +444,10 @@ async function saveProfile() {
   }
 }
 
+import { useRouter } from 'vue-router'
+const router = useRouter()
 function resetProfileForm() {
-  syncProfileForm()
+  router.push('/student/dashboard')
 }
 
 onMounted(async () => {
@@ -423,6 +521,51 @@ onMounted(async () => {
   background: #ff6767 !important;
   border-color: #ff6767 !important;
   color: #fff !important;
+}
+
+.avatar-container {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 2px solid #ececf2;
+}
+
+.text-avatar {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.large-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.document-item .action-link,
+.document-item .delete-link {
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.document-item .action-link {
+  color: #3b82f6;
+}
+
+.upload-box.disabled {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: not-allowed !important;
 }
 
 @media (max-width: 900px) {

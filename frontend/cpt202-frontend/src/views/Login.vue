@@ -36,22 +36,51 @@
             Sign In
           </el-button>
 
-          <div class="secondary-line">
-            No account yet?
-            <router-link to="/register">Create one</router-link>
+          <div style="display: flex; justify-content: space-between; margin-top: 16px; color: #8a8da8;">
+            <div>
+              No account yet?
+              <router-link to="/register">Create one</router-link>
+            </div>
+            <el-button type="primary" link @click="openForgotPassword">Forgot Password?</el-button>
           </div>
         </div>
+
+      <el-dialog v-model="forgot.visible" title="Reset Password" width="450px" :close-on-click-modal="false" class="forgot-dialog">
+        <div v-if="forgot.step === 1" class="step-content">
+          <p class="dialog-desc">Enter your username, email, or phone to find your account.</p>
+          <el-input v-model="forgot.account" placeholder="Username / Email / Phone" size="large" />
+          <div class="dialog-actions">
+            <el-button type="primary" size="large" :loading="forgot.loading" @click="fetchQuestions">Next</el-button>
+          </div>
+        </div>
+
+        <div v-if="forgot.step === 2" class="step-content">
+          <p class="dialog-desc">Answer the security questions to verify your identity.</p>
+          <div v-for="(q, index) in forgot.questions" :key="index" class="question-item">
+            <label>{{ q }}</label>
+            <el-input v-model="forgot.answers[q]" placeholder="Your answer" size="large" />
+          </div>
+          <div class="dialog-actions">
+            <el-button @click="forgot.step = 1">Back</el-button>
+            <el-button type="primary" size="large" @click="forgot.step = 3">Next</el-button>
+          </div>
+        </div>
+
+        <div v-if="forgot.step === 3" class="step-content">
+          <p class="dialog-desc">Set a new password for your account.</p>
+          <el-input v-model="forgot.newPassword" type="password" show-password placeholder="New Password" size="large" />
+          <el-input v-model="forgot.confirmPassword" type="password" show-password placeholder="Confirm New Password" size="large" style="margin-top: 12px;" />
+          <div class="dialog-actions">
+            <el-button @click="forgot.step = 2">Back</el-button>
+            <el-button type="primary" size="large" :loading="forgot.loading" @click="resetPassword">Reset Password</el-button>
+          </div>
+        </div>
+      </el-dialog>
 
         <div v-if="hintState.visible" class="hint-card">
           <strong>Password hint keyword</strong>
           <p>{{ hintState.keyword }}</p>
           <span>Triggered after 3 failed login attempts.</span>
-        </div>
-
-        <div class="quick-tip">
-          <span>`kanon.zhang24` / `Password123!`</span>
-          <span>`prof.sun` / `Password123!`</span>
-          <span>`ADMIN` / `Xjtu2026!`</span>
         </div>
       </el-form>
     </div>
@@ -77,6 +106,77 @@ const hintState = reactive({
   visible: false,
   keyword: ''
 })
+
+const forgot = reactive({
+  visible: false,
+  step: 1,
+  loading: false,
+  account: '',
+  questions: [],
+  answers: {},
+  newPassword: '',
+  confirmPassword: ''
+})
+
+function openForgotPassword() {
+  forgot.visible = true
+  forgot.step = 1
+  forgot.account = ''
+  forgot.questions = []
+  forgot.answers = {}
+  forgot.newPassword = ''
+  forgot.confirmPassword = ''
+}
+
+async function fetchQuestions() {
+  if (!forgot.account.trim()) {
+    ElMessage.warning('Please enter your account.')
+    return
+  }
+  forgot.loading = true
+  try {
+    const response = await api.get(`/auth/security-questions/${forgot.account.trim()}`)
+    const { code, data, message } = response.data || {}
+    if (code === 200 && data) {
+      forgot.questions = data
+      forgot.answers = {}
+      data.forEach(q => forgot.answers[q] = '')
+      forgot.step = 2
+    } else {
+      ElMessage.error(message || 'Failed to fetch questions.')
+    }
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Account not found or no security questions set.')
+  } finally {
+    forgot.loading = true
+    forgot.loading = false
+  }
+}
+
+async function resetPassword() {
+  if (!forgot.newPassword || forgot.newPassword !== forgot.confirmPassword) {
+    ElMessage.warning('Passwords do not match.')
+    return
+  }
+  forgot.loading = true
+  try {
+    const response = await api.post('/auth/reset-password', {
+      loginId: forgot.account,
+      securityQuestions: forgot.answers,
+      newPassword: forgot.newPassword
+    })
+    if (response.data?.code === 200) {
+      ElMessage.success('Password reset successfully.')
+      forgot.visible = false
+    } else {
+      ElMessage.error(response.data?.message || 'Reset failed.')
+    }
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Verification failed.')
+  } finally {
+    forgot.loading = false
+  }
+}
 
 const identityRouteMap = {
   STUDENT: '/student',
@@ -137,7 +237,12 @@ async function handleLogin() {
     }
 
     ElMessage.success(message || 'Login successful.')
-    await router.push(targetRoute)
+    const redirect = router.currentRoute.value.query.redirect
+    if (redirect && typeof redirect === 'string' && redirect.startsWith('/')) {
+      await router.push(redirect)
+    } else {
+      await router.push(targetRoute)
+    }
   } catch (error) {
     const responseData = error.response?.data
     await handleLoginFailure(responseData?.message || error.message || 'Login request failed.', responseData?.data)
@@ -249,6 +354,34 @@ async function handleLoginFailure(message, data) {
 .hint-card p,
 .hint-card span {
   margin: 0;
+}
+
+.forgot-dialog .step-content {
+  padding: 10px 0;
+}
+
+.forgot-dialog .dialog-desc {
+  color: #8a8da8;
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.forgot-dialog .question-item {
+  margin-bottom: 20px;
+}
+
+.forgot-dialog .question-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #23306b;
+}
+
+.forgot-dialog .dialog-actions {
+  margin-top: 30px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 .quick-tip {

@@ -21,7 +21,8 @@ api.interceptors.response.use(
       localStorage.removeItem('user-token')
       localStorage.removeItem('user-info')
       if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.href = '/login?redirect=' + redirect
       }
     }
     return Promise.reject(error)

@@ -32,7 +32,7 @@ function readStoredUserInfo() {
 }
 
 function checkStudentProfileComplete(info = {}) {
-  return !!(info.name && info.department && info.major && info.grade)
+  return !!(info.name && info.studentNo && info.department && info.major && info.grade)
 }
 
 export const useUserStore = defineStore('user', () => {
@@ -79,17 +79,30 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function setUserInfo(info = {}) {
-    accountId.value = info.accountId ?? null
-    identity.value = info.identity ?? ''
-    username.value = info.username ?? info.displayName ?? ''
-    name.value = info.name ?? info.displayName ?? info.username ?? ''
-    avatarUrl.value = info.avatarUrl || ''
-    preferredLanguage.value = info.preferredLanguage || 'ENGLISH'
+    if (info.accountId !== undefined) accountId.value = info.accountId
+    if (info.identity !== undefined) identity.value = info.identity
+    if (info.username !== undefined) username.value = info.username
+    else if (info.displayName !== undefined && !username.value) username.value = info.displayName
 
-    if (info.identity === 'STUDENT') {
-      isProfileComplete.value = checkStudentProfileComplete(info)
-    } else if (info.identity === 'TEACHER') {
-      isProfileComplete.value = !!(info.name && info.department)
+    if (info.name !== undefined) name.value = info.name
+    else if (info.displayName !== undefined) name.value = info.displayName
+
+    if (info.avatarUrl !== undefined) avatarUrl.value = info.avatarUrl
+    if (info.preferredLanguage !== undefined) preferredLanguage.value = info.preferredLanguage
+
+    const currentInfo = {
+      name: name.value,
+      identity: identity.value,
+      studentNo: info.studentNo ?? storedUser.studentNo,
+      department: info.department ?? storedUser.department,
+      major: info.major ?? storedUser.major,
+      grade: info.grade ?? storedUser.grade
+    }
+
+    if (identity.value === 'STUDENT') {
+      isProfileComplete.value = checkStudentProfileComplete({ ...info, ...currentInfo })
+    } else if (identity.value === 'TEACHER') {
+      isProfileComplete.value = !!(name.value && (info.department || storedUser.department))
     } else {
       isProfileComplete.value = true
     }

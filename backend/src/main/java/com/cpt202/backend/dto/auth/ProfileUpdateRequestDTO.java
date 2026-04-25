@@ -25,6 +25,7 @@ public class ProfileUpdateRequestDTO {
     private Boolean removeAvatar;
     private String studentNo;
     private String contactAddress;
+    private List<String> skills;
     private List<String> resumeLinks;
     private List<Map<String, Object>> resumeMetadata;
 

@@ -320,20 +320,63 @@ public class AccountService {
     }
 
     @Transactional
+    public Result<UserInfoResponseDTO> uploadAvatar(Long accountId, MultipartFile file, HttpServletRequest servletRequest) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty()) {
+            return Result.failure(404, "Account not found");
+        }
+        if (file == null || file.isEmpty()) {
+            return Result.failure(400, "Please select a file");
+        }
+        String originalName = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
+        if (!originalName.endsWith(".png") && !originalName.endsWith(".jpg") && !originalName.endsWith(".jpeg")) {
+            return Result.failure(400, "Only PNG, JPG, and JPEG formats are allowed");
+        }
+        if (file.getSize() > 5L * 1024 * 1024) {
+            return Result.failure(400, "Image size exceeds 5MB limit");
+        }
+
+        Account account = accountOptional.get();
+        try {
+            Path uploadDir = Paths.get("uploads", "avatars");
+            Files.createDirectories(uploadDir);
+            String extension = originalName.substring(originalName.lastIndexOf("."));
+            String safeName = accountId + "_" + UUID.randomUUID() + extension;
+            Path targetPath = uploadDir.resolve(safeName);
+            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+            String publicUrl = "/uploads/avatars/" + safeName;
+
+            if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
+                account.getStudent().setAvatarUrl(publicUrl);
+                studentRepository.save(account.getStudent());
+            } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
+                account.getTeacher().setAvatarUrl(publicUrl);
+                teacherRepository.save(account.getTeacher());
+            }
+
+            operationLogService.log(accountId, "AVATAR_UPLOADED", account.getUsername(), "User avatar uploaded", true, servletRequest);
+            return getCurrentUserInfo(accountId);
+        } catch (IOException exception) {
+            log.error("Failed to upload avatar for account {}", accountId, exception);
+            return Result.failure(500, "Avatar upload failed");
+        }
+    }
+
+    @Transactional
     public Result<UserInfoResponseDTO> uploadStudentResume(Long accountId, MultipartFile file, HttpServletRequest servletRequest) {
         Optional<Account> accountOptional = accountRepository.findById(accountId);
         if (accountOptional.isEmpty()) {
             return Result.failure(404, "Account not found");
         }
         if (file == null || file.isEmpty()) {
-            return Result.failure(400, "请选择文件");
+            return Result.failure(400, "Please select a file");
         }
         String originalName = file.getOriginalFilename() == null ? "resume.pdf" : file.getOriginalFilename();
         if (!originalName.toLowerCase().endsWith(".pdf")) {
-            return Result.failure(400, "仅支持上传 PDF 文件");
+            return Result.failure(400, "Only PDF files are allowed");
         }
         if (file.getSize() > 5L * 1024 * 1024) {
-            return Result.failure(400, "文件大小超过5MB限制");
+            return Result.failure(400, "File size exceeds 5MB limit");
         }
 
         Account account = accountOptional.get();
@@ -342,25 +385,30 @@ public class AccountService {
         }
 
         Student student = account.getStudent();
+        List<Map<String, Object>> resumeMetadata = student.getResumeMetadata() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeMetadata());
+        if (resumeMetadata.size() >= 5) {
+            return Result.failure(400, "Maximum 5 resumes allowed");
+        }
+
         try {
             Path uploadDir = Paths.get("uploads", "resumes");
             Files.createDirectories(uploadDir);
-            String safeName = UUID.randomUUID() + ".pdf";
+            String resumeId = UUID.randomUUID().toString();
+            String safeName = resumeId + ".pdf";
             Path targetPath = uploadDir.resolve(safeName);
             Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
             String publicUrl = "/uploads/resumes/" + safeName;
 
             List<String> resumeLinks = student.getResumeLinks() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeLinks());
-            List<Map<String, Object>> resumeMetadata = student.getResumeMetadata() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeMetadata());
-
-            resumeLinks.clear();
             resumeLinks.add(publicUrl);
-            resumeMetadata.clear();
+
             Map<String, Object> item = new LinkedHashMap<>();
+            item.put("resumeId", resumeId);
             item.put("name", originalName);
             item.put("url", publicUrl);
             item.put("uploadedAt", LocalDateTime.now().toString());
             item.put("size", file.getSize());
+            item.put("isDefault", resumeMetadata.isEmpty()); // First one is default
             resumeMetadata.add(item);
 
             student.setResumeLinks(resumeLinks);
@@ -370,8 +418,81 @@ public class AccountService {
             return getCurrentUserInfo(accountId);
         } catch (IOException exception) {
             log.error("Failed to upload resume for account {}", accountId, exception);
-            return Result.failure(500, "简历上传失败");
+            return Result.failure(500, "Resume upload failed");
         }
+    }
+
+    @Transactional
+    public Result<UserInfoResponseDTO> deleteResume(Long accountId, String resumeId, HttpServletRequest servletRequest) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty() || accountOptional.get().getStudent() == null) {
+            return Result.failure(404, "Student not found");
+        }
+
+        Student student = accountOptional.get().getStudent();
+        List<Map<String, Object>> metadata = student.getResumeMetadata();
+        if (metadata == null) return Result.failure(404, "Resume not found");
+
+        Map<String, Object> toDelete = null;
+        for (Map<String, Object> item : metadata) {
+            if (resumeId.equals(item.get("resumeId"))) {
+                toDelete = item;
+                break;
+            }
+        }
+
+        if (toDelete == null) return Result.failure(404, "Resume not found");
+
+        metadata.remove(toDelete);
+        String url = (String) toDelete.get("url");
+        if (student.getResumeLinks() != null) {
+            student.getResumeLinks().remove(url);
+        }
+
+        // Delete physical file
+        try {
+            Path filePath = Paths.get(".").resolve(url.startsWith("/") ? url.substring(1) : url);
+            Files.deleteIfExists(filePath);
+        } catch (IOException e) {
+            log.warn("Failed to delete physical file: {}", url);
+        }
+
+        // If deleted default, pick another one
+        if (Boolean.TRUE.equals(toDelete.get("isDefault")) && !metadata.isEmpty()) {
+            metadata.get(0).put("isDefault", true);
+        }
+
+        studentRepository.save(student);
+        operationLogService.log(accountId, "RESUME_DELETED", accountOptional.get().getUsername(), "Student resume deleted", true, servletRequest);
+        return getCurrentUserInfo(accountId);
+    }
+
+    @Transactional
+    public Result<UserInfoResponseDTO> setDefaultResume(Long accountId, String resumeId, HttpServletRequest servletRequest) {
+        Optional<Account> accountOptional = accountRepository.findById(accountId);
+        if (accountOptional.isEmpty() || accountOptional.get().getStudent() == null) {
+            return Result.failure(404, "Student not found");
+        }
+
+        Student student = accountOptional.get().getStudent();
+        List<Map<String, Object>> metadata = student.getResumeMetadata();
+        if (metadata == null) return Result.failure(404, "Resume not found");
+
+        boolean found = false;
+        for (Map<String, Object> item : metadata) {
+            if (resumeId.equals(item.get("resumeId"))) {
+                item.put("isDefault", true);
+                found = true;
+            } else {
+                item.put("isDefault", false);
+            }
+        }
+
+        if (!found) return Result.failure(404, "Resume not found");
+
+        studentRepository.save(student);
+        operationLogService.log(accountId, "RESUME_DEFAULT_SET", accountOptional.get().getUsername(), "Student default resume set", true, servletRequest);
+        return getCurrentUserInfo(accountId);
     }
 
     @Transactional
@@ -384,10 +505,16 @@ public class AccountService {
         Account account = accountOptional.get();
 
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            account.setEmail(request.getEmail());
+            if (accountRepository.existsByEmailAndAccountIdNot(request.getEmail().trim(), accountId)) {
+                return Result.failure(400, "Email already exists");
+            }
+            account.setEmail(request.getEmail().trim());
         }
         if (request.getPhone() != null && !request.getPhone().isBlank()) {
-            account.setPhone(request.getPhone());
+            if (accountRepository.existsByPhoneAndAccountIdNot(request.getPhone().trim(), accountId)) {
+                return Result.failure(400, "Phone already exists");
+            }
+            account.setPhone(request.getPhone().trim());
         }
         if (request.getPreferredLanguage() != null) {
             account.setPreferredLanguage(request.getPreferredLanguage());
@@ -402,6 +529,7 @@ public class AccountService {
             if (request.getStudentNo() != null) student.setStudentNo(request.getStudentNo());
             if (request.getContactAddress() != null) student.setContactAddress(request.getContactAddress());
             if (request.getProfileSummary() != null) student.setProfileSummary(request.getProfileSummary());
+            if (request.getSkills() != null) student.setSkills(request.getSkills());
             if (request.getResumeLinks() != null) student.setResumeLinks(request.getResumeLinks());
             if (request.getResumeMetadata() != null) student.setResumeMetadata(request.getResumeMetadata());
             if (Boolean.TRUE.equals(request.getRemoveAvatar())) {

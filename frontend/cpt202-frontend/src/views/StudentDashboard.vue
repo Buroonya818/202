@@ -70,6 +70,7 @@ import {
   User
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import api from '@/lib/api'
 import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
 import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
@@ -99,8 +100,14 @@ const menuItems = computed(() => [
 let timerId = null
 
 async function logout() {
-  userStore.logout()
-  await router.push('/login')
+  try {
+    await api.post('/auth/logout')
+  } catch (error) {
+    console.error('Logout API failed:', error)
+  } finally {
+    userStore.logout()
+    await router.push('/login')
+  }
 }
 
 function onAcknowledged(noticeId) {

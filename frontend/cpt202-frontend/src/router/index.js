@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -81,10 +82,13 @@ router.beforeEach((to) => {
   const token = localStorage.getItem('user-token') || ''
   const rawUserInfo = localStorage.getItem('user-info')
   let identity = ''
+  let isProfileComplete = true
 
   if (rawUserInfo) {
     try {
-      identity = JSON.parse(rawUserInfo)?.identity || ''
+      const parsed = JSON.parse(rawUserInfo)
+      identity = parsed?.identity || ''
+      isProfileComplete = !!parsed?.isProfileComplete
     } catch {
       localStorage.removeItem('user-info')
     }
@@ -92,6 +96,11 @@ router.beforeEach((to) => {
 
   if (to.meta.requiresAuth && !token) {
     return '/login'
+  }
+
+  // Block incomplete-profile students from accessing child routes
+  if (to.path.startsWith('/student') && to.path !== '/student' && identity === 'STUDENT' && !isProfileComplete) {
+    return '/student'
   }
 
   if (to.meta.guestOnly && token) {

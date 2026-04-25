@@ -83,9 +83,15 @@ export function useStudentDashboard() {
   }
 
   function completionPercent(student = dashboard.value.student || {}) {
-    const requiredFields = [student.name, student.studentNo, student.email, student.phone]
+    const requiredFields = [
+      student.name,
+      student.studentNo,
+      student.department,
+      student.major,
+      student.grade
+    ]
     const completeCount = requiredFields.filter((item) => typeof item === 'string' ? item.trim() : !!item).length
-    return Math.round((completeCount / 4) * 100)
+    return Math.round((completeCount / 5) * 100)
   }
 
   function isProfileReady(student = dashboard.value.student || {}) {

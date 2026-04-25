@@ -74,3 +74,5 @@
 - **字段对齐**：`TeacherApplicationsView` 依赖复杂的 `student` 对象嵌套。需确保后端在 `dashboard` 数据中完整返回了 `skills`, `department`, `major`, `grade` 等。
 - **盲审模式逻辑**：代码中出现了 `dashboard.policy?.blindRecruiting`。在盲审开启时，需确保前端 logic 正确隐藏了学生姓名和敏感信息（后端应负责数据脱敏，前端负责 UI 遮蔽）。
 - **简历预览**：目前代码中是 `mock-line`。未来需考虑如何真正预览 PDF/DOC 文档。
+
+这里的逻辑是未来从数据库中获得，从申请的学生里获得。只不过当前数据库里没有学生的简历

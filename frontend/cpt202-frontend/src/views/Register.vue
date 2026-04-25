@@ -67,7 +67,7 @@
             <el-input v-model="form.department" placeholder="e.g. Computer Science" :prefix-icon="OfficeBuilding" />
           </el-form-item>
 
-          <el-form-item v-if="form.identity === 'STUDENT'" label="Major">
+          <el-form-item v-if="form.identity === 'STUDENT'" label="Major" prop="major">
             <el-input v-model="form.major" placeholder="e.g. Software Engineering" />
           </el-form-item>
         </div>
@@ -135,6 +135,14 @@ const validateOptionalPhone = (_rule, value, callback) => {
   callback()
 }
 
+const validateMajor = (_rule, value, callback) => {
+  if (form.identity === 'STUDENT' && !value?.trim()) {
+    callback(new Error('Please enter your major'))
+    return
+  }
+  callback()
+}
+
 const rules = {
   username: [
     { required: true, message: 'Please enter a username', trigger: 'blur' },
@@ -150,7 +158,8 @@ const rules = {
   phone: [{ validator: validateOptionalPhone, trigger: 'blur' }],
   identity: [{ required: true, message: 'Please choose an identity', trigger: 'change' }],
   name: [{ required: true, message: 'Please enter your real name', trigger: 'blur' }],
-  department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }]
+  department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }],
+  major: [{ validator: validateMajor, trigger: 'blur' }]
 }
 
 async function handleRegister() {
