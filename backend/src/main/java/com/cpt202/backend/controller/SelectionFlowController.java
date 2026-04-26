@@ -11,7 +11,13 @@ import com.cpt202.backend.dto.flow.OfferDecisionRequest;
 import com.cpt202.backend.dto.flow.ProjectDetailResponse;
 import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
+import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
+import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
+import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
+import com.cpt202.backend.dto.flow.StudentMessagesResponse;
+import com.cpt202.backend.dto.flow.StudentOverviewResponse;
+import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
@@ -52,6 +58,55 @@ public class SelectionFlowController {
         return selectionFlowService.getStudentDashboard(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
     }
 
+    @GetMapping("/student/overview")
+    public Result<StudentOverviewResponse> getStudentOverview(HttpServletRequest request) {
+        return selectionFlowService.getStudentOverview(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/student/projects")
+    public Result<StudentProjectsResponse> getStudentProjects(
+        HttpServletRequest request,
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String department,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String teacherName,
+        @RequestParam(required = false) Integer quota
+    ) {
+        return selectionFlowService.getStudentProjects(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @GetMapping("/student/favorites")
+    public Result<StudentProjectsResponse> getStudentFavoriteProjects(
+        HttpServletRequest request,
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String department,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String teacherName,
+        @RequestParam(required = false) Integer quota
+    ) {
+        return selectionFlowService.getStudentFavoriteProjects(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @GetMapping("/student/applications")
+    public Result<StudentApplicationsResponse> getStudentApplications(HttpServletRequest request) {
+        return selectionFlowService.getStudentApplications(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/student/application-summary")
+    public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(HttpServletRequest request) {
+        return selectionFlowService.getStudentApplicationSummary(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/student/messages")
+    public Result<StudentMessagesResponse> getStudentMessages(HttpServletRequest request) {
+        return selectionFlowService.getStudentMessages(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/student/delegated-reviews")
+    public Result<StudentDelegatedReviewsResponse> getStudentDelegatedReviews(HttpServletRequest request) {
+        return selectionFlowService.getStudentDelegatedReviews(getCurrentAccountId(request));
+    }
+
     @GetMapping("/student/notifications")
     public Result<FlowNotificationResponse> getStudentNotifications(HttpServletRequest request) {
         return selectionFlowService.getStudentNotifications(getCurrentAccountId(request));
@@ -69,10 +124,21 @@ public class SelectionFlowController {
 
     @GetMapping("/showcase")
     public Result<ShowcaseDashboardResponse> getShowcaseDashboard(
+        HttpServletRequest request,
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) Integer year
     ) {
-        return selectionFlowService.getShowcaseDashboard(keyword, year);
+        return selectionFlowService.getShowcaseDashboard(getCurrentAccountId(request), keyword, year);
+    }
+
+    @PostMapping("/showcase/{projectCode}/like")
+    public Result<Void> likeShowcaseProject(HttpServletRequest request, @PathVariable String projectCode) {
+        return selectionFlowService.likeShowcaseProject(getCurrentAccountId(request), projectCode);
+    }
+
+    @DeleteMapping("/showcase/{projectCode}/like")
+    public Result<Void> unlikeShowcaseProject(HttpServletRequest request, @PathVariable String projectCode) {
+        return selectionFlowService.unlikeShowcaseProject(getCurrentAccountId(request), projectCode);
     }
 
     @PostMapping("/student/applications")

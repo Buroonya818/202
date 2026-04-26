@@ -92,7 +92,7 @@
 
     const dashboard = ref({})
     const delegateDrafts = reactive({})
-    const DEMO_MODE = true
+    const DEMO_MODE = false
 
     async function fetchDashboard() {
       try {

@@ -84,4 +84,13 @@ public class Module4ApiException extends RuntimeException {
     ) {
         return new Module4ApiException(HttpStatus.CONFLICT, code, message, details, nextAction);
     }
+
+    public static Module4ApiException gone(
+        String code,
+        String message,
+        List<String> details,
+        String nextAction
+    ) {
+        return new Module4ApiException(HttpStatus.GONE, code, message, details, nextAction);
+    }
 }

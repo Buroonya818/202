@@ -22,7 +22,7 @@
               <h4>{{ text(application.projectTitle) }}</h4>
               <p>{{ applicationHint(application) }}</p>
             </div>
-            <span class="status" :class="statusClass(application.status)">{{ statusText(application.status) }}</span>
+            <span class="status" :class="phaseClass(applicationPhase(application))">{{ phaseText(applicationPhase(application)) }}</span>
             <button class="text-btn" @click="router.push('/student/tracker')">查看</button>
           </div>
         </div>
@@ -92,20 +92,36 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useStudentDashboard } from '@/composables/useStudentDashboard'
+import { useStudentOverview } from '@/composables/useStudentOverview'
 import { useFlowNotifications } from '@/composables/useFlowNotifications'
 
 const router = useRouter()
-const { dashboard, fetchDashboard, text, teacherLine, statusText, statusClass, formatDateTime, formatDate, completionPercent } = useStudentDashboard()
+const {
+  overview: dashboard,
+  fetchOverview: fetchDashboard,
+  text,
+  teacherLine,
+  applicationPhase,
+  phaseText,
+  phaseClass,
+  formatDateTime,
+  formatDate,
+  completionPercent
+} = useStudentOverview()
 const { fetchStudentNotifications } = useFlowNotifications()
 
-const featuredProjects = computed(() => (dashboard.value.projects || []).slice(0, 3))
+const featuredProjects = computed(() => dashboard.value.featuredProjects || [])
 
 function projectTags(project) {
   return (project.tags || []).slice(0, 3).length ? (project.tags || []).slice(0, 3) : (project.requiredSkills || []).slice(0, 3)
 }
 
 function applicationHint(application) {
+  const phase = applicationPhase(application)
+  if (phase === 'INTERVIEW_INVITED') return 'Interview invitation received'
+  if (phase === 'INTERVIEW_CONFIRMED') return `Interview confirmed: ${formatDateTime(application.selectedInterviewSlot)}`
+  if (phase === 'INTERVIEW_DECLINED') return 'Interview invitation declined'
+  if (phase === 'OFFER_SENT') return `Offer expires: ${formatDateTime(application.offerExpireAt)}`
   if (application.interviewSlots?.length && application.interviewAccepted == null) return '已收到面试邀请'
   if (application.offerExpireAt) return `录取截止：${formatDateTime(application.offerExpireAt)}`
   return `提交时间：${formatDateTime(application.applyTime)}`

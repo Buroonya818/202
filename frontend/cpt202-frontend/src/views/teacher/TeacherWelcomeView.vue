@@ -116,13 +116,14 @@
     import { computed, onMounted, ref } from 'vue'
     import { useRouter } from 'vue-router'
     import api from '@/lib/api'
+    import { deriveApplicationPhase } from '@/composables/studentFlowShared'
 
     const router = useRouter()
     const dashboard = ref({})
     const DEMO_MODE = false
 
     const pendingApplications = computed(() =>
-      (dashboard.value.applications || []).filter((item) => item.status === 'PENDING').length
+      (dashboard.value.applications || []).filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
     )
 
     const timelineItems = computed(() => {
@@ -130,7 +131,7 @@
       const applications = dashboard.value.applications || []
       const projects = dashboard.value.projects || []
 
-      const pendingList = applications.filter((item) => item.status === 'PENDING')
+      const pendingList = applications.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED')
       if (pendingList.length) {
         const first = pendingList[0]
         items.push({
@@ -157,7 +158,7 @@
         })
       }
 
-      if (applications.some((item) => item.status === 'WAITLIST')) {
+      if (applications.some((item) => deriveApplicationPhase(item) === 'OFFER_SENT')) {
         items.push({
           kind: 'follow',
           title: '候补名单中仍有可继续跟进的申请',
@@ -173,16 +174,16 @@
 
     const agendaItems = computed(() => {
       const acceptedInterviews = (dashboard.value.applications || [])
-        .filter((item) => item.interviewAccepted === true && item.selectedInterviewSlot)
+        .filter((item) => deriveApplicationPhase(item) === 'INTERVIEW_CONFIRMED' && item.selectedInterviewSlot)
         .slice(0, 5)
 
-      return acceptedInterviews.map((item, index) => ({
+      return acceptedInterviews.map((item) => ({
         time: String(item.selectedInterviewSlot),
-        mode: index % 2 === 0 ? '线上' : '线下',
+        mode: item.interviewMode === 'offline' ? 'Offline' : 'Online',
         student: item.student?.name || '匿名同学',
         project: item.projectTitle || item.projectCode || '未命名项目',
-        link: index % 2 === 0 ? 'https://meeting.example.com/demo-room' : '',
-        location: index % 2 === 0 ? '' : 'SA 楼 348 办公室'
+        link: item.interviewMode === 'offline' ? '' : (item.interviewLocationOrLink || ''),
+        location: item.interviewMode === 'offline' ? (item.interviewLocationOrLink || 'Location TBD') : ''
       }))
     })
 

@@ -1,5 +1,6 @@
 package com.cpt202.backend.dto.flow;
 
+import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -67,6 +68,7 @@ public record TeacherDashboardResponse(
         Long applicationId,
         String projectCode,
         String projectTitle,
+        ApplicationPhase phase,
         ApplicationStatus status,
         ProjectMemberRole assignedRole,
         Integer waitingRank,
@@ -78,6 +80,8 @@ public record TeacherDashboardResponse(
         List<String> interviewSlots,
         String selectedInterviewSlot,
         Boolean interviewAccepted,
+        String interviewMode,
+        String interviewLocationOrLink,
         boolean secondRoundApplication,
         boolean specialApproval,
         Long specialRequestId,

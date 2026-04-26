@@ -99,8 +99,8 @@
                             </div>
                             <h3>{{ isChinese ? '项目成果筹备中' : 'Results in Progress' }}</h3>
                             <p>
-                                {{ isChinese 
-                                    ? '抱歉，该项目目前尚未上传最终海报或展示结果。您可以关注项目动态，或稍后再来查看。' 
+                                {{ isChinese
+                                    ? '抱歉，该项目目前尚未上传最终海报或展示结果。您可以关注项目动态，或稍后再来查看。'
                                     : 'Sorry, the final poster or showcase results for this project haven\'t been uploaded yet. Please stay tuned or check back later.' }}
                             </p>
                         </div>
@@ -116,7 +116,7 @@
                 </section>
             </div>
 
-            <div class="qa-card">
+            <div v-if="!isTeacher" class="qa-card">
                 <div class="qa-header">
                     <div>
                         <h2>Project Q&A</h2>
@@ -178,517 +178,483 @@
 </template>
 
 <script setup>
-    import { computed, onMounted, ref } from 'vue'
-    import { useRoute, useRouter } from 'vue-router'
-    import { ElMessage } from 'element-plus'
-    import api from '@/lib/api'
-    import { useStudentDashboard } from '@/composables/useStudentDashboard'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useUserStore } from '@/stores/user'
+import api from '@/lib/api'
+import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
-    const route = useRoute()
-    const router = useRouter()
-    const { text, displayList, teacherLine } = useStudentDashboard()
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+const { text, displayList, teacherLine } = useStudentDashboard()
 
-    const loading = ref(true)
-    const project = ref(null)
+const loading = ref(true)
+const project = ref(null)
+const qaList = ref([])
+const newQuestion = ref('')
+const submittingQuestion = ref(false)
+const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const isTeacher = computed(() => userStore.identity === 'TEACHER')
 
-    const qaList = ref([])
-    const newQuestion = ref('')
-    const submittingQuestion = ref(false)
+function projectTags(projectItem) {
+    const tags = displayList(projectItem?.tags)
+    if (tags.length) {
+        return tags.slice(0, 8)
+    }
+    return displayList(projectItem?.requiredSkills).slice(0, 8)
+}
 
-    function projectTags(projectItem) {
-        const tags = displayList(projectItem?.tags)
-        if (tags.length) {
-            return tags.slice(0, 8)
-        }
-        return displayList(projectItem?.requiredSkills).slice(0, 8)
+function loadProjectFromSession() {
+    const cached = sessionStorage.getItem('current-project-detail')
+    if (!cached) {
+        return null
     }
 
-    function loadProjectFromSession() {
-        const cached = sessionStorage.getItem('current-project-detail')
-        if (!cached) {
-            return null
+    try {
+        const parsed = JSON.parse(cached)
+        if (parsed?.projectCode === route.params.projectCode) {
+            return parsed
         }
+        return null
+    } catch {
+        return null
+    }
+}
 
-        try {
-            const parsed = JSON.parse(cached)
-            if (parsed?.projectCode === route.params.projectCode) {
-                return parsed
-            }
-            return null
-        } catch {
-            return null
-        }
+async function fetchProjectDetail() {
+    loading.value = true
+
+    const cachedProject = loadProjectFromSession()
+    if (cachedProject) {
+        project.value = cachedProject
+        loading.value = false
+        return
     }
 
-    async function fetchProjectDetail() {
-        loading.value = true
+    try {
+        const response = await api.get(`/flow/student/projects/${route.params.projectCode}`)
+        project.value = response.data?.data || response.data || null
+    } catch (error) {
+        project.value = null
+        ElMessage.error(error.response?.data?.message || 'Failed to load project detail.')
+    } finally {
+        loading.value = false
+    }
+}
 
-        const cachedProject = loadProjectFromSession()
-        if (cachedProject) {
-            project.value = cachedProject
-            loading.value = false
-            return
-        }
-
-        try {
-            const response = await api.get(`/flow/student/projects/${route.params.projectCode}`)
-            project.value = response.data?.data || response.data || null
-        } catch (error) {
-            project.value = null
-            ElMessage.error(error.response?.data?.message || 'Failed to load project detail.')
-        } finally {
-            loading.value = false
-        }
+function loadQaFromSession() {
+    const key = `project-qa-${route.params.projectCode}`
+    const cached = sessionStorage.getItem(key)
+    if (!cached) {
+        qaList.value = []
+        return
     }
 
-    function loadQaFromSession() {
-        const key = `project-qa-${route.params.projectCode}`
-        const cached = sessionStorage.getItem(key)
-        if (!cached) {
-            qaList.value = []
-            return
-        }
+    try {
+        qaList.value = JSON.parse(cached)
+    } catch {
+        qaList.value = []
+    }
+}
 
-        try {
-            qaList.value = JSON.parse(cached)
-        } catch {
-            qaList.value = []
-        }
+function saveQaToSession() {
+    const key = `project-qa-${route.params.projectCode}`
+    sessionStorage.setItem(key, JSON.stringify(qaList.value))
+}
+
+async function fetchProjectQa() {
+    try {
+        const response = await api.get(`/flow/student/projects/${route.params.projectCode}/questions`)
+        qaList.value = response.data?.data || response.data || []
+        saveQaToSession()
+    } catch {
+        loadQaFromSession()
+    }
+}
+
+async function submitQuestion() {
+    const questionText = newQuestion.value.trim()
+
+    if (!questionText) {
+        ElMessage.warning('Please enter your question first.')
+        return
     }
 
-    function saveQaToSession() {
-        const key = `project-qa-${route.params.projectCode}`
-        sessionStorage.setItem(key, JSON.stringify(qaList.value))
-    }
+    submittingQuestion.value = true
 
-    async function fetchProjectQa() {
-        try {
-            const response = await api.get(`/flow/student/projects/${route.params.projectCode}/questions`)
-            qaList.value = response.data?.data || response.data || []
-            saveQaToSession()
-        } catch {
-            loadQaFromSession()
-        }
-    }
+    try {
+        await api.post(`/flow/student/projects/${route.params.projectCode}/questions`, {
+            question: questionText
+        })
 
-    async function submitQuestion() {
-        const questionText = newQuestion.value.trim()
-
-        if (!questionText) {
-            ElMessage.warning('Please enter your question first.')
-            return
-        }
-
-        submittingQuestion.value = true
-
-        try {
-            await api.post(`/flow/student/projects/${route.params.projectCode}/questions`, {
-                question: questionText
-            })
-
-            ElMessage.success('Question submitted.')
-            newQuestion.value = ''
-            await fetchProjectQa()
-        } catch {
-            qaList.value.unshift({
-                id: Date.now(),
-                question: questionText,
-                answer: '',
-                studentName: 'You',
-                teacherName: ''
-            })
-            saveQaToSession()
-            newQuestion.value = ''
-            ElMessage.success('Question saved locally.')
-        } finally {
-            submittingQuestion.value = false
-        }
-    }
-
-    const posterUrl = computed(() => {
-        return project.value?.posterUrl || ''
-    })
-
-    const hasPoster = computed(() => {
-        return !!posterUrl.value
-    })
-
-    function goBack() {
-        router.back()
-    }
-
-    onMounted(async () => {
-        await fetchProjectDetail()
+        ElMessage.success('Question submitted.')
+        newQuestion.value = ''
         await fetchProjectQa()
-    })
+    } catch {
+        qaList.value.unshift({
+            id: Date.now(),
+            question: questionText,
+            answer: '',
+            studentName: 'You',
+            teacherName: ''
+        })
+        saveQaToSession()
+        newQuestion.value = ''
+        ElMessage.success('Question saved locally.')
+    } finally {
+        submittingQuestion.value = false
+    }
+}
+
+const posterUrl = computed(() => {
+    return project.value?.posterUrl || ''
+})
+
+const hasPoster = computed(() => {
+    return !!posterUrl.value
+})
+
+function goBack() {
+    router.back()
+}
+
+onMounted(async () => {
+    await fetchProjectDetail()
+    if (!isTeacher.value) {
+        await fetchProjectQa()
+    }
+})
 </script>
 
 <style scoped>
-    .project-detail-page {
-        min-height: 100%;
-        padding: 4px 0 24px;
-    }
+.project-detail-page {
+    min-height: 100%;
+    padding: 4px 0 24px;
+}
 
-    .state-card,
-    .detail-card,
-    .qa-card {
-        background: #ffffff;
-        border-radius: 24px;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    }
+.state-card,
+.detail-card,
+.qa-card {
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
 
-    .state-card {
-        padding: 32px;
-    }
+.state-card {
+    padding: 32px;
+}
 
-    .detail-wrapper {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-    }
+.detail-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
 
-    .detail-card,
-    .qa-card {
-        padding: 28px;
-    }
+.detail-card,
+.qa-card {
+    padding: 28px;
+}
 
-    .detail-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 22px;
-    }
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
 
-    .back-btn,
-    .primary-btn {
-        border: none;
-        border-radius: 12px;
-        padding: 10px 18px;
-        font-size: 14px;
-        cursor: pointer;
-        transition: 0.2s ease;
-    }
+.back-btn,
+.primary-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
 
-    .back-btn {
-        background: #eef2ff;
-        color: #243047;
-    }
+.back-btn {
+    background: #eef2ff;
+    color: #243047;
+}
 
-    .primary-btn {
-        background: #ff6767;
-        color: #ffffff;
-    }
+.primary-btn {
+    background: #ff6767;
+    color: #ffffff;
+}
 
-    .primary-btn:disabled {
-        opacity: 0.65;
-        cursor: not-allowed;
-    }
+.primary-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
 
-    .hero-section {
-        display: flex;
-        justify-content: space-between;
-        gap: 18px;
-        margin-bottom: 24px;
-    }
+.hero-section {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 24px;
+}
 
-    .hero-left h1 {
-        margin: 0 0 10px;
-        font-size: 32px;
-        line-height: 1.2;
-        color: #1f2937;
-    }
+.hero-left h1 {
+    margin: 0 0 10px;
+    font-size: 32px;
+    line-height: 1.2;
+    color: #1f2937;
+}
 
-    .detail-code {
-        margin: 0 0 8px;
-        color: #8a8da5;
-        font-size: 14px;
-    }
+.detail-code {
+    margin: 0 0 8px;
+    color: #8a8da5;
+    font-size: 14px;
+}
 
-    .teacher-line {
-        margin: 0 0 14px;
-        color: #5b6475;
-        font-size: 15px;
-    }
+.teacher-line {
+    margin: 0 0 14px;
+    color: #5b6475;
+    font-size: 15px;
+}
 
-    .detail-section {
-        margin-bottom: 22px;
-        padding: 22px;
-        border-radius: 18px;
-        background: #f9fbff;
-    }
+.detail-section {
+    margin-bottom: 22px;
+    padding: 22px;
+    border-radius: 18px;
+    background: #f9fbff;
+}
 
-    .detail-section:last-child {
-        margin-bottom: 0;
-    }
+.detail-section:last-child {
+    margin-bottom: 0;
+}
 
-    .detail-section h2,
-    .qa-header h2 {
-        margin: 0 0 12px;
-        font-size: 20px;
-        color: #243047;
-    }
+.detail-section h2,
+.qa-header h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    color: #243047;
+}
 
-    .detail-section p,
-    .qa-header p {
-        color: #4b5563;
-        line-height: 1.75;
-    }
+.detail-section p,
+.qa-header p {
+    color: #4b5563;
+    line-height: 1.75;
+}
 
+.meta-grid,
+.teacher-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.teacher-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.meta-card,
+.teacher-item {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.meta-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #8a8da5;
+    font-size: 13px;
+}
+
+.tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tag-row span {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.poster-viewer {
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #eceff5;
+}
+
+.poster-link {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #fff1f1;
+    color: #ff6767;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.poster-frame {
+    width: 100%;
+    min-height: 720px;
+    border: none;
+    background: #ffffff;
+}
+
+.section-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.qa-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.qa-form textarea {
+    min-height: 120px;
+    resize: vertical;
+    border-radius: 16px;
+    border: 1px solid #dbe3f0;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #1f2937;
+    background: #f9fbff;
+}
+
+.qa-form-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.empty-state,
+.qa-pending {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.qa-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.qa-item {
+    border-radius: 18px;
+    background: #f9fbff;
+    padding: 18px;
+}
+
+.qa-question,
+.qa-answer {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.qa-answer {
+    margin-top: 14px;
+}
+
+.qa-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.question-badge {
+    background: #6366f1;
+}
+
+.answer-badge {
+    background: #ff6767;
+}
+
+.qa-content {
+    flex: 1;
+}
+
+.qa-text,
+.qa-meta {
+    margin: 0;
+}
+
+.qa-text {
+    color: #1f2937;
+    line-height: 1.75;
+}
+
+.qa-meta {
+    margin-top: 8px;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.premium-empty-state {
+    padding: 8px 0 0;
+}
+
+.empty-gradient-box {
+    border-radius: 20px;
+    padding: 32px 28px;
+    text-align: center;
+    background: linear-gradient(135deg, #fff8f1 0%, #fff1f2 100%);
+    border: 1px solid #fde3e3;
+}
+
+.empty-icon-wrap {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    color: #ff6767;
+    box-shadow: 0 10px 24px rgba(255, 103, 103, 0.12);
+}
+
+.empty-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+}
+
+.empty-gradient-box h3 {
+    margin: 0 0 10px;
+    color: #1f2937;
+}
+
+.empty-gradient-box p {
+    margin: 0;
+    color: #6b7280;
+}
+
+@media (max-width: 900px) {
     .meta-grid,
     .teacher-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-    }
-
-    .teacher-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .meta-card,
-    .teacher-item {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 16px;
-    }
-
-    .meta-label {
-        display: block;
-        margin-bottom: 8px;
-        color: #8a8da5;
-        font-size: 13px;
-    }
-
-    .tag-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .tag-row span {
-        padding: 8px 14px;
-        border-radius: 999px;
-        background: #eef2ff;
-        color: #4338ca;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    .poster-viewer {
-        width: 100%;
-        border-radius: 16px;
-        overflow: hidden;
-        background: #ffffff;
-        border: 1px solid #eceff5;
-    }
-
-    .poster-link {
-        display: inline-block;
-        padding: 8px 14px;
-        border-radius: 10px;
-        background: #fff1f1;
-        color: #ff6767;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    .poster-frame {
-        display: block;
-        width: 100%;
-        height: 900px;
-        border: none;
-        background: #ffffff;
-    }
-
-    .qa-header {
-        margin-bottom: 18px;
-    }
-
-    .qa-form {
-        margin-bottom: 20px;
-    }
-
-    .qa-form textarea {
-        width: 100%;
-        min-height: 120px;
-        padding: 14px;
-        border: 1px solid #d8deea;
-        border-radius: 14px;
-        resize: vertical;
-        box-sizing: border-box;
-        font-size: 14px;
-        font-family: inherit;
-        outline: none;
-    }
-
-    .qa-form-actions {
-        margin-top: 12px;
-        display: flex;
-        justify-content: flex-end;
-    }
-
-    .empty-state {
-        padding: 16px;
-        border-radius: 14px;
-        background: #f9fbff;
-        color: #8a8da5;
-    }
-
-    .premium-empty-state {
-        padding: 8px 0;
-        text-align: center;
-    }
-
-    .empty-gradient-box {
-        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-        border: 2px dashed #e2e8f0;
-        border-radius: 20px;
-        padding: 48px 32px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-    }
-
-    .empty-icon-wrap {
-        width: 64px;
-        height: 64px;
-        background: #ffffff;
-        border-radius: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #94a3b8;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-        margin-bottom: 8px;
-    }
-
-    .empty-icon-wrap svg {
-        width: 32px;
-        height: 32px;
-    }
-
-    .empty-gradient-box h3 {
-        margin: 0;
-        font-size: 18px;
-        color: #475569;
-    }
-
-    .empty-gradient-box p {
-        margin: 0;
-        font-size: 14px;
-        color: #64748b;
-        max-width: 400px;
-        line-height: 1.6 !important;
-    }
-
-    .qa-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
-
-    .qa-item {
-        border: 1px solid #eceff5;
-        border-radius: 16px;
-        padding: 16px;
-        background: #ffffff;
-    }
-
-    .qa-question,
-    .qa-answer {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .qa-answer {
-        margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px dashed #e5e7eb;
-    }
-
-    .qa-badge {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 13px;
-        font-weight: 700;
-        flex-shrink: 0;
-    }
-
-    .question-badge {
-        background: #eef2ff;
-        color: #4338ca;
-    }
-
-    .answer-badge {
-        background: #eefbf1;
-        color: #1f7a3e;
-    }
-
-    .qa-content {
-        flex: 1;
-    }
-
-    .qa-text {
-        margin: 0;
-        color: #243047;
-        line-height: 1.7;
-    }
-
-    .qa-meta {
-        margin: 8px 0 0;
-        font-size: 13px;
-        color: #8a8da5;
-    }
-
-    .qa-pending {
-        margin-top: 14px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: #fff8e8;
-        color: #b07a1a;
-        font-size: 14px;
+        grid-template-columns: 1fr;
     }
 
     .section-title-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 16px;
-        margin-bottom: 12px;
+        flex-direction: column;
+        align-items: flex-start;
     }
-
-    .section-title-row h2 {
-        margin: 0;
-    }
-
-    @media (max-width: 768px) {
-        .detail-card,
-        .qa-card,
-        .state-card {
-            padding: 20px;
-        }
-
-        .detail-header,
-        .hero-section {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .meta-grid,
-        .teacher-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .poster-frame {
-            height: 600px;
-        }
-    }
+}
 </style>

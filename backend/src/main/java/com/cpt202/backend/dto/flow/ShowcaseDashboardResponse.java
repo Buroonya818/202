@@ -28,6 +28,7 @@ public class ShowcaseDashboardResponse {
         private List<String> team;
         private Integer year;
         private Integer likes;
+        private Boolean liked;
         private Boolean isExcellent;
         private String cover;
     }

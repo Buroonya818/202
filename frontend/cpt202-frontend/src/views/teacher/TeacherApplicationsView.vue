@@ -20,7 +20,7 @@
         :class="{ active: activeProjectCode === '' }"
         @click="activeProjectCode = ''"
       >
-        All applicants
+        全部申请
       </button>
 
       <button
@@ -188,8 +188,8 @@
                   </td>
 
                   <td>
-                    <el-tag :type="statusType(application.status)" effect="plain">
-                      {{ displayStatus(application.status) }}
+                    <el-tag :type="statusType(application)" effect="plain">
+                      {{ displayStatus(application) }}
                     </el-tag>
                   </td>
 
@@ -332,6 +332,32 @@
               </div>
             </div>
 
+            <div v-if="canAssignRole(currentProfile)" class="profile-card profile-form-card">
+              <h4>分配角色</h4>
+              <p class="profile-inline-copy">仅对暂录或已接受的申请开放，保存后会同步到正式成员角色。</p>
+              <el-select
+                v-model="roleDrafts[currentProfile.applicationId]"
+                placeholder="选择角色"
+                @change="assignRole(currentProfile)"
+              >
+                <el-option label="成员" value="MEMBER" />
+                <el-option label="组长" value="GROUP_LEADER" />
+              </el-select>
+            </div>
+
+            <div v-if="hasInterviewSchedule(currentProfile)" class="profile-card">
+              <h4>面试安排</h4>
+              <div class="profile-meta-list">
+                <p><strong>形式：</strong>{{ interviewModeLabel(currentProfile) }}</p>
+                <p v-if="currentProfile.interviewLocationOrLink">
+                  <strong>{{ currentProfile.interviewMode === 'offline' ? '地点' : '链接' }}：</strong>{{ currentProfile.interviewLocationOrLink }}
+                </p>
+                <p v-if="currentProfile.interviewSlots?.length">
+                  <strong>候选时段：</strong>{{ currentProfile.interviewSlots.join(' / ') }}
+                </p>
+              </div>
+            </div>
+
             <div class="profile-card">
               <h4>自我介绍</h4>
               <p>
@@ -366,16 +392,16 @@
           <div class="profile-right">
             <div class="resume-head">
               <strong>{{ resumeFileName(currentProfile.selectedResumeUrl) }}</strong>
-              <span>Preview</span>
+              <span>预览</span>
             </div>
 
             <div class="resume-body">
               <!-- Resume Fallback Logic -->
               <div v-if="currentProfile.selectedResumeUrl?.endsWith('.pdf')" class="pdf-preview-box">
-                <el-result icon="info" title="PDF Resume Detected">
+                <el-result icon="info" title="检测到 PDF 简历">
                   <template #extra>
                     <el-button type="primary" @click="openPdf(currentProfile.selectedResumeUrl)">
-                      Open PDF in New Tab
+                      在新标签页打开
                     </el-button>
                   </template>
                 </el-result>
@@ -404,6 +430,7 @@
     import { computed, onMounted, reactive, ref, watch } from 'vue'
     import { ElMessage, ElMessageBox } from 'element-plus'
     import api from '@/lib/api'
+    import { applicationPhaseText, deriveApplicationPhase } from '@/composables/studentFlowShared'
 
     const DEMO_MODE = false
 
@@ -416,6 +443,7 @@
       major: '',
       grade: ''
     })
+    const roleDrafts = reactive({})
 
     const selectedIds = ref([])
     const checkAllVisible = ref(false)
@@ -441,7 +469,9 @@
       slots: ['', '']
     })
 
-    const rawApplications = computed(() => dashboard.value.applications || [])
+    const rawApplications = computed(() =>
+      (dashboard.value.applications || []).filter((application) => deriveApplicationPhase(application) !== 'WITHDRAWN')
+    )
 
     const filteredApplications = computed(() => {
       return rawApplications.value.filter((application) => {
@@ -466,22 +496,22 @@
     )
 
     const pendingCount = computed(() =>
-      filteredApplications.value.filter((item) => item.status === 'PENDING').length
+      filteredApplications.value.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
     )
 
-    const waitlistCount = computed(() =>
-      filteredApplications.value.filter((item) => item.status === 'WAITLIST').length
+    const terminalCount = computed(() =>
+      filteredApplications.value.filter((item) => ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))).length
     )
 
     const admittedCount = computed(() =>
       filteredApplications.value.filter((item) =>
-        ['ADMITTED', 'ACCEPTED', 'PROVISIONAL_ACCEPTED'].includes(item.status)
+        ['ACCEPTED', 'OFFER_SENT'].includes(deriveApplicationPhase(item))
       ).length
     )
 
     const activeProjectLabel = computed(() => {
-      if (!activeProjectCode.value) return 'All'
-      if (activeProjectCode.value === '__publish__') return 'Publish Project'
+      if (!activeProjectCode.value) return '全部申请'
+      if (activeProjectCode.value === '__publish__') return '发布项目'
 
       const project = (dashboard.value.projects || []).find(
         (item) => item.projectCode === activeProjectCode.value
@@ -500,6 +530,17 @@
       try {
         const response = await api.get('/flow/teacher/dashboard')
         dashboard.value = response.data?.data || {}
+        for (const application of dashboard.value.applications || []) {
+          roleDrafts[application.applicationId] = application.assignedRole || 'MEMBER'
+        }
+        if (currentProfile.value?.applicationId) {
+          const refreshed = (dashboard.value.applications || []).find(
+            (item) => item.applicationId === currentProfile.value.applicationId
+          )
+          if (refreshed) {
+            currentProfile.value = refreshed
+          }
+        }
       } catch {
         dashboard.value = {}
         ElMessage.error('无法加载申请数据，请检查网络连接。')
@@ -551,24 +592,42 @@
       return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || '信息缺失'
     }
 
-    function statusType(status) {
-      if (['ACCEPTED', 'ADMITTED'].includes(status)) return 'success'
-      if (['PROVISIONAL_ACCEPTED', 'WAITLIST'].includes(status)) return 'warning'
-      if (['REJECTED', 'WITHDRAWN'].includes(status)) return 'danger'
+    function statusType(application) {
+      const phase = deriveApplicationPhase(application)
+      if (phase === 'ACCEPTED') return 'success'
+      if (phase === 'OFFER_SENT') return 'warning'
+      if (['REJECTED', 'WITHDRAWN'].includes(phase)) return 'danger'
       return 'info'
     }
 
     function displayStatus(status) {
+      if (status && typeof status === 'object') {
+        return applicationPhaseText(deriveApplicationPhase(status))
+      }
       const map = {
         PENDING: '待审',
-        WAITLIST: '候补',
         ACCEPTED: '已接受',
-        ADMITTED: '已录取',
         PROVISIONAL_ACCEPTED: '暂录',
         REJECTED: '已拒绝',
         WITHDRAWN: '已撤回'
       }
       return map[status] || status
+    }
+
+    function canAssignRole(application) {
+      return ['PROVISIONAL_ACCEPTED', 'ACCEPTED'].includes(application?.status)
+    }
+
+    function hasInterviewSchedule(application) {
+      return !!(
+        application?.interviewMode
+        || application?.interviewLocationOrLink
+        || application?.interviewSlots?.length
+      )
+    }
+
+    function interviewModeLabel(application) {
+      return application?.interviewMode === 'offline' ? '线下面试' : '线上面试'
     }
 
     async function submitDecision(application, decision) {
@@ -583,6 +642,18 @@
         closeProfile()
       } catch (error) {
         ElMessage.error(error.response?.data?.message || '审批失败。')
+      }
+    }
+
+    async function assignRole(application) {
+      try {
+        const response = await api.post(`/flow/teacher/applications/${application.applicationId}/role`, {
+          role: roleDrafts[application.applicationId] || 'MEMBER'
+        })
+        ElMessage.success(response.data?.message || '角色分配已更新。')
+        await fetchDashboard()
+      } catch (error) {
+        ElMessage.error(error.response?.data?.message || '角色分配失败。')
       }
     }
 
@@ -625,7 +696,7 @@
 
     function exportAdmittedStudents() {
       const admitted = filteredApplications.value.filter((item) =>
-        ['ADMITTED', 'ACCEPTED', 'PROVISIONAL_ACCEPTED'].includes(item.status)
+        ['ACCEPTED', 'PROVISIONAL_ACCEPTED'].includes(item.status)
       )
 
       if (!admitted.length) {
@@ -655,18 +726,31 @@
         ElMessage.warning('请先勾选学生。')
         return
       }
+      resetScheduleForm()
       subView.value = 'schedule'
     }
 
     function openSingleSchedule(application) {
       selectedIds.value = [application.applicationId]
       checkAllVisible.value = false
+      scheduleForm.mode = application.interviewMode || 'online'
+      scheduleForm.link = scheduleForm.mode === 'online' ? (application.interviewLocationOrLink || '') : ''
+      scheduleForm.location = scheduleForm.mode === 'offline' ? (application.interviewLocationOrLink || '') : ''
+      scheduleForm.slots = application.interviewSlots?.length ? [...application.interviewSlots] : ['', '']
       subView.value = 'schedule'
       closeProfile()
     }
 
     function backToList() {
       subView.value = 'list'
+      resetScheduleForm()
+    }
+
+    function resetScheduleForm() {
+      scheduleForm.mode = 'online'
+      scheduleForm.link = ''
+      scheduleForm.location = ''
+      scheduleForm.slots = ['', '']
     }
 
     function appendEmptySlot() {
@@ -712,9 +796,7 @@
         })
         ElMessage.success('面试排期邀请已成功发送。')
         subView.value = 'list'
-        scheduleForm.link = ''
-        scheduleForm.location = ''
-        scheduleForm.slots = ['', '']
+        resetScheduleForm()
         await fetchDashboard()
       } catch (error) {
         ElMessage.error(error.response?.data?.message || '发送面试邀请失败。')
@@ -723,6 +805,7 @@
 
     function openProfile(application) {
       currentProfile.value = application
+      roleDrafts[application.applicationId] = application.assignedRole || 'MEMBER'
       profileVisible.value = true
     }
 
@@ -741,7 +824,7 @@
     }
 
     function resumeFileName(url) {
-      if (!url) return 'Resume Preview'
+      if (!url) return '简历预览'
       return String(url).split('/').pop()
     }
 
@@ -1305,6 +1388,15 @@ p {
 .profile-card p {
   color: var(--text-muted);
   line-height: 1.75;
+}
+
+.profile-inline-copy {
+  margin-top: -2px;
+}
+
+.profile-meta-list {
+  display: grid;
+  gap: 8px;
 }
 
 .identity-card {

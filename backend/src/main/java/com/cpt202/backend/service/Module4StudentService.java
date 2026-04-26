@@ -133,95 +133,31 @@ public class Module4StudentService {
 
     @Transactional
     public ProjectRequestResponse createRequest(CreateProjectRequestRequest requestPayload, HttpServletRequest request) {
-        Account studentAccount = requireStudent(request);
-        Student student = requireStudentProfile(studentAccount);
-        NormalizedRequest payload = normalizeRequestPayload(requestPayload);
-        actionRateLimitService.assertAllowed(
-            studentAccount.getAccountId(),
-            "MODULE4_REQUEST_CREATE",
-            payload.projectId(),
-            2,
-            10 * 60,
-            "You are submitting requests too frequently. Please wait before trying again."
+        throw Module4ApiException.gone(
+            "module4_request_entry_retired",
+            "This request endpoint has been retired.",
+            List.of("path=/api/module4/student/requests"),
+            "Submit new applications through /api/flow/student/applications instead."
         );
-
-        validateResumeRef(payload.selectedResumeRef());
-        validateResumeOwnership(studentAccount, student, payload.selectedResumeRef());
-
-        Project project = projectRepository.findById(payload.projectId())
-            .orElseThrow(() -> Module4ApiException.notFound(
-                "project_not_found",
-                "The selected project could not be found.",
-                List.of("projectId=" + payload.projectId()),
-                "Refresh the project list and choose an available topic again."
-            ));
-
-        validateProjectAvailability(project);
-        validateStudentEligibility(student, project);
-
-        Application application = new Application();
-        application.setProject(project);
-        application.setTeacher(project.getTeacher());
-        application.setStudent(student);
-        application.setStatus(ApplicationStatus.PENDING);
-        application.setSelectedResumeRef(payload.selectedResumeRef());
-        application.setSelectedResumeLabel(payload.selectedResumeLabel());
-        application.setMotivation(payload.motivation());
-        application.setNote(payload.note());
-        application.setCoverLetter(truncate(payload.motivation(), 1000));
-
-        try {
-            return toRequestResponse(applicationRepository.save(application));
-        } catch (DataIntegrityViolationException exception) {
-            throw Module4ApiException.conflict(
-                "duplicate_request",
-                "You already have a request for this topic.",
-                List.of("projectId=" + project.getProjectCode()),
-                "Review your request history or choose another available topic."
-            );
-        }
     }
 
     public List<ProjectRequestResponse> getMyRequests(HttpServletRequest request) {
-        Student student = requireStudentProfile(requireStudent(request));
-        return applicationRepository.findByStudentStudentIdOrderByCreatedAtDesc(student.getStudentId()).stream()
-            .map(this::toRequestResponse)
-            .toList();
+        throw Module4ApiException.gone(
+            "module4_request_entry_retired",
+            "This request history endpoint has been retired.",
+            List.of("path=/api/module4/student/requests/me"),
+            "Read application history through /api/flow/student/dashboard instead."
+        );
     }
 
     @Transactional
     public ProjectRequestResponse withdrawRequest(Long requestId, HttpServletRequest request) {
-        Student student = requireStudentProfile(requireStudent(request));
-        Object rawAccountId = request.getAttribute("currentAccountId");
-        Long accountId = rawAccountId instanceof Number number ? number.longValue() : null;
-        actionRateLimitService.assertAllowed(
-            accountId,
-            "MODULE4_REQUEST_WITHDRAW",
-            "REQ:" + requestId,
-            2,
-            10 * 60,
-            "You are withdrawing this request too frequently. Please wait before trying again."
+        throw Module4ApiException.gone(
+            "module4_request_entry_retired",
+            "This withdraw endpoint has been retired.",
+            List.of("path=/api/module4/student/requests/" + requestId + "/withdraw"),
+            "Withdraw applications through /api/flow/student/applications/{applicationId}/withdraw instead."
         );
-        Application application = applicationRepository.findByApplicationIdAndStudentStudentId(requestId, student.getStudentId())
-            .orElseThrow(() -> Module4ApiException.notFound(
-                "request_not_found",
-                "The selected request record was not found.",
-                List.of("requestId=" + requestId),
-                "Refresh your request history and try again."
-            ));
-
-        if (!ProjectRequestStatePolicy.canWithdraw(application.getStatus())) {
-            throw Module4ApiException.conflict(
-                "request_not_withdrawable",
-                "Only pending requests can be withdrawn.",
-                List.of("currentStatus=" + application.getStatus().name()),
-                "Choose a request that is still pending review."
-            );
-        }
-
-        application.setStatus(ApplicationStatus.WITHDRAWN);
-        application.setWithdrawnAt(LocalDateTime.now());
-        return toRequestResponse(application);
     }
 
     private Account requireStudent(HttpServletRequest request) {

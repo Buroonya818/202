@@ -25,6 +25,10 @@ public class LegacySchemaPatch {
         jdbcTemplate.execute("update account set failed_login_attempts = 0 where failed_login_attempts is null");
         applySilently("alter table account alter column email drop not null", "Ensured ACCOUNT.EMAIL allows null");
 
+        applyIfMissing("APPLICATION", "INTERVIEW_MODE", "alter table application add column interview_mode varchar(20)");
+        applyIfMissing("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application add column interview_location_or_link varchar(500)");
+        dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
+
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
         jdbcTemplate.execute("update system_policy_settings set student_population_target = 4000 where student_population_target is null");
     }
@@ -39,6 +43,19 @@ public class LegacySchemaPatch {
         if (count == null || count == 0) {
             jdbcTemplate.execute(sql);
             log.info("Patched legacy schema: added {}.{}", tableName, columnName);
+        }
+    }
+
+    private void dropConstraintIfExists(String tableName, String constraintName, String sql) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from information_schema.table_constraints where upper(table_name) = ? and upper(constraint_name) = ?",
+            Integer.class,
+            tableName,
+            constraintName
+        );
+        if (count != null && count > 0) {
+            jdbcTemplate.execute(sql);
+            log.info("Patched legacy schema: dropped constraint {} on {}", constraintName, tableName);
         }
     }
 

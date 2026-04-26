@@ -51,6 +51,7 @@ const router = createRouter({
           component: () => import('@/views/teacher/TeacherApplicationsView.vue')
         },
         { path: 'projects', name: 'teacher-projects', component: () => import('../views/TeacherProjectsView.vue') },
+        { path: 'projects/:projectCode', name: 'teacher-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },
         { path: 'settings', name: 'teacher-settings', component: () => import('../views/TeacherSettingsView.vue') },

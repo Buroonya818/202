@@ -97,11 +97,11 @@
         <section class="project-grid">
             <article
                 v-for="project in paginatedProjects"
-                :key="project.id"
+                :key="project.projectCode"
                 class="project-card"
             >
                 <div class="card-cover-wrap" style="overflow: hidden; width: 100%;">
-                    <iframe v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH'" class="card-cover" scrolling="no" frameborder="0" style="pointer-events: none; width: calc(100% + 24px); border: none;"></iframe>
+                    <iframe v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&navpanes=0&scrollbar=0&view=Fit'" class="card-cover pdf-cover" scrolling="no" frameborder="0" style="pointer-events: none; border: none;"></iframe>
                     <img v-else :src="project.cover" :alt="project.title" class="card-cover">
 
                     <span v-if="project.isExcellent" class="excellent-badge">
@@ -121,12 +121,14 @@
                         <button
                             class="like-btn"
                             :class="{ liked: project.liked }"
+                            :disabled="likeSubmittingMap[project.projectCode]"
                             @click="toggleLike(project)"
                         >
                             <svg
                                 class="heart-icon"
                                 viewBox="0 0 24 24"
                                 aria-hidden="true"
+                                fill="none"
                             >
                                 <path
                                     d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
@@ -149,7 +151,7 @@
                     </div>
 
                     <div class="card-actions">
-                        <button class="secondary-btn" style="flex:1;" @click="router.push({ name: 'student-project-detail', params: { projectCode: project.projectCode } })">查看详情</button>
+                        <button class="secondary-btn" style="flex:1;" @click="goDetail(project.projectCode)">查看详情</button>
                     </div>
                 </div>
             </article>
@@ -160,7 +162,7 @@
                 background
                 layout="prev, pager, next"
                 :total="filteredProjects.length"
-                :page-size="6"
+                :page-size="8"
                 v-model:current-page="currentPage"
                 @current-change="handleCurrentChange"
             />
@@ -169,8 +171,9 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import api from '@/lib/api'
 
@@ -187,6 +190,27 @@ const currentPage = ref(1)
 
 const projects = ref([])
 const yearOptions = ref([])
+const likeSubmittingMap = reactive({})
+const isTeacher = computed(() => userStore.identity === 'TEACHER')
+
+function unwrapResult(response, fallbackMessage) {
+    const payload = response?.data
+    if (payload && typeof payload === 'object' && 'code' in payload && payload.code !== 200) {
+        throw new Error(payload.message || fallbackMessage)
+    }
+    return payload?.data ?? payload
+}
+
+function normalizeProject(project) {
+    return {
+        ...project,
+        tags: Array.isArray(project?.tags) ? project.tags : [],
+        team: Array.isArray(project?.team) ? project.team : [],
+        likes: Number(project?.likes || 0),
+        liked: project?.liked === true,
+        isExcellent: project?.isExcellent === true
+    }
+}
 
 async function fetchShowcase() {
     try {
@@ -196,11 +220,13 @@ async function fetchShowcase() {
                 year: selectedYear.value === 'all' ? null : selectedYear.value
             }
         })
-        projects.value = response.data?.data?.projects || []
-        yearOptions.value = response.data?.data?.availableYears || []
+        const data = unwrapResult(response, isChinese.value ? '加载优秀作品失败。' : 'Failed to load showcase projects.')
+        projects.value = (data?.projects || []).map(normalizeProject)
+        yearOptions.value = data?.availableYears || []
         currentPage.value = 1
     } catch (e) {
         console.error('Failed to fetch showcase projects', e)
+        ElMessage.error(e.response?.data?.message || e.message || (isChinese.value ? '加载优秀作品失败。' : 'Failed to load showcase projects.'))
     }
 }
 
@@ -227,8 +253,8 @@ const filteredProjects = computed(() => {
 })
 
 const paginatedProjects = computed(() => {
-    const start = (currentPage.value - 1) * 6
-    return filteredProjects.value.slice(start, start + 6)
+    const start = (currentPage.value - 1) * 8
+    return filteredProjects.value.slice(start, start + 8)
 })
 
 function handleCurrentChange(val) {
@@ -236,33 +262,35 @@ function handleCurrentChange(val) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function toggleLike(project) {
+async function toggleLike(project) {
     const target = projects.value.find(item => item.projectCode === project.projectCode)
-    if (!target) return
+    if (!target || likeSubmittingMap[project.projectCode]) return
 
-    if (target.liked) {
-        target.likes -= 1
-        target.liked = false
-    } else {
-        target.likes += 1
-        target.liked = true
+    likeSubmittingMap[project.projectCode] = true
+    const previousLiked = target.liked === true
+    const previousLikes = Number(target.likes || 0)
+
+    target.liked = !previousLiked
+    target.likes = Math.max(0, previousLikes + (previousLiked ? -1 : 1))
+
+    try {
+        const response = previousLiked
+            ? await api.delete(`/flow/showcase/${project.projectCode}/like`)
+            : await api.post(`/flow/showcase/${project.projectCode}/like`)
+        unwrapResult(response, isChinese.value ? '点赞更新失败。' : 'Failed to update like status.')
+    } catch (error) {
+        target.liked = previousLiked
+        target.likes = previousLikes
+        ElMessage.error(error.response?.data?.message || error.message || (isChinese.value ? '点赞更新失败。' : 'Failed to update like status.'))
+    } finally {
+        likeSubmittingMap[project.projectCode] = false
     }
 }
 
 function goDetail(projectCode) {
     if (!projectCode) return
-    
-    // Determine the correct route based on user identity (though this is SharedShowcase, usually accessed by students here)
-    const userInfo = JSON.parse(localStorage.getItem('user-info') || '{}')
-    const role = userInfo.identity || 'STUDENT'
-    
-    if (role === 'STUDENT') {
-        router.push({ name: 'student-project-detail', params: { projectCode } })
-    } else {
-        // Teachers might not have a detail view yet, or it's different. 
-        // For now, let's just stick to student navigation as requested for the Student workflow.
-        ElMessage.info('Detail view for teachers is under development.')
-    }
+    const routeName = isTeacher.value ? 'teacher-project-detail' : 'student-project-detail'
+    router.push({ name: routeName, params: { projectCode } })
 }
 
 onMounted(() => {
@@ -429,29 +457,36 @@ onMounted(() => {
 }
 
 .toolbar-right select {
-    height: 40px;
-    border: 1px solid #d8e4f0;
     border-radius: 12px;
-    padding: 0 12px;
-    color: #27476a;
-    background: #ffffff;
+    border: 1px solid #d2dceb;
+    padding: 8px 12px;
+    color: #183b63;
+}
+
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
 }
 
 .project-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 22px;
 }
 
 .project-card {
     border-radius: 24px;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
 .card-cover-wrap {
     position: relative;
-    height: 540px;
-    background: #dce8f4;
+    height: 240px;
+    background: #f4f7fb;
 }
 
 .card-cover {
@@ -461,295 +496,210 @@ onMounted(() => {
     display: block;
 }
 
+.pdf-cover {
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+}
+
 .excellent-badge,
 .year-badge {
     position: absolute;
-    top: 16px;
+    top: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 999px;
-    padding: 7px 12px;
-    font-size: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
     font-weight: 700;
+    backdrop-filter: blur(8px);
 }
 
 .excellent-badge {
-    left: 16px;
-    background: linear-gradient(135deg, #ffdc91 0%, #f0b64d 100%);
-    color: #5c3e00;
+    left: 14px;
+    background: rgba(255, 235, 170, 0.72);
+    color: #8a6700;
+    border: 1px solid rgba(214, 176, 66, 0.45);
+    box-shadow: 0 6px 16px rgba(214, 176, 66, 0.14);
 }
 
 .year-badge {
-    right: 16px;
-    background: rgba(15, 33, 58, 0.72);
-    color: #ffffff;
+    right: 14px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #183b63;
 }
 
 .card-body {
-    padding: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .card-top {
     display: flex;
-    align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
+    gap: 14px;
 }
 
 .title-block h4 {
     margin: 0 0 8px;
-    font-size: 20px;
-    color: #193a61;
+    font-size: 22px;
+    line-height: 1.3;
+    color: #183b63;
 }
 
-.title-block p {
+.title-block p,
+.project-summary,
+.team-row {
     margin: 0;
-    color: #72859b;
-    font-size: 14px;
+    color: #6d7b91;
+    line-height: 1.7;
 }
 
 .like-btn {
+    border: none;
+    background: #fff4f4;
+    color: #d96969;
+    border-radius: 18px;
+    padding: 10px 14px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border: 1px solid #ffd0d0;
-    background: #fff8f8;
-    color: #ff6767;
-    border-radius: 14px;
-    padding: 10px 14px;
-    cursor: pointer;
     font-weight: 700;
-    transition: all 0.2s ease;
-}
-
-.like-btn .heart-icon {
-    width: 18px;
-    height: 18px;
+    cursor: pointer;
     flex-shrink: 0;
 }
 
-.like-btn .heart-icon path {
-    fill: transparent;
-    stroke: #ff6767;
-    stroke-width: 2;
-    transition: all 0.2s ease;
-}
-
 .like-btn.liked {
-    background: #fff1f1;
+    background: #ffebeb;
     color: #ff6767;
-    border-color: #ffb3b3;
 }
 
-.like-btn.liked .heart-icon path {
-    fill: #ff6767;
-    stroke: #ff6767;
+.like-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
 }
 
-.project-summary {
-    margin: 0 0 16px;
-    color: #53677f;
-    line-height: 1.75;
+.heart-icon {
+    width: 18px;
+    height: 18px;
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.8;
+}
+
+.like-btn.liked .heart-icon {
+    fill: currentColor;
 }
 
 .tag-row {
     display: flex;
-    flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 16px;
+    flex-wrap: wrap;
 }
 
 .tag-row span {
-    background: #eef4fb;
-    color: #365d86;
+    padding: 8px 14px;
     border-radius: 999px;
-    padding: 8px 12px;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.team-row {
-    margin-bottom: 18px;
-    color: #5d7188;
-    line-height: 1.7;
+    background: #eef4ff;
+    color: #36598d;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .team-label {
     font-weight: 700;
-    margin-right: 8px;
-    color: #294b72;
+    color: #2a4566;
 }
 
 .card-actions {
+    margin-top: auto;
     display: flex;
     gap: 12px;
 }
 
-.primary-btn,
 .secondary-btn {
-    flex: 1;
-    border: none;
+    border: 1px solid #d7e2f1;
+    background: #ffffff;
+    color: #183b63;
     border-radius: 14px;
     padding: 12px 16px;
     font-weight: 700;
     cursor: pointer;
 }
 
-.primary-btn {
-    background: linear-gradient(135deg, #2f5f91 0%, #4c79aa 100%);
-    color: #ffffff;
-}
-
-.secondary-btn {
-    background: #edf4fb;
-    color: #2d567f;
-}
-
-.preview-box {
+.pagination-wrapper {
     display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.preview-cover {
-    width: 100%;
-    height: 260px;
-    object-fit: cover;
-    border-radius: 16px;
-}
-
-.preview-content h3 {
-    margin: 0 0 8px;
-    color: #193a61;
-}
-
-.preview-meta {
-    margin: 0 0 12px;
-    color: #71859b;
-}
-
-.preview-text {
-    margin: 0 0 14px;
-    color: #566b83;
-    line-height: 1.8;
-}
-
-.preview-team {
-    margin: 0;
-    color: #566b83;
-}
-
-.toolbar-left {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
-}
-
-.timeline-heading {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    justify-content: center;
+    padding: 10px 0 4px;
 }
 
 .year-search-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 220px;
-    height: 46px;
-    padding: 0 14px;
-    background: #ffffff;
-    border: 1px solid #f0c8a2;
-    border-radius: 999px;
-    flex-shrink: 0;
-    transition: all 0.2s ease;
-}
-
-.year-search-box:focus-within {
-    border-color: #d9822b;
-    box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.12);
-}
-
-.year-search-icon {
-    width: 16px;
-    height: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #c98b55;
-    flex-shrink: 0;
-}
-
-.year-search-icon svg {
-    width: 16px;
-    height: 16px;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    position: relative;
+    min-width: 260px;
 }
 
 .year-search-box input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: none;
-    background: transparent;
-    color: #b6651a;
-    font-size: 15px;
-    font-weight: 600;
-    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid #d4deeb;
+    padding: 12px 40px 12px 40px;
+    font-size: 14px;
+    color: #183b63;
+    background: #ffffff;
 }
 
-.year-search-box input::placeholder {
-    color: #de6800;
-    font-weight: 500;
+.year-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: #94a3b8;
+}
+
+.year-search-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.8;
 }
 
 .year-clear-btn {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
     border: none;
     background: transparent;
-    color: #c98b55;
-    font-size: 18px;
+    color: #94a3b8;
+    font-size: 20px;
     line-height: 1;
     cursor: pointer;
-    padding: 0;
-    flex-shrink: 0;
 }
 
-@media (max-width: 1100px) {
-    .project-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .timeline-top,
-    .toolbar-panel,
-    .card-top,
-    .card-actions {
+    .toolbar-panel {
         flex-direction: column;
         align-items: stretch;
     }
 
-    .timeline-line {
-        left: 40px;
-        right: 40px;
+    .toolbar-right {
+        justify-content: space-between;
     }
 
-    .timeline-node {
-        width: 96px;
-        flex-basis: 96px;
+    .timeline-wrap {
+        overflow-x: auto;
+        padding-bottom: 12px;
     }
 
-    .year-search-box input {
-        width: 100%;
+    .project-grid {
+        grid-template-columns: 1fr;
     }
-}
-
-.pagination-wrapper {
-    display: flex;
-    justify-content: center;
-    padding: 24px 0;
 }
 </style>

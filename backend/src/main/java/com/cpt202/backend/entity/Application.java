@@ -16,7 +16,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
@@ -33,15 +32,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(
-    name = "application",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_application_student_project",
-            columnNames = {"student_id", "project_code"}
-        )
-    }
-)
+@Table(name = "application")
 public class Application {
 
     @Id
@@ -92,6 +83,12 @@ public class Application {
 
     @Column(name = "interview_accepted")
     private Boolean interviewAccepted;
+
+    @Column(name = "interview_mode", length = 20)
+    private String interviewMode;
+
+    @Column(name = "interview_location_or_link", length = 500)
+    private String interviewLocationOrLink;
 
     @Column(name = "offer_expire_at")
     private LocalDateTime offerExpireAt;

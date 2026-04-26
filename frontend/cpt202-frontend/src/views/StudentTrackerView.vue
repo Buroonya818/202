@@ -1,11 +1,20 @@
 <template>
-  <section class="tracker-hub-container">
+  <section class="tracker-hub-container" :class="{ 'clearing-mode': isSecondRoundMode() }">
+    <el-alert
+      v-if="isSecondRoundMode()"
+      title="补录模式已开启"
+      type="warning"
+      description="当前申请页已切换为补录模式。补录阶段仅允许 1 个补录项目，请及时处理现有记录。"
+      show-icon
+      :closable="false"
+      class="phase-banner"
+    />
+
     <section class="page-title">
       <h2>我的申请</h2>
-      <p>统一管理您的项目收藏、申请投递、面试邀约与最终录取结果。</p>
+      <p>统一查看收藏、申请、面试和录取进度，并根据当前模式处理后续动作。</p>
     </section>
 
-    <!-- Hub Tabs (Segmented Control style) -->
     <div class="hub-tabs-wrapper">
       <div class="hub-tabs">
         <button class="tab-btn" :class="{ active: activeTab === 'tracker' }" @click="activeTab = 'tracker'">
@@ -21,32 +30,33 @@
     </div>
 
     <transition name="fade-slide" mode="out-in">
-      
-      <!-- TAB 1: ORIGINAL TRACKER CONTENT -->
       <div v-if="activeTab === 'tracker'" key="tracker" class="tab-content-area">
         <section class="overview-grid">
           <div class="stat-card soft-peach">
-            <h3>申请总数</h3>
+            <h3>申请位占用</h3>
             <div class="stat-number">{{ applicationUsage }}</div>
             <p>{{ remainingText }}</p>
           </div>
+
           <div class="stat-card soft-blue">
-            <h3>面试事项</h3>
+            <h3>待回覆面试</h3>
             <div class="stat-number">{{ interviewCount }}</div>
-            <p>{{ interviewCount }} 个邀请等待回复</p>
+            <p>{{ interviewCount }} 个邀请等待你的处理</p>
           </div>
+
           <div class="stat-card soft-purple">
-            <h3>待处理 Offer</h3>
+            <h3>待处理录取</h3>
             <div class="stat-number">{{ waitingCount }}</div>
-            <p>等待教师处理或你的确认</p>
+            <p>请在截止前确认或放弃录取</p>
           </div>
+
           <div class="activity-card">
             <h3>申请概览</h3>
             <div class="activity-body">
-              <p><strong>已提交：</strong> {{ submittedCount }}</p>
+              <p><strong>待审核：</strong> {{ submittedCount }}</p>
               <p><strong>待面试：</strong> {{ interviewCount }}</p>
-              <p><strong>待处理：</strong> {{ waitingCount }}</p>
-              <p><strong>已录取：</strong> {{ acceptedCount }}</p>
+              <p><strong>待确认 Offer：</strong> {{ waitingCount }}</p>
+              <p><strong>已接受：</strong> {{ acceptedCount }}</p>
             </div>
             <button class="primary-btn" @click="activeTab = 'offer'">查看时间线</button>
           </div>
@@ -58,7 +68,7 @@
               <h3>Application List</h3>
               <p>Showing {{ filteredApplications.length }} records</p>
             </div>
-            <button class="secondary-btn" @click="withdrawAll">Withdraw All</button>
+            <button class="secondary-btn" @click="withdrawAll">Withdraw All Pending</button>
           </div>
 
           <div class="table-wrapper">
@@ -77,12 +87,12 @@
               </div>
               <span class="table-text">{{ text(application.teacherName) }}</span>
               <span class="table-text">{{ formatDateTime(application.applyTime) }}</span>
-              <span class="status" :class="statusCss(application.status)">{{ statusText(application.status) }}</span>
+              <span class="status" :class="phaseClass(applicationPhase(application))">{{ phaseText(applicationPhase(application)) }}</span>
               <div class="action-group">
-                <button class="text-btn" @click="router.push({ name: 'student-project-detail', params: { projectCode: application.projectCode } })">Project</button>
+                <button class="text-btn" @click="openProject(application.projectCode)">Project</button>
                 <button class="text-btn" @click="respondOrView(application)">View</button>
+                <button v-if="canRespondInterview(application)" class="text-btn" @click="respondOrView(application)">Respond</button>
                 <button v-if="canWithdraw(application)" class="text-btn danger-btn" @click="withdrawOne(application.applicationId)">Withdraw</button>
-                <button v-else-if="canRespondInterview(application)" class="text-btn" @click="respondInterview(application, true)">Respond</button>
               </div>
             </div>
           </div>
@@ -94,25 +104,26 @@
               <h3>Recent Updates</h3>
               <button class="text-link" @click="activeTab = 'offer'">See All Details</button>
             </div>
-            <div class="update-list">
-              <div v-for="item in updates" :key="item.title" class="update-item">
-                <div class="update-dot" :class="item.dot"></div>
+
+            <div v-if="recentUpdates.length" class="update-list">
+              <div v-for="item in recentUpdates" :key="item.id || `${item.title}-${item.createdAt}`" class="update-item">
+                <div class="update-dot" :class="messageDot(item.category)"></div>
                 <div>
                   <h4>{{ item.title }}</h4>
-                  <p>{{ item.description }}</p>
+                  <p>{{ item.content }}</p>
                 </div>
               </div>
+            </div>
+
+            <div v-else class="empty-updates">
+              暂无最近动态。
             </div>
           </div>
         </section>
       </div>
 
-      <!-- TAB 2: FAVORITES COMPONENT -->
       <StudentFavoritesView v-else-if="activeTab === 'favorites'" key="favorites" class="tab-content-area" />
-
-      <!-- TAB 3: OFFER COMPONENT -->
       <StudentOfferView v-else-if="activeTab === 'offer'" key="offer" class="tab-content-area" />
-
     </transition>
   </section>
 </template>
@@ -122,15 +133,40 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
-import { useStudentDashboard } from '@/composables/useStudentDashboard'
+import { useStudentApplications } from '@/composables/useStudentApplications'
+import { useStudentMessages } from '@/composables/useStudentMessages'
 
 import StudentFavoritesView from './StudentFavoritesView.vue'
 import StudentOfferView from './StudentOfferView.vue'
 
 const router = useRouter()
-const { dashboard, fetchDashboard, text, statusText, formatDateTime, canWithdraw, canRespondInterview } = useStudentDashboard()
+const {
+  applicationsData,
+  fetchApplications,
+  text,
+  applicationPhase,
+  phaseText,
+  phaseClass,
+  formatDateTime,
+  canWithdraw,
+  canRespondInterview,
+  isSecondRoundMode,
+  hasAcceptedOffer,
+  applicationSlotLimit,
+  remainingSlots
+} = useStudentApplications()
+const { messagesData, fetchMessages } = useStudentMessages()
+
+const dashboard = computed(() => ({
+  ...applicationsData.value,
+  messages: messagesData.value.messages || []
+}))
 
 const activeTab = ref('tracker')
+
+async function fetchDashboard() {
+  await Promise.all([fetchApplications(), fetchMessages()])
+}
 
 const filteredApplications = computed(() => {
   const list = [...(dashboard.value.applications || [])]
@@ -138,35 +174,46 @@ const filteredApplications = computed(() => {
   return list
 })
 
-const interviewCount = computed(() => (dashboard.value.applications || []).filter(canRespondInterview).length)
-const waitingCount = computed(() => (dashboard.value.applications || []).filter((item) => item.status === 'PROVISIONAL_ACCEPTED').length)
-const submittedCount = computed(() => (dashboard.value.applications || []).filter((item) => item.status === 'PENDING').length)
-const acceptedCount = computed(() => (dashboard.value.applications || []).filter((item) => item.status === 'ACCEPTED').length)
+const interviewCount = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'INTERVIEW_INVITED').length)
+const waitingCount = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'OFFER_SENT').length)
+const submittedCount = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'SUBMITTED').length)
+const acceptedCount = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'ACCEPTED').length)
+const recentUpdates = computed(() => (dashboard.value.messages || []).slice(0, 5))
+
 const applicationUsage = computed(() => {
-  const active = dashboard.value.summary?.activeApplicationCount || 0
-  const total = active + (dashboard.value.summary?.remainingSlots || 0)
-  return `${active} / ${total}`
+  const active = Number(dashboard.value.summary?.activeApplicationCount || 0)
+  if (hasAcceptedOffer()) return 'LOCKED'
+  return `${active} / ${applicationSlotLimit()}`
 })
-const remainingText = computed(() => `${dashboard.value.summary?.remainingSlots || 0} application slots remaining`)
-const updates = computed(() =>
-  filteredApplications.value.slice(0, 3).map((item, index) => ({
-    title: `${statusText(item.status)} update`,
-    description: `${text(item.projectTitle)} · ${formatDateTime(item.applyTime)}`,
-    dot: ['red', 'blue', 'purple'][index] || 'blue'
-  }))
-)
+
+const remainingText = computed(() => {
+  if (hasAcceptedOffer()) {
+    return '你已接受录取，新的申请入口已锁定。'
+  }
+  if (isSecondRoundMode()) {
+    return `补录阶段剩余 ${remainingSlots()} 个名额。`
+  }
+  return `普通轮次剩余 ${remainingSlots()} 个申请位。`
+})
 
 function applicationDetail(application) {
-  if (application.interviewSlots?.length && application.interviewAccepted == null) return 'Interview invitation received'
-  if (application.offerExpireAt) return `Offer expires ${formatDateTime(application.offerExpireAt)}`
+  const phase = applicationPhase(application)
+  if (phase === 'INTERVIEW_INVITED') return 'Interview invitation received'
+  if (phase === 'INTERVIEW_CONFIRMED') return `Interview confirmed: ${formatDateTime(application.selectedInterviewSlot)}`
+  if (phase === 'INTERVIEW_DECLINED') return 'Interview invitation declined'
+  if (phase === 'OFFER_SENT') return `Offer expires ${formatDateTime(application.offerExpireAt)}`
   return `Application ID: ${application.applicationId}`
 }
 
-function statusCss(status) {
-  if (status === 'PENDING') return 'submitted'
-  if (status === 'PROVISIONAL_ACCEPTED') return 'waiting'
-  if (status === 'ACCEPTED') return 'interview'
-  return 'draft'
+function messageDot(category) {
+  if (category === 'APPLICATION_WITHDRAWN' || category === 'OFFER_REJECTED' || category === 'APPLICATION_REJECTED') return 'red'
+  if (category === 'INTERVIEW_INVITED' || category === 'INTERVIEW_ACCEPTED') return 'blue'
+  if (category === 'OFFER_ISSUED' || category === 'OFFER_ACCEPTED') return 'purple'
+  return 'blue'
+}
+
+function openProject(projectCode) {
+  router.push({ name: 'student-project-detail', params: { projectCode } })
 }
 
 async function withdrawOne(applicationId) {
@@ -203,10 +250,6 @@ async function respondInterview(application, accepted) {
 }
 
 function respondOrView(application) {
-  if (canRespondInterview(application)) {
-    respondInterview(application, true)
-    return
-  }
   activeTab.value = 'offer'
 }
 
@@ -220,7 +263,6 @@ onMounted(fetchDashboard)
   flex-direction: column;
 }
 
-/* HUB TABS STYLE (Apple segmented control aesthetic) */
 .hub-tabs-wrapper {
   display: flex;
   justify-content: flex-start;
@@ -253,10 +295,9 @@ onMounted(fetchDashboard)
 .tab-btn.active {
   background-color: #ffffff;
   color: #ff6767;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
-/* TRANSITION ANIMATIONS */
 .fade-slide-enter-active,
 .fade-slide-leave-active {
   transition: all 0.25s ease-out;
@@ -285,5 +326,37 @@ onMounted(fetchDashboard)
   display: flex;
   flex-direction: column;
   gap: 30px;
+}
+
+.phase-banner {
+  margin-bottom: 24px;
+  border-radius: 16px;
+}
+
+.empty-updates {
+  color: #7d8198;
+  padding: 8px 0;
+}
+
+.clearing-mode .primary-btn {
+  background: #f57c00;
+}
+
+.clearing-mode .secondary-btn {
+  background: #fff8e1;
+  color: #f57c00;
+}
+
+.clearing-mode .tab-btn.active {
+  color: #f57c00;
+}
+
+.clearing-mode .text-btn,
+.clearing-mode .text-link {
+  color: #f57c00;
+}
+
+.clearing-mode .activity-card {
+  background: #4e342e;
 }
 </style>

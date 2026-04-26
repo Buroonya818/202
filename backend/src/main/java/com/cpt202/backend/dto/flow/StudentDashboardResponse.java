@@ -1,5 +1,6 @@
 package com.cpt202.backend.dto.flow;
 
+import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -44,9 +45,12 @@ public record StudentDashboardResponse(
     @Builder
     public record StudentFlowSummary(
         int activeApplicationCount,
+        int applicationSlotLimit,
         int remainingSlots,
         boolean hasAcceptedOffer,
-        boolean slided
+        boolean slided,
+        boolean secondRoundMode,
+        String phaseLabel
     ) {}
 
     @Builder
@@ -93,6 +97,7 @@ public record StudentDashboardResponse(
         String projectTitle,
         Long teacherId,
         String teacherName,
+        ApplicationPhase phase,
         ApplicationStatus status,
         String selectedResumeUrl,
         String coverLetter,
@@ -101,6 +106,8 @@ public record StudentDashboardResponse(
         List<String> interviewSlots,
         String selectedInterviewSlot,
         Boolean interviewAccepted,
+        String interviewMode,
+        String interviewLocationOrLink,
         Integer waitingRank,
         boolean secondRoundApplication,
         boolean specialApproval,
@@ -120,8 +127,12 @@ public record StudentDashboardResponse(
 
     @Builder
     public record DashboardMessage(
+        String id,
+        String category,
         String title,
         String content,
+        String projectCode,
+        Long applicationId,
         LocalDateTime createdAt
     ) {}
 

@@ -22,7 +22,7 @@
           <p><strong>待回复面试：</strong> {{ interviewInvitations.length }}</p>
           <p><strong>已确认面试：</strong> {{ scheduledInterviews.length }}</p>
           <p><strong>待处理 Offer：</strong> {{ offers.length }}</p>
-          <p><strong>其他结果：</strong> {{ waitingList.length }}</p>
+          <p><strong>已结束：</strong> {{ terminalResults.length }}</p>
         </div>
         <button class="primary-btn" @click="fetchDashboard">刷新时间线</button>
       </div>
@@ -46,7 +46,7 @@
                 <p>{{ text(application.teacherName) }}</p>
               </div>
               <span class="status" :class="canRespondInterview(application) ? 'interview' : 'scheduled'">
-                {{ canRespondInterview(application) ? 'Interview' : 'Scheduled' }}
+                {{ phaseText(applicationPhase(application)) }}
               </span>
             </div>
 
@@ -114,24 +114,20 @@
         </div>
 
         <div class="offer-list">
-          <div v-for="application in offerCards" :key="application.applicationId" class="offer-card" :class="{ 'offer-highlight': application.status === 'PROVISIONAL_ACCEPTED' }">
+          <div v-for="application in offerCards" :key="application.applicationId" class="offer-card" :class="{ 'offer-highlight': isOfferPending(application) }">
             <div class="card-top-row">
               <div>
-                <span v-if="application.status === 'PROVISIONAL_ACCEPTED'" class="offer-badge">Offer Received</span>
+                <span v-if="isOfferPending(application)" class="offer-badge">Offer Received</span>
                 <h4>{{ text(application.projectTitle) }}</h4>
                 <p>{{ text(application.teacherName) }}</p>
               </div>
-              <span class="status" :class="application.status === 'PROVISIONAL_ACCEPTED' ? 'offer' : 'waiting'">
-                {{ application.status === 'PROVISIONAL_ACCEPTED' ? 'Offer' : 'Waiting List' }}
+              <span class="status" :class="isOfferPending(application) ? 'offer' : 'waiting'">
+                {{ offerCardLabel(application) }}
               </span>
             </div>
 
             <p class="card-desc">
-              {{
-                application.status === 'PROVISIONAL_ACCEPTED'
-                  ? 'You have received an offer for this project. Please confirm before the deadline.'
-                  : 'Your application is still under review and remains on the waiting list.'
-              }}
+              {{ offerCardDescription(application) }}
             </p>
 
             <div class="detail-grid">
@@ -145,7 +141,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Status</span>
-                <strong>{{ statusText(application.status) }}</strong>
+                <strong>{{ phaseText(applicationPhase(application)) }}</strong>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Teacher</span>
@@ -154,8 +150,8 @@
             </div>
 
             <div class="card-actions">
-              <button v-if="application.status === 'PROVISIONAL_ACCEPTED'" class="ghost-btn" @click="decideOffer(application.applicationId, false)">Decline Offer</button>
-              <button v-if="application.status === 'PROVISIONAL_ACCEPTED'" class="primary-btn" @click="decideOffer(application.applicationId, true)">Accept Offer</button>
+              <button v-if="isOfferPending(application)" class="ghost-btn" @click="decideOffer(application.applicationId, false)">Decline Offer</button>
+              <button v-if="isOfferPending(application)" class="primary-btn" @click="decideOffer(application.applicationId, true)">Accept Offer</button>
               <button v-else class="secondary-btn" @click="fetchDashboard">View Details</button>
             </div>
           </div>
@@ -203,17 +199,35 @@
 import { computed, onMounted, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
-import { useStudentDashboard } from '@/composables/useStudentDashboard'
+import { useStudentApplications } from '@/composables/useStudentApplications'
+import { useStudentDelegatedReviews } from '@/composables/useStudentDelegatedReviews'
 
-const { dashboard, fetchDashboard, text, formatDateTime, canRespondInterview, statusText } = useStudentDashboard()
+const {
+  applicationsData,
+  fetchApplications,
+  text,
+  applicationPhase,
+  phaseText,
+  formatDateTime,
+  canRespondInterview
+} = useStudentApplications()
+const { delegatedReviewsData, fetchDelegatedReviews } = useStudentDelegatedReviews()
+const dashboard = computed(() => ({
+  ...applicationsData.value,
+  delegatedReviews: delegatedReviewsData.value.delegatedReviews || []
+}))
 const selectedSlots = reactive({})
 
-const interviewInvitations = computed(() => (dashboard.value.applications || []).filter(canRespondInterview))
-const scheduledInterviews = computed(() => (dashboard.value.applications || []).filter((item) => item.interviewAccepted === true))
-const offers = computed(() => (dashboard.value.applications || []).filter((item) => item.status === 'PROVISIONAL_ACCEPTED'))
-const waitingList = computed(() => (dashboard.value.applications || []).filter((item) => item.status === 'REJECTED' || item.status === 'WITHDRAWN'))
+async function fetchDashboard() {
+  await Promise.all([fetchApplications(), fetchDelegatedReviews()])
+}
+
+const interviewInvitations = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'INTERVIEW_INVITED'))
+const scheduledInterviews = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'INTERVIEW_CONFIRMED'))
+const offers = computed(() => (dashboard.value.applications || []).filter((item) => applicationPhase(item) === 'OFFER_SENT'))
+const terminalResults = computed(() => (dashboard.value.applications || []).filter((item) => ['INTERVIEW_DECLINED', 'REJECTED', 'WITHDRAWN'].includes(applicationPhase(item))))
 const interviewCards = computed(() => [...interviewInvitations.value, ...scheduledInterviews.value].slice(0, 3))
-const offerCards = computed(() => [...offers.value, ...waitingList.value].slice(0, 3))
+const offerCards = computed(() => [...offers.value, ...terminalResults.value].slice(0, 3))
 const scheduleItems = computed(() => {
   const items = []
   for (const application of interviewInvitations.value) {
@@ -255,6 +269,31 @@ function interviewDate(application) {
 function interviewTime(application) {
   const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
   return formatDateTime(slot).split(' ').slice(-1)[0]
+}
+
+function isOfferPending(application) {
+  return applicationPhase(application) === 'OFFER_SENT'
+}
+
+function offerCardLabel(application) {
+  const phase = applicationPhase(application)
+  if (phase === 'OFFER_SENT') return 'Offer Received'
+  if (phase === 'INTERVIEW_DECLINED') return 'Interview Declined'
+  return phaseText(phase)
+}
+
+function offerCardDescription(application) {
+  const phase = applicationPhase(application)
+  if (phase === 'OFFER_SENT') {
+    return 'You have received an offer for this project. Please confirm before the deadline.'
+  }
+  if (phase === 'INTERVIEW_DECLINED') {
+    return 'You declined the interview invitation. The application remains visible here for workflow tracking.'
+  }
+  if (phase === 'WITHDRAWN') {
+    return 'You withdrew this application.'
+  }
+  return 'This application has reached a terminal decision.'
 }
 
 async function respondInterview(applicationId, accepted, selectedSlot) {
