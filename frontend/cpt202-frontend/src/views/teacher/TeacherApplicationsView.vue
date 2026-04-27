@@ -312,8 +312,21 @@
           </div>
 
           <div class="profile-actions">
-            <el-button type="success" @click="submitDecision(currentProfile, 'offer')">发 Offer</el-button>
-            <el-button type="primary" plain @click="openSingleSchedule(currentProfile)">直接排期</el-button>
+            <el-button
+              type="success"
+              :disabled="!canContinueProcessing(currentProfile)"
+              @click="submitDecision(currentProfile, 'offer')"
+            >
+              发 Offer
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              :disabled="!canContinueProcessing(currentProfile)"
+              @click="openSingleSchedule(currentProfile)"
+            >
+              直接排期
+            </el-button>
           </div>
         </div>
 
@@ -433,6 +446,7 @@
     import { applicationPhaseText, deriveApplicationPhase } from '@/composables/studentFlowShared'
 
     const DEMO_MODE = false
+    const MAX_SCHEDULE_SLOTS = 5
 
     const dashboard = ref({})
     const activeProjectCode = ref('')
@@ -469,8 +483,9 @@
       slots: ['', '']
     })
 
+    const allApplications = computed(() => dashboard.value.applications || [])
     const rawApplications = computed(() =>
-      (dashboard.value.applications || []).filter((application) => deriveApplicationPhase(application) !== 'WITHDRAWN')
+      allApplications.value.filter((application) => isVisibleInProcessingList(application))
     )
 
     const filteredApplications = computed(() => {
@@ -496,15 +511,15 @@
     )
 
     const pendingCount = computed(() =>
-      filteredApplications.value.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
+      rawApplications.value.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
     )
 
     const terminalCount = computed(() =>
-      filteredApplications.value.filter((item) => ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))).length
+      allApplications.value.filter((item) => ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))).length
     )
 
     const admittedCount = computed(() =>
-      filteredApplications.value.filter((item) =>
+      allApplications.value.filter((item) =>
         ['ACCEPTED', 'OFFER_SENT'].includes(deriveApplicationPhase(item))
       ).length
     )
@@ -539,6 +554,11 @@
           )
           if (refreshed) {
             currentProfile.value = refreshed
+            if (!canContinueProcessing(refreshed)) {
+              closeProfile()
+            }
+          } else {
+            closeProfile()
           }
         }
       } catch {
@@ -618,6 +638,18 @@
       return ['PROVISIONAL_ACCEPTED', 'ACCEPTED'].includes(application?.status)
     }
 
+    function isVisibleInProcessingList(application) {
+      if (!application) return false
+      if (typeof application.visibleInProcessingList === 'boolean') {
+        return application.visibleInProcessingList
+      }
+      return ['SUBMITTED', 'INTERVIEW_INVITED', 'INTERVIEW_CONFIRMED', 'INTERVIEW_DECLINED'].includes(deriveApplicationPhase(application))
+    }
+
+    function canContinueProcessing(application) {
+      return isVisibleInProcessingList(application)
+    }
+
     function hasInterviewSchedule(application) {
       return !!(
         application?.interviewMode
@@ -695,7 +727,7 @@
     }
 
     function exportAdmittedStudents() {
-      const admitted = filteredApplications.value.filter((item) =>
+      const admitted = allApplications.value.filter((item) =>
         ['ACCEPTED', 'PROVISIONAL_ACCEPTED'].includes(item.status)
       )
 
@@ -753,7 +785,15 @@
       scheduleForm.slots = ['', '']
     }
 
+    function normalizeScheduleSlot(value) {
+      return String(value || '').trim()
+    }
+
     function appendEmptySlot() {
+      if (scheduleForm.slots.length >= MAX_SCHEDULE_SLOTS) {
+        ElMessage.warning('候选时段最多保留 5 个。')
+        return
+      }
       scheduleForm.slots.push('')
     }
 
@@ -766,19 +806,46 @@
     }
 
     function fillShortcut(value) {
-      const emptyIndex = scheduleForm.slots.findIndex((item) => !item)
-      if (emptyIndex >= 0) {
-        scheduleForm.slots[emptyIndex] = value
-      } else {
-        scheduleForm.slots.push(value)
+      const normalizedValue = normalizeScheduleSlot(value)
+      const existingSlots = scheduleForm.slots.map(normalizeScheduleSlot).filter(Boolean)
+      if (existingSlots.includes(normalizedValue)) {
+        ElMessage.warning('相同候选时段不能重复添加。')
+        return
       }
+
+      const emptyIndex = scheduleForm.slots.findIndex((item) => !normalizeScheduleSlot(item))
+      if (emptyIndex >= 0) {
+        scheduleForm.slots[emptyIndex] = normalizedValue
+        return
+      }
+
+      if (scheduleForm.slots.length >= MAX_SCHEDULE_SLOTS) {
+        ElMessage.warning('候选时段最多保留 5 个。')
+        return
+      }
+
+      scheduleForm.slots.push(normalizedValue)
     }
 
     async function submitBatchSchedule() {
-      const validSlots = scheduleForm.slots.map((item) => item.trim()).filter(Boolean)
+      const validSlots = scheduleForm.slots.map(normalizeScheduleSlot).filter(Boolean)
+      const uniqueSlots = [...new Set(validSlots)]
+      const locationOrLink = normalizeScheduleSlot(
+        scheduleForm.mode === 'online' ? scheduleForm.link : scheduleForm.location
+      )
 
       if (!selectedRows.value.length) {
         ElMessage.warning('当前没有排期对象。')
+        return
+      }
+
+      if (validSlots.length !== uniqueSlots.length) {
+        ElMessage.warning('候选时段不能重复，请先删除重复值。')
+        return
+      }
+
+      if (validSlots.length > MAX_SCHEDULE_SLOTS) {
+        ElMessage.warning('候选时段最多保留 5 个。')
         return
       }
 
@@ -787,12 +854,22 @@
         return
       }
 
+      if (scheduleForm.mode === 'online' && !locationOrLink) {
+        ElMessage.warning('线上面试必须填写会议链接。')
+        return
+      }
+
+      if (scheduleForm.mode === 'offline' && !locationOrLink) {
+        ElMessage.warning('线下面试必须填写地点。')
+        return
+      }
+
       try {
         await api.post('/flow/teacher/schedule', {
           applicationIds: selectedIds.value,
           mode: scheduleForm.mode,
-          locationOrLink: scheduleForm.mode === 'online' ? scheduleForm.link : scheduleForm.location,
-          slots: validSlots
+          locationOrLink,
+          slots: uniqueSlots
         })
         ElMessage.success('面试排期邀请已成功发送。')
         subView.value = 'list'

@@ -1,5 +1,15 @@
 <template>
   <section>
+    <el-alert
+      v-if="hasAcceptedOffer()"
+      title="你已确认接受一个 Offer"
+      type="success"
+      description="你当前已经完成录取确认，不能再继续申请其他项目；其余未结束申请会自动关闭。这里会继续展示你的面试与 Offer 结果。"
+      show-icon
+      :closable="false"
+      class="accepted-offer-banner"
+    />
+
     <section class="overview-grid">
       <div class="stat-card soft-peach">
         <h3>面试邀请</h3>
@@ -61,11 +71,20 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Mode</span>
-                <strong>{{ canRespondInterview(application) ? 'Choose Slot' : 'Confirmed' }}</strong>
+                <strong>{{ interviewModeText(application) }}</strong>
               </div>
               <div class="detail-item">
-                <span class="detail-label">Deadline</span>
-                <strong>{{ interviewDate(application) }}</strong>
+                <span class="detail-label">{{ interviewAccessLabel(application) }}</span>
+                <strong v-if="!interviewAccessIsLink(application)">{{ interviewAccessText(application) }}</strong>
+                <a
+                  v-else
+                  class="detail-link"
+                  :href="application.interviewLocationOrLink"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {{ application.interviewLocationOrLink }}
+                </a>
               </div>
             </div>
 
@@ -209,7 +228,8 @@ const {
   applicationPhase,
   phaseText,
   formatDateTime,
-  canRespondInterview
+  canRespondInterview,
+  hasAcceptedOffer
 } = useStudentApplications()
 const { delegatedReviewsData, fetchDelegatedReviews } = useStudentDelegatedReviews()
 const dashboard = computed(() => ({
@@ -263,12 +283,37 @@ watch(
 
 function interviewDate(application) {
   const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
-  return formatDateTime(slot).split(' ').slice(0, 3).join(' ')
+  const formatted = formatDateTime(slot)
+  return formatted === '-' ? '-' : formatted.split(' ').slice(0, 3).join(' ')
 }
 
 function interviewTime(application) {
   const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
-  return formatDateTime(slot).split(' ').slice(-1)[0]
+  const formatted = formatDateTime(slot)
+  return formatted === '-' ? '-' : formatted.split(' ').slice(-1)[0]
+}
+
+function isOfflineInterview(application) {
+  return application?.interviewMode === 'offline'
+}
+
+function interviewModeText(application) {
+  if (!application?.interviewMode) {
+    return canRespondInterview(application) ? '待确认形式' : '待教师确认'
+  }
+  return isOfflineInterview(application) ? 'Offline' : 'Online'
+}
+
+function interviewAccessLabel(application) {
+  return isOfflineInterview(application) ? 'Location' : 'Meeting Link'
+}
+
+function interviewAccessText(application) {
+  return application?.interviewLocationOrLink || 'To be confirmed'
+}
+
+function interviewAccessIsLink(application) {
+  return !isOfflineInterview(application) && /^https?:\/\//i.test(application?.interviewLocationOrLink || '')
 }
 
 function isOfferPending(application) {
@@ -347,6 +392,10 @@ onMounted(fetchDashboard)
 
 <style scoped src="../../website_template/student_web/interviews-offers.css"></style>
 <style scoped>
+.accepted-offer-banner {
+  margin-bottom: 20px;
+}
+
 .slot-picker {
   margin-top: 16px;
   display: grid;
@@ -356,5 +405,16 @@ onMounted(fetchDashboard)
 .slot-picker :deep(.el-radio-group) {
   display: grid;
   gap: 8px;
+}
+
+.detail-link {
+  color: #3366cc;
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.detail-link:hover {
+  text-decoration: underline;
 }
 </style>

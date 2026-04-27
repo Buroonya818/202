@@ -70,6 +70,7 @@ public record TeacherDashboardResponse(
         String projectTitle,
         ApplicationPhase phase,
         ApplicationStatus status,
+        boolean visibleInProcessingList,
         ProjectMemberRole assignedRole,
         Integer waitingRank,
         LocalDateTime offerExpireAt,

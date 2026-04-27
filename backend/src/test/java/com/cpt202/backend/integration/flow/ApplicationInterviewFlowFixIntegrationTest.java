@@ -1,0 +1,338 @@
+package com.cpt202.backend.integration.flow;
+
+import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.enums.ProjectStatus;
+import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ProjectRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class ApplicationInterviewFlowFixIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private AccountRepository accountRepository;
+
+    @Autowired
+    private ProjectRepository projectRepository;
+
+    @Test
+    @DisplayName("教师批量排期应拒绝重复时段、超量时段与缺失线上线下信息")
+    void shouldValidateTeacherBatchScheduleConstraints() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Schedule validation smoke"
+        );
+
+        JsonNode duplicateResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/duplicate",
+                "slots", List.of("2026-05-03 10:00:00", "2026-05-03 10:00:00")
+            )
+        );
+        assertBusinessFailure(duplicateResult, "Duplicate interview slots are not allowed");
+
+        JsonNode tooManySlotsResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/too-many",
+                "slots", List.of(
+                    "2026-05-03 10:00:00",
+                    "2026-05-03 10:30:00",
+                    "2026-05-03 11:00:00",
+                    "2026-05-03 11:30:00",
+                    "2026-05-03 12:00:00",
+                    "2026-05-03 12:30:00"
+                )
+            )
+        );
+        assertBusinessFailure(tooManySlotsResult, "No more than 5 candidate interview slots are allowed");
+
+        JsonNode missingOnlineLinkResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "",
+                "slots", List.of("2026-05-03 10:00:00", "2026-05-03 10:30:00")
+            )
+        );
+        assertBusinessFailure(missingOnlineLinkResult, "Online interviews require a meeting link");
+
+        JsonNode missingOfflineLocationResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "offline",
+                "locationOrLink", "",
+                "slots", List.of("2026-05-03 10:00:00", "2026-05-03 10:30:00")
+            )
+        );
+        assertBusinessFailure(missingOfflineLocationResult, "Offline interviews require a location");
+    }
+
+    @Test
+    @DisplayName("学生申请接口应返回真实面试形式、链接与候选时段")
+    void shouldExposeInterviewMetadataToStudentApplicationsApi() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Student interview metadata coverage"
+        );
+
+        JsonNode scheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/ui-smoke",
+                "slots", List.of("2026-05-03 10:00:00", "2026-05-03 10:30:00")
+            )
+        );
+        assertBusinessSuccess(scheduleResult);
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode application = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+
+        assertThat(application.path("phase").asText()).isEqualTo("INTERVIEW_INVITED");
+        assertThat(application.path("status").asText()).isEqualTo("PENDING");
+        assertThat(application.path("interviewMode").asText()).isEqualTo("online");
+        assertThat(application.path("interviewLocationOrLink").asText()).isEqualTo("https://meeting.example/ui-smoke");
+        assertThat(application.path("interviewSlots"))
+            .extracting(JsonNode::asText)
+            .containsExactly("2026-05-03 10:00:00", "2026-05-03 10:30:00");
+    }
+
+    @Test
+    @DisplayName("学生接受 Offer 后应关闭其他申请并从教师处理列表消失")
+    void shouldHideAcceptedAndAutoRejectedApplicationsFromTeacherProcessingLists() throws Exception {
+        String studentToken = loginAndGetToken("li.hua24", "Password123!");
+        String sunTeacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String wangTeacherToken = loginAndGetToken("prof.wang", "Password123!");
+        String sunProjectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        String wangProjectCode = findFirstAvailableProjectCodeForTeacher("prof.wang");
+        String resumeUrl = resumeUrlOf("li.hua24");
+
+        long sunApplicationId = submitApplicationAndGetId(
+            studentToken,
+            sunProjectCode,
+            resumeUrl,
+            "Sun project application for accept-offer flow"
+        );
+        long wangApplicationId = submitApplicationAndGetId(
+            studentToken,
+            wangProjectCode,
+            resumeUrl,
+            "Wang project application for auto-close flow"
+        );
+
+        JsonNode scheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            sunTeacherToken,
+            Map.of(
+                "applicationIds", List.of(sunApplicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/accept-offer",
+                "slots", List.of("2026-05-04 09:00:00", "2026-05-04 09:30:00")
+            )
+        );
+        assertBusinessSuccess(scheduleResult);
+
+        JsonNode interviewResponseResult = postJson(
+            "/api/flow/student/applications/" + sunApplicationId + "/interview-response",
+            studentToken,
+            Map.of(
+                "accepted", true,
+                "selectedSlot", "2026-05-04 09:00:00"
+            )
+        );
+        assertBusinessSuccess(interviewResponseResult);
+
+        JsonNode offerResult = postJson(
+            "/api/flow/teacher/offers",
+            sunTeacherToken,
+            Map.of(
+                "projectCode", sunProjectCode,
+                "offerApplicationIds", List.of(sunApplicationId)
+            )
+        );
+        assertBusinessSuccess(offerResult);
+
+        JsonNode acceptOfferResult = postJson(
+            "/api/flow/student/applications/" + sunApplicationId + "/offer-response",
+            studentToken,
+            Map.of("accepted", true)
+        );
+        assertBusinessSuccess(acceptOfferResult);
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode sunApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), sunProjectCode);
+        JsonNode wangApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), wangProjectCode);
+
+        assertThat(sunApplication.path("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(wangApplication.path("status").asText()).isEqualTo("REJECTED");
+        assertThat(studentApplications.path("data").path("summary").path("hasAcceptedOffer").asBoolean()).isTrue();
+        assertThat(studentApplications.path("data").path("summary").path("activeApplicationCount").asInt()).isZero();
+        assertThat(studentApplications.path("data").path("summary").path("applicationSlotLimit").asInt()).isZero();
+
+        JsonNode sunTeacherDashboard = getJson("/api/flow/teacher/dashboard", sunTeacherToken);
+        JsonNode wangTeacherDashboard = getJson("/api/flow/teacher/dashboard", wangTeacherToken);
+
+        assertThat(extractApplicationIds(sunTeacherDashboard.path("data").path("applications"))).doesNotContain(sunApplicationId);
+        assertThat(extractApplicationIds(wangTeacherDashboard.path("data").path("applications"))).doesNotContain(wangApplicationId);
+
+        JsonNode illegalRejectResult = postJson(
+            "/api/flow/teacher/offers",
+            sunTeacherToken,
+            Map.of(
+                "projectCode", sunProjectCode,
+                "rejectApplicationIds", List.of(sunApplicationId)
+            )
+        );
+        assertBusinessFailure(illegalRejectResult, "Accepted applications cannot be rejected now");
+    }
+
+    private long submitApplicationAndGetId(String studentToken, String projectCode, String resumeUrl, String motivation) throws Exception {
+        JsonNode submitResult = postJson(
+            "/api/flow/student/applications",
+            studentToken,
+            Map.of(
+                "projectCode", projectCode,
+                "selectedResumeUrl", resumeUrl,
+                "motivation", motivation,
+                "groupLeaderRequest", false
+            )
+        );
+        assertBusinessSuccess(submitResult);
+
+        JsonNode applications = getJson("/api/flow/student/applications", studentToken);
+        return findApplicationByProjectCode(applications.path("data").path("applications"), projectCode)
+            .path("applicationId")
+            .asLong();
+    }
+
+    private JsonNode getJson(String url, String token) throws Exception {
+        MvcResult result = mockMvc.perform(get(url)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(status().isOk())
+            .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode postJson(String url, String token, Object body) throws Exception {
+        MvcResult result = mockMvc.perform(post(url)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(body)))
+            .andExpect(status().isOk())
+            .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private void assertBusinessSuccess(JsonNode response) {
+        assertThat(response.path("code").asInt()).isEqualTo(200);
+    }
+
+    private void assertBusinessFailure(JsonNode response, String message) {
+        assertThat(response.path("code").asInt()).isEqualTo(400);
+        assertThat(response.path("message").asText()).isEqualTo(message);
+    }
+
+    private JsonNode findApplicationByProjectCode(JsonNode applications, String projectCode) {
+        for (JsonNode application : applications) {
+            if (projectCode.equals(application.path("projectCode").asText())) {
+                return application;
+            }
+        }
+        throw new IllegalStateException("Application not found for project: " + projectCode);
+    }
+
+    private List<Long> extractApplicationIds(JsonNode applications) {
+        return applications.findValues("applicationId").stream()
+            .map(JsonNode::asLong)
+            .toList();
+    }
+
+    private String findFirstAvailableProjectCodeForTeacher(String teacherUsername) {
+        Account teacherAccount = accountRepository.findByUsernameIgnoreCase(teacherUsername)
+            .orElseThrow(() -> new IllegalStateException("Teacher account not found: " + teacherUsername));
+        return projectRepository.findByTeacherTeacherId(teacherAccount.getTeacher().getTeacherId()).stream()
+            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
+            .sorted(Comparator.comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+            .map(Project::getProjectCode)
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("No available project found for " + teacherUsername));
+    }
+
+    private String resumeUrlOf(String studentUsername) {
+        Account studentAccount = accountRepository.findByUsernameIgnoreCase(studentUsername)
+            .orElseThrow(() -> new IllegalStateException("Student account not found: " + studentUsername));
+        return studentAccount.getStudent().getResumeLinks().getFirst();
+    }
+
+    private String loginAndGetToken(String loginId, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"loginId":"%s","password":"%s"}
+                    """.formatted(loginId, password)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(response.path("code").asInt()).isEqualTo(200);
+        String token = response.path("data").path("token").asText();
+        assertThat(token).isNotBlank();
+        return token;
+    }
+
+    private String bearer(String token) {
+        return "Bearer " + token;
+    }
+}

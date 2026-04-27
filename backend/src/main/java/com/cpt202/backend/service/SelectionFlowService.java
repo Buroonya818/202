@@ -770,7 +770,7 @@ public class SelectionFlowService {
             .toList();
         Set<String> ownedProjectCodes = projects.stream().map(Project::getProjectCode).collect(Collectors.toSet());
 
-        List<Application> applications = applicationRepository.findByTeacherTeacherId(teacher.getTeacherId())
+        List<Application> allVisibleApplications = applicationRepository.findByTeacherTeacherId(teacher.getTeacherId())
             .stream()
             .filter(this::isTeacherVisibleApplication)
             .filter(application -> ownedProjectCodes.contains(application.getProject().getProjectCode()))
@@ -780,7 +780,10 @@ public class SelectionFlowService {
             .filter(application -> Boolean.TRUE.equals(settings.getBlindRecruiting()) || isBlank(grade) || application.getStudent().getGrade().name().equalsIgnoreCase(grade))
             .sorted(applicationRecencyComparator())
             .toList();
-        expireOverdueOffers(applications);
+        expireOverdueOffers(allVisibleApplications);
+        List<Application> applications = allVisibleApplications.stream()
+            .filter(this::isTeacherProcessingListVisible)
+            .toList();
 
         TeacherDashboardResponse response = TeacherDashboardResponse.builder()
             .teacher(
@@ -797,8 +800,8 @@ public class SelectionFlowService {
             .summary(
                 TeacherDashboardResponse.TeacherFlowSummary.builder()
                     .totalApplications(applications.size())
-                    .totalOffers((int) applications.stream().filter(this::isActiveOffer).count())
-                    .totalAccepted((int) applications.stream().filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED).count())
+                    .totalOffers((int) allVisibleApplications.stream().filter(this::isActiveOffer).count())
+                    .totalAccepted((int) allVisibleApplications.stream().filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED).count())
                     .totalWaitlisted(0)
                     .build()
             )
@@ -892,9 +895,14 @@ public class SelectionFlowService {
         if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
             return Result.failure(400, "Second-round applications skip the interview stage");
         }
+        String slotValidationMessage = validateInterviewSlotRequest(request.getSlots());
+        if (slotValidationMessage != null) {
+            return Result.failure(400, slotValidationMessage);
+        }
         List<String> slots = sanitizeSlots(request.getSlots());
-        if (slots.size() < 2) {
-            return Result.failure(400, "At least two candidate interview slots are required");
+        String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
+        if (processingStateMessage != null) {
+            return Result.failure(400, processingStateMessage);
         }
 
         application.setInterviewSlots(slots);
@@ -909,16 +917,31 @@ public class SelectionFlowService {
     @Transactional
     public Result<Void> batchScheduleInterviews(Long accountId, BatchScheduleRequest request, HttpServletRequest servletRequest) {
         Teacher teacher = getTeacherByAccount(accountId);
+        List<Long> applicationIds = optionalList(request.applicationIds());
+        if (applicationIds.isEmpty()) {
+            return Result.failure(400, "At least one application must be selected");
+        }
+        String slotValidationMessage = validateInterviewSlotRequest(request.slots());
+        if (slotValidationMessage != null) {
+            return Result.failure(400, slotValidationMessage);
+        }
         List<String> slots = sanitizeSlots(request.slots());
         String interviewMode = normalizeInterviewMode(request.mode());
         String interviewLocationOrLink = normalizeNullableText(request.locationOrLink());
-        if (slots.size() < 2) {
-            return Result.failure(400, "At least two candidate interview slots are required");
+        if ("online".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
+            return Result.failure(400, "Online interviews require a meeting link");
+        }
+        if ("offline".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
+            return Result.failure(400, "Offline interviews require a location");
         }
 
-        for (Long applicationId : request.applicationIds()) {
+        for (Long applicationId : applicationIds) {
             Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
             if (Boolean.TRUE.equals(application.getSecondRoundApplication())) continue;
+            String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
+            if (processingStateMessage != null) {
+                return Result.failure(400, processingStateMessage);
+            }
 
             application.setInterviewSlots(slots);
             application.setSelectedInterviewSlot(null);
@@ -1002,6 +1025,10 @@ public class SelectionFlowService {
             if (application == null) {
                 return Result.failure(400, "Offer application does not belong to this project");
             }
+            String processingStateMessage = validateTeacherProcessingState(application, "receive another offer");
+            if (processingStateMessage != null) {
+                return Result.failure(400, processingStateMessage);
+            }
             if (!Boolean.TRUE.equals(application.getSecondRoundApplication()) && !Boolean.TRUE.equals(application.getInterviewAccepted())) {
                 return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
             }
@@ -1026,6 +1053,10 @@ public class SelectionFlowService {
             Application application = applicationMap.get(applicationId);
             if (application == null) {
                 return Result.failure(400, "Rejected application does not belong to this project");
+            }
+            String processingStateMessage = validateTeacherProcessingState(application, "be rejected now");
+            if (processingStateMessage != null) {
+                return Result.failure(400, processingStateMessage);
             }
             if (application.getInterviewSlots() != null && !application.getInterviewSlots().isEmpty() && application.getInterviewAccepted() == null) {
                 return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
@@ -1253,6 +1284,7 @@ public class SelectionFlowService {
             .projectTitle(application.getProject().getTitle())
             .phase(resolveApplicationPhase(application))
             .status(application.getStatus())
+            .visibleInProcessingList(isTeacherProcessingListVisible(application))
             .assignedRole(application.getAssignedRole())
             .waitingRank(application.getWaitingRank())
             .offerExpireAt(application.getOfferExpireAt())
@@ -1642,6 +1674,10 @@ public class SelectionFlowService {
         return isCurrentEffectiveApplication(application);
     }
 
+    private boolean isTeacherProcessingListVisible(Application application) {
+        return application != null && application.getStatus() == ApplicationStatus.PENDING;
+    }
+
     private boolean isCurrentEffectiveApplication(Application application) {
         return application.getStatus() != ApplicationStatus.WITHDRAWN;
     }
@@ -1747,14 +1783,46 @@ public class SelectionFlowService {
         return null;
     }
 
-    private List<String> sanitizeSlots(List<String> slots) {
+    private List<String> normalizeSlots(List<String> slots) {
         return optionalList(slots).stream()
+            .filter(Objects::nonNull)
             .map(String::trim)
             .filter(value -> !value.isBlank())
             .map(value -> value.replace('T', ' '))
+            .toList();
+    }
+
+    private List<String> sanitizeSlots(List<String> slots) {
+        return normalizeSlots(slots).stream()
             .distinct()
             .sorted()
             .toList();
+    }
+
+    private String validateInterviewSlotRequest(List<String> slots) {
+        List<String> normalizedSlots = normalizeSlots(slots);
+        if (normalizedSlots.size() != new HashSet<>(normalizedSlots).size()) {
+            return "Duplicate interview slots are not allowed";
+        }
+        if (normalizedSlots.size() > 5) {
+            return "No more than 5 candidate interview slots are allowed";
+        }
+        if (normalizedSlots.size() < 2) {
+            return "At least two candidate interview slots are required";
+        }
+        return null;
+    }
+
+    private String validateTeacherProcessingState(Application application, String actionDescription) {
+        if (application == null || application.getStatus() == null) {
+            return "Application not found";
+        }
+        return switch (application.getStatus()) {
+            case PENDING -> null;
+            case PROVISIONAL_ACCEPTED -> "This application is waiting for the student's offer response and cannot " + actionDescription;
+            case ACCEPTED -> "Accepted applications cannot " + actionDescription;
+            case REJECTED, WITHDRAWN -> "Closed applications cannot " + actionDescription;
+        };
     }
 
     private boolean matchesKeyword(Project project, String keyword) {

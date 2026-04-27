@@ -9,6 +9,15 @@
       :closable="false"
       class="phase-banner"
     />
+    <el-alert
+      v-if="hasAcceptedOffer()"
+      title="你已确认接受一个 Offer"
+      type="info"
+      description="根据当前流程，你不能再继续申请其他项目；其余未结束申请也会自动关闭。当前页面保留浏览和查看详情功能。"
+      show-icon
+      :closable="false"
+      class="phase-banner accepted-banner"
+    />
 
     <section class="page-title">
       <h2>项目大厅</h2>
@@ -230,6 +239,7 @@ function projectActionLabel(project) {
   if (phase === 'REJECTED') return 'Rejected'
   if (phase === 'OFFER_SENT') return 'Offer Pending'
   if (phase === 'ACCEPTED') return 'Accepted'
+  if (!project?.application && hasAcceptedOffer()) return '不可继续申请'
   const status = project?.application?.status
   if (status === 'PENDING') return '查看申请'
   if (status === 'REJECTED') return '已拒绝'
@@ -384,6 +394,11 @@ onMounted(fetchDashboard)
 .phase-banner {
   margin-bottom: 24px;
   border-radius: 16px;
+}
+
+.accepted-banner {
+  border-color: #bfd7ff;
+  background: #f4f8ff;
 }
 
 .clearing-badge {
