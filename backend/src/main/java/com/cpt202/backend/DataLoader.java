@@ -25,11 +25,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import javax.sql.DataSource;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +41,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class DataLoader implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataLoader.class);
+    private static final List<String> RESET_TABLES = List.of(
+        "ACTION_RATE_LIMIT_RECORD",
+        "APPLICATION",
+        "EMERGENCY_NOTICE",
+        "EVALUATION",
+        "FAVORITE_PROJECT",
+        "OPERATION_LOG",
+        "PROJECT_LIKE",
+        "PROJECT_MEMBER",
+        "PROJECT_QUESTION",
+        "PROJECT",
+        "QA_POST",
+        "SPECIAL_PROJECT_REQUEST",
+        "SYSTEM_POLICY_SETTINGS",
+        "ACCOUNT",
+        "STUDENT",
+        "TEACHER"
+    );
 
     private final AccountRepository accountRepository;
     private final StudentRepository studentRepository;
@@ -47,6 +68,8 @@ public class DataLoader implements CommandLineRunner {
     private final QaPostRepository qaPostRepository;
     private final ObjectMapper objectMapper;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
+    private final boolean resetOnStartup;
 
     public DataLoader(
         AccountRepository accountRepository,
@@ -56,7 +79,9 @@ public class DataLoader implements CommandLineRunner {
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         QaPostRepository qaPostRepository,
         ObjectMapper objectMapper,
-        BCryptPasswordEncoder passwordEncoder
+        BCryptPasswordEncoder passwordEncoder,
+        DataSource dataSource,
+        @Value("${app.seed.reset-on-startup:false}") boolean resetOnStartup
     ) {
         this.accountRepository = accountRepository;
         this.studentRepository = studentRepository;
@@ -66,11 +91,16 @@ public class DataLoader implements CommandLineRunner {
         this.qaPostRepository = qaPostRepository;
         this.objectMapper = objectMapper;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
+        this.resetOnStartup = resetOnStartup;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        if (resetOnStartup) {
+            resetDatabase();
+        }
         if (accountRepository.count() > 0) {
             return;
         }
@@ -235,6 +265,18 @@ public class DataLoader implements CommandLineRunner {
             );
         } catch (Exception exception) {
             log.error("Failed to load init-data.json into database", exception);
+        }
+    }
+
+    private void resetDatabase() {
+        log.warn("Reset-on-startup is enabled. Clearing database before seeding init-data.json");
+        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY FALSE");
+        try {
+            for (String tableName : RESET_TABLES) {
+                jdbcTemplate.execute("TRUNCATE TABLE " + tableName);
+            }
+        } finally {
+            jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
         }
     }
 

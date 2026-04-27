@@ -30,17 +30,25 @@ import com.cpt202.backend.repository.QaPostRepository;
 import com.cpt202.backend.repository.SpecialProjectRequestRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.TransactionSystemException;
 
 @Service
 public class AdminPolicyService {
+    private static final Logger log = LoggerFactory.getLogger(AdminPolicyService.class);
+    private static final int ACCOUNT_USERNAME_MAX_LENGTH = 50;
+    private static final int ACCOUNT_EMAIL_MAX_LENGTH = 255;
 
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
@@ -81,6 +89,14 @@ public class AdminPolicyService {
     public Result<AdminDashboardResponse> getDashboard() {
         List<Account> accounts = accountRepository.findAll();
         List<Application> applications = applicationRepository.findAll();
+        List<Account> activeStudentAccounts = accounts.stream()
+            .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
+            .filter(account -> account.getStudent() != null)
+            .toList();
+        List<Account> activeTeacherAccounts = accounts.stream()
+            .filter(account -> account.getIdentity() == AccountIdentity.TEACHER && Boolean.TRUE.equals(account.getIsActive()))
+            .filter(account -> account.getTeacher() != null)
+            .toList();
         List<Project> vacancyProjects = projectRepository.findAll().stream()
             .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
             .filter(project -> (project.getCapacity() == null ? 0 : project.getCapacity()) > (project.getCurrentMembers() == null ? 0 : project.getCurrentMembers()))
@@ -96,11 +112,14 @@ public class AdminPolicyService {
         EmergencyNotice activeNotice = emergencyNoticeRepository.findFirstByActiveTrueOrderByPublishedAtDesc().orElse(null);
         SystemPolicySettings settings = getSettings();
 
-        long unmatchedStudents = accounts.stream()
-            .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
-            .filter(account -> account.getStudent() != null)
+        long unmatchedStudents = activeStudentAccounts.stream()
             .filter(account -> projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId()).isEmpty())
             .count();
+        long matchedStudents = activeStudentAccounts.size() - unmatchedStudents;
+        long completedTeachers = activeTeacherAccounts.stream()
+            .filter(account -> isTeacherSelectionComplete(account.getTeacher().getTeacherId()))
+            .count();
+        long incompleteTeachers = activeTeacherAccounts.size() - completedTeachers;
         long submittedStudents = applications.stream().map(application -> application.getStudent().getStudentId()).distinct().count();
         long acceptedStudents = applications.stream()
             .filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED)
@@ -114,7 +133,10 @@ public class AdminPolicyService {
                     .activeAccounts((int) accounts.stream().filter(account -> Boolean.TRUE.equals(account.getIsActive())).count())
                     .studentAccounts((int) accounts.stream().filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive())).count())
                     .teacherAccounts((int) accounts.stream().filter(account -> account.getIdentity() == AccountIdentity.TEACHER && Boolean.TRUE.equals(account.getIsActive())).count())
+                    .matchedStudents((int) matchedStudents)
                     .unmatchedStudents((int) unmatchedStudents)
+                    .completedTeachers((int) completedTeachers)
+                    .incompleteTeachers((int) incompleteTeachers)
                     .vacancyProjects(vacancyProjects.size())
                     .flaggedPosts(flaggedPosts.size())
                     .submittedStudents((int) submittedStudents)
@@ -188,12 +210,20 @@ public class AdminPolicyService {
             members.stream().map(member -> member.getProject().getProjectCode()).distinct().forEach(this::syncProjectMemberCount);
         }
 
-        String stamp = "-deleted-" + System.currentTimeMillis();
         account.setIsActive(false);
-        account.setUsername(account.getUsername() + stamp);
-        account.setEmail(account.getEmail() == null ? null : account.getEmail() + stamp);
-        account.setPhone(account.getPhone() == null ? null : account.getPhone() + stamp);
-        accountRepository.save(account);
+        account.setUsername(buildDeletedUsername(account.getAccountId()));
+        account.setEmail(buildDeletedEmail(account.getAccountId()));
+        account.setPhone(null);
+        validateDeletedAccountFields(account);
+        try {
+            accountRepository.saveAndFlush(account);
+        } catch (ConstraintViolationException exception) {
+            throw invalidDeletedAccountState(accountId, "Deleted account fields violate validation rules", exception);
+        } catch (TransactionSystemException exception) {
+            throw invalidDeletedAccountState(accountId, "Deleted account fields could not be persisted", exception);
+        } catch (DataIntegrityViolationException exception) {
+            throw invalidDeletedAccountState(accountId, "Deleted account fields conflict with uniqueness or column length constraints", exception);
+        }
         Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
         operationLogService.log(currentAdminId, "ACCOUNT_DELETED", String.valueOf(accountId), "Deleted account with cascading cleanup", true, request);
         return Result.success("Account deleted with cascading cleanup", null);
@@ -314,7 +344,9 @@ public class AdminPolicyService {
             post.setStatus(QaPostStatus.ACTIVE);
         } else if ("WITHDRAW".equals(action)) {
             post.setStatus(QaPostStatus.WITHDRAWN);
-            post.setMasked(false);
+            post.setMasked(true);
+            post.setReportCount(0);
+            post.setLastReportReason(null);
         } else {
             return Result.failure(400, "Unsupported moderation action");
         }
@@ -508,6 +540,14 @@ public class AdminPolicyService {
         return Math.max(0, (project.getCapacity() == null ? 0 : project.getCapacity()) - (project.getCurrentMembers() == null ? 0 : project.getCurrentMembers()));
     }
 
+    private boolean isTeacherSelectionComplete(Long teacherId) {
+        List<Project> availableProjects = projectRepository.findByTeacherTeacherIdAndStatus(teacherId, ProjectStatus.AVAILABLE);
+        if (availableProjects.isEmpty()) {
+            return false;
+        }
+        return availableProjects.stream().allMatch(project -> vacancyCount(project) == 0);
+    }
+
     private String resolveAccountDisplayName(Long accountId) {
         if (accountId == null) {
             return null;
@@ -519,5 +559,49 @@ public class AdminPolicyService {
                 return account.getUsername();
             })
             .orElse(null);
+    }
+
+    private String buildDeletedUsername(Long accountId) {
+        return "deleted_u_" + safeAccountId(accountId);
+    }
+
+    private String buildDeletedEmail(Long accountId) {
+        return "deleted." + safeAccountId(accountId) + "@invalid.local";
+    }
+
+    private void validateDeletedAccountFields(Account account) {
+        if (account.getUsername() == null || account.getUsername().isBlank()) {
+            throw new IllegalArgumentException("Deleted account username cannot be blank");
+        }
+        if (account.getUsername().length() > ACCOUNT_USERNAME_MAX_LENGTH) {
+            throw new IllegalArgumentException("Deleted account username exceeds max length 50");
+        }
+        if (account.getEmail() == null || account.getEmail().isBlank()) {
+            throw new IllegalArgumentException("Deleted account email cannot be blank");
+        }
+        if (account.getEmail().length() > ACCOUNT_EMAIL_MAX_LENGTH) {
+            throw new IllegalArgumentException("Deleted account email exceeds max length 255");
+        }
+    }
+
+    private IllegalArgumentException invalidDeletedAccountState(Long accountId, String message, Exception exception) {
+        log.error("Failed to soft-delete account {}", accountId, exception);
+        String detail = mostSpecificMessage(exception);
+        if (detail == null || detail.isBlank()) {
+            return new IllegalArgumentException(message);
+        }
+        return new IllegalArgumentException(message + ": " + detail);
+    }
+
+    private String mostSpecificMessage(Throwable throwable) {
+        Throwable current = throwable;
+        while (current.getCause() != null && current.getCause() != current) {
+            current = current.getCause();
+        }
+        return current.getMessage();
+    }
+
+    private long safeAccountId(Long accountId) {
+        return accountId == null ? 0L : Math.abs(accountId);
     }
 }

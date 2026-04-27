@@ -35,6 +35,11 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" class="notification-btn" @click="openNotifications">
+            <el-icon><Bell /></el-icon>
+            <span v-if="teacherUnread" class="dot"></span>
+          </button>
+
           <el-dropdown trigger="click">
             <div class="profile-trigger">
               <div class="profile-avatar">
@@ -64,15 +69,18 @@
       <router-view />
 
       <ProfileCompletionDialog />
+      <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
+      <FlowNotificationDrawer v-model="drawerVisible" :items="teacherNotifications" :title="isChinese ? '教师通知中心' : 'Teacher Notification Center'" />
     </main>
   </div>
 </template>
 
 <script setup>
-    import { computed } from 'vue'
+    import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
     import { useRoute, useRouter } from 'vue-router'
     import {
       ArrowDown,
+      Bell,
       Document,
       FolderOpened,
       Setting,
@@ -81,10 +89,17 @@
     } from '@element-plus/icons-vue'
     import { useUserStore } from '@/stores/user'
     import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
+    import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
+    import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
+    import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
+    import { useFlowNotifications } from '@/composables/useFlowNotifications'
 
     const route = useRoute()
     const router = useRouter()
     const userStore = useUserStore()
+    const drawerVisible = ref(false)
+    const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
+    const { teacherNotifications, teacherUnread, fetchTeacherNotifications, markSeen, markNoticeAcknowledged } = useFlowNotifications()
 
     const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 
@@ -101,10 +116,38 @@
       return current?.label || (isChinese.value ? '教师端' : 'Teacher Portal')
     })
 
+    let timerId = null
+
     async function logout() {
       userStore.logout()
       await router.push('/login')
     }
+
+    function onAcknowledged(noticeId) {
+      if (activeNotice.value?.noticeId === noticeId) {
+        activeNotice.value = { ...activeNotice.value, acknowledged: true }
+      }
+      markNoticeAcknowledged(noticeId)
+    }
+
+    async function openNotifications() {
+      await fetchTeacherNotifications()
+      drawerVisible.value = true
+      markSeen('teacher')
+    }
+
+    onMounted(async () => {
+      await fetchActiveNotice()
+      await fetchTeacherNotifications()
+      timerId = window.setInterval(() => {
+        fetchActiveNotice()
+        fetchTeacherNotifications()
+      }, 60000)
+    })
+
+    onBeforeUnmount(() => {
+      if (timerId) window.clearInterval(timerId)
+    })
 </script>
 
 <style scoped>
@@ -238,6 +281,12 @@
   margin-bottom: 22px;
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .page-pill {
   display: inline-flex;
   align-items: center;
@@ -257,6 +306,38 @@
   height: 10px;
   border-radius: 50%;
   background: var(--primary);
+}
+
+.notification-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: 0.18s ease;
+}
+
+.notification-btn:hover {
+  background: var(--surface-soft);
+  color: var(--text-strong);
+}
+
+.dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d64545;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
 .profile-trigger {

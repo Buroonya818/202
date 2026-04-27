@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.notice.NoticeAcknowledgeRequest;
 import com.cpt202.backend.service.EmergencyNoticeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +26,11 @@ public class NoticeController {
     @GetMapping("/active")
     public Result<EmergencyNoticeResponse> getActiveNotice(HttpServletRequest request) {
         return emergencyNoticeService.getActiveNotice(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/recent")
+    public Result<List<EmergencyNoticeResponse>> getRecentNotices(HttpServletRequest request) {
+        return Result.success("Recent notices fetched", emergencyNoticeService.listRecentNotices(getCurrentAccountId(request)));
     }
 
     @PostMapping("/acknowledge")

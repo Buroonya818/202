@@ -19,12 +19,22 @@ export function useEmergencyNotice() {
         acknowledged: true
       }
     }
+    const acknowledgedNotice = recentNotices.value.find((notice) => notice.noticeId === noticeId)
+    recentNotices.value = recentNotices.value.map((notice) => ({
+      ...notice,
+      acknowledged: notice.acknowledged || (
+        acknowledgedNotice?.publishedAt &&
+        notice?.publishedAt &&
+        new Date(String(notice.publishedAt).replace(' ', 'T')).getTime() <=
+          new Date(String(acknowledgedNotice.publishedAt).replace(' ', 'T')).getTime()
+      )
+    }))
     return response
   }
 
   async function fetchRecentNotices() {
-    const response = await api.get('/notices/active')
-    recentNotices.value = response.data?.data ? [response.data.data] : []
+    const response = await api.get('/notices/recent')
+    recentNotices.value = response.data?.data || []
     return recentNotices.value
   }
 

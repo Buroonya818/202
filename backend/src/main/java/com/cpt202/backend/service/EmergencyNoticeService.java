@@ -9,6 +9,7 @@ import com.cpt202.backend.enums.NoticeSeverity;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,11 +54,12 @@ public class EmergencyNoticeService {
     @Transactional(readOnly = true)
     public Result<EmergencyNoticeResponse> getActiveNotice(Long accountId) {
         Account account = accountId == null ? null : accountRepository.findById(accountId).orElse(null);
+        EmergencyNotice acknowledgedNotice = resolveAcknowledgedNotice(account);
         return emergencyNoticeRepository.findFirstByActiveTrueOrderByPublishedAtDesc()
             .filter(notice -> notice.getExpiresAt() == null || notice.getExpiresAt().isAfter(java.time.LocalDateTime.now()))
             .map(notice -> Result.success("Active notice fetched", toResponse(
                 notice,
-                account != null && notice.getNoticeId().equals(account.getLastAcknowledgedNoticeId())
+                isAcknowledged(notice, acknowledgedNotice)
             )))
             .orElseGet(() -> Result.success("No active notice", null));
     }
@@ -75,12 +77,35 @@ public class EmergencyNoticeService {
     @Transactional(readOnly = true)
     public List<EmergencyNoticeResponse> listRecentNotices(Long accountId) {
         Account account = accountId == null ? null : accountRepository.findById(accountId).orElse(null);
+        EmergencyNotice acknowledgedNotice = resolveAcknowledgedNotice(account);
         return emergencyNoticeRepository.findTop20ByOrderByPublishedAtDesc().stream()
             .map(notice -> toResponse(
                 notice,
-                account != null && notice.getNoticeId().equals(account.getLastAcknowledgedNoticeId())
+                isAcknowledged(notice, acknowledgedNotice)
             ))
             .toList();
+    }
+
+    private EmergencyNotice resolveAcknowledgedNotice(Account account) {
+        if (account == null || account.getLastAcknowledgedNoticeId() == null) {
+            return null;
+        }
+        return emergencyNoticeRepository.findById(account.getLastAcknowledgedNoticeId()).orElse(null);
+    }
+
+    private boolean isAcknowledged(EmergencyNotice notice, EmergencyNotice acknowledgedNotice) {
+        if (notice == null || acknowledgedNotice == null) {
+            return false;
+        }
+        if (notice.getNoticeId().equals(acknowledgedNotice.getNoticeId())) {
+            return true;
+        }
+        LocalDateTime publishedAt = notice.getPublishedAt();
+        LocalDateTime acknowledgedPublishedAt = acknowledgedNotice.getPublishedAt();
+        if (publishedAt == null || acknowledgedPublishedAt == null) {
+            return false;
+        }
+        return !publishedAt.isAfter(acknowledgedPublishedAt);
     }
 
     private EmergencyNoticeResponse toResponse(EmergencyNotice notice, boolean acknowledged) {

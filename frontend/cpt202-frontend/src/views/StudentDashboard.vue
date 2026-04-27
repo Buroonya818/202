@@ -83,7 +83,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const drawerVisible = ref(false)
 const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
-const { studentNotifications, studentUnread, fetchStudentNotifications, markSeen } = useFlowNotifications()
+const { studentNotifications, studentUnread, fetchStudentNotifications, markSeen, markNoticeAcknowledged } = useFlowNotifications()
 
 const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const avatarSrc = computed(() => resolveAvatarUrl(userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
@@ -114,6 +114,7 @@ function onAcknowledged(noticeId) {
   if (activeNotice.value?.noticeId === noticeId) {
     activeNotice.value = { ...activeNotice.value, acknowledged: true }
   }
+  markNoticeAcknowledged(noticeId)
 }
 
 async function openNotifications() {
