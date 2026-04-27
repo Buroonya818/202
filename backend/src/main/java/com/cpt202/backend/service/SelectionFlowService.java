@@ -1,6 +1,7 @@
 package com.cpt202.backend.service;
 
 import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.AnswerProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
@@ -212,6 +213,46 @@ public class SelectionFlowService {
             .projects(buildStudentProjectCards(filteredProjects, snapshot))
             .build();
         return Result.success("Student projects fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<StudentProjectsResponse> getTeacherBrowseProjects(
+        Long accountId,
+        String keyword,
+        String department,
+        String tag,
+        String teacherName,
+        Integer quota
+    ) {
+        getTeacherByAccount(accountId);
+        SystemPolicySettings settings = getSettings();
+        List<Project> allProjects = projectRepository.findAll().stream()
+            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
+            .sorted(
+                Comparator.comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Project::getProjectCode, Comparator.nullsLast(String::compareTo))
+            )
+            .toList();
+        List<Project> filteredProjects = filterStudentProjects(
+            allProjects,
+            keyword,
+            department,
+            tag,
+            teacherName,
+            quota,
+            false,
+            Set.of()
+        );
+        StudentProjectsResponse response = StudentProjectsResponse.builder()
+            .summary(null)
+            .student(null)
+            .policy(buildStudentPolicySnapshot(settings))
+            .departments(collectStudentProjectDepartments(allProjects))
+            .tags(collectStudentProjectTags(allProjects))
+            .teacherNames(collectStudentTeacherNames(allProjects))
+            .projects(filteredProjects.stream().map(project -> toStudentProjectCard(project, null, true, false)).toList())
+            .build();
+        return Result.success("Teacher browse projects fetched", response);
     }
 
     @Transactional
@@ -547,6 +588,32 @@ public class SelectionFlowService {
 
         projectQuestionRepository.save(question);
         return Result.success("Question submitted successfully", null);
+    }
+
+    @Transactional
+    public Result<Void> answerProjectQuestion(Long accountId, String projectCode, Long questionId, AnswerProjectQuestionRequest request) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        Project project = projectRepository.findById(projectCode)
+            .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+
+        if (!Objects.equals(project.getTeacher().getTeacherId(), teacher.getTeacherId())) {
+            return Result.failure(403, "You can only answer questions for your own projects");
+        }
+
+        ProjectQuestion question = projectQuestionRepository.findById(questionId)
+            .filter(item -> Objects.equals(item.getProjectCode(), projectCode))
+            .orElseThrow(() -> new IllegalArgumentException("Question not found"));
+
+        String answer = normalizeNullableText(request.answer());
+        if (answer == null) {
+            return Result.failure(400, "Answer cannot be blank");
+        }
+
+        question.setAnswer(answer);
+        question.setTeacherName(teacher.getName());
+        question.setAnsweredAt(LocalDateTime.now());
+        projectQuestionRepository.save(question);
+        return Result.success("Answer submitted successfully", null);
     }
 
     @Transactional(readOnly = true)

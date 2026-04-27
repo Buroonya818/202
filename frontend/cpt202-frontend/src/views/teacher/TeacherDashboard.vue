@@ -15,7 +15,7 @@
             :key="item.path"
             type="button"
             class="nav-item"
-            :class="{ active: route.path === item.path }"
+            :class="{ active: isMenuItemActive(item) }"
             @click="router.push(item.path)"
           >
             <el-icon><component :is="item.icon" /></el-icon>
@@ -54,8 +54,11 @@
 
             <template #dropdown>
               <el-dropdown-menu>
+                <el-dropdown-item @click="router.push('/teacher/profile')">
+                  {{ isChinese ? '个人资料' : 'Profile' }}
+                </el-dropdown-item>
                 <el-dropdown-item @click="router.push('/teacher/settings')">
-                  {{ isChinese ? '设置' : 'Settings' }}
+                  {{ isChinese ? '偏好设置' : 'Settings' }}
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="logout" class="logout-item">
                   {{ isChinese ? '退出登录' : 'Logout' }}
@@ -81,11 +84,13 @@
     import {
       ArrowDown,
       Bell,
+      Compass,
       Document,
-      FolderOpened,
+      PictureFilled,
       Setting,
       TrendCharts,
-      Briefcase
+      Briefcase,
+      User
     } from '@element-plus/icons-vue'
     import { useUserStore } from '@/stores/user'
     import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
@@ -104,16 +109,63 @@
     const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 
     const menuItems = computed(() => [
-      { label: isChinese.value ? '仪表盘总览' : 'Dashboard', path: '/teacher/dashboard', icon: TrendCharts },
-      { label: isChinese.value ? 'Application' : 'Application', path: '/teacher/applications', icon: Document },
-      { label: isChinese.value ? '项目大厅' : 'Project Hall', path: '/teacher/projects', icon: FolderOpened },
-      { label: isChinese.value ? 'Workspace' : 'Workspace', path: '/teacher/workspace', icon: Briefcase },
-      { label: isChinese.value ? '账号与设置' : 'Settings', path: '/teacher/settings', icon: Setting }
+      {
+        label: isChinese.value ? '仪表盘总览' : 'Dashboard',
+        path: '/teacher/dashboard',
+        icon: TrendCharts,
+        matchPrefix: '/teacher/dashboard'
+      },
+      {
+        label: isChinese.value ? '申请中心' : 'Applications',
+        path: '/teacher/applications',
+        icon: Document,
+        matchPrefix: '/teacher/applications'
+      },
+      {
+        label: isChinese.value ? '浏览项目' : 'Browse Projects',
+        path: '/teacher/browse-projects',
+        icon: Compass,
+        matchPrefix: '/teacher/browse-projects'
+      },
+      {
+        label: isChinese.value ? '往期展厅' : 'Past Showcase',
+        path: '/teacher/showcase',
+        icon: PictureFilled,
+        matchPrefix: '/teacher/showcase'
+      },
+      {
+        label: isChinese.value ? 'Workspace' : 'Workspace',
+        path: '/teacher/workspace',
+        icon: Briefcase,
+        matchPrefix: '/teacher/workspace'
+      },
+      {
+        label: isChinese.value ? '个人资料' : 'Profile',
+        path: '/teacher/profile',
+        icon: User,
+        matchPrefix: '/teacher/profile'
+      },
+      {
+        label: isChinese.value ? '偏好设置' : 'Settings',
+        path: '/teacher/settings',
+        icon: Setting,
+        matchPrefix: '/teacher/settings'
+      }
     ])
 
+    function isMenuItemActive(item) {
+      return route.path === item.path || route.path.startsWith(`${item.matchPrefix}/`)
+    }
+
     const currentPageLabel = computed(() => {
-      const current = menuItems.value.find((item) => item.path === route.path)
-      return current?.label || (isChinese.value ? '教师端' : 'Teacher Portal')
+      const current = menuItems.value.find((item) => isMenuItemActive(item))
+      if (current) {
+        return current.label
+      }
+      if (route.path.startsWith('/teacher/projects/')) {
+        return isChinese.value ? '项目详情' : 'Project Detail'
+      }
+      return isChinese.value ? '教师端' : 'Teacher Portal'
     })
 
     let timerId = null

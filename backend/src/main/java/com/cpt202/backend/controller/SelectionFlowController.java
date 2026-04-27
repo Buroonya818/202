@@ -1,6 +1,7 @@
 package com.cpt202.backend.controller;
 
 import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.AnswerProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
@@ -73,6 +74,18 @@ public class SelectionFlowController {
         @RequestParam(required = false) Integer quota
     ) {
         return selectionFlowService.getStudentProjects(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
+    }
+
+    @GetMapping("/teacher/projects/browse")
+    public Result<StudentProjectsResponse> getTeacherBrowseProjects(
+        HttpServletRequest request,
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String department,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String teacherName,
+        @RequestParam(required = false) Integer quota
+    ) {
+        return selectionFlowService.getTeacherBrowseProjects(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
     }
 
     @GetMapping("/student/favorites")
@@ -173,6 +186,16 @@ public class SelectionFlowController {
         @Valid @RequestBody SubmitProjectQuestionRequest body
     ) {
         return selectionFlowService.submitProjectQuestion(getCurrentAccountId(request), projectCode, body);
+    }
+
+    @PostMapping("/teacher/projects/{projectCode}/questions/{questionId}/answer")
+    public Result<Void> answerProjectQuestion(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @PathVariable Long questionId,
+        @Valid @RequestBody AnswerProjectQuestionRequest body
+    ) {
+        return selectionFlowService.answerProjectQuestion(getCurrentAccountId(request), projectCode, questionId, body);
     }
 
     @PostMapping("/student/applications/{applicationId}/withdraw")

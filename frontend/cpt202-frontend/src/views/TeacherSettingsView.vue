@@ -1,51 +1,18 @@
 <template>
-  <section class="workspace">
-    <section class="panel profile-panel">
+  <section class="page-wrap">
+    <section class="panel">
       <div class="panel-head">
         <div>
           <p class="eyebrow">Teacher Settings</p>
-          <h2>Preference Center</h2>
-          <p class="muted">Save your preferred language and profile photo for the teacher dashboard shell.</p>
+          <h2>Settings</h2>
+          <p class="muted">Keep language preferences separate from profile editing.</p>
         </div>
       </div>
 
-      <div class="profile-card">
-        <img :src="avatarPreview" alt="teacher avatar" class="teacher-avatar">
-        <div class="profile-copy">
-          <h3>{{ profile.name || userStore.name || userStore.username || 'Teacher' }}</h3>
-          <p>{{ profile.department || 'Department not set' }}</p>
-        </div>
-        <div class="avatar-actions">
-          <el-button @click="triggerAvatarUpload">Edit Photo</el-button>
-          <el-button :disabled="!hasCustomAvatar" @click="removeAvatar">Delete Photo</el-button>
-          <input ref="avatarInputRef" type="file" accept="image/*" style="display: none;" @change="handleAvatarChange">
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <label class="field">
-          <span>Full Name</span>
-          <input v-model="profile.name" type="text">
-        </label>
-        <label class="field">
-          <span>Department</span>
-          <input v-model="profile.department" type="text">
-        </label>
-        <label class="field">
-          <span>Email</span>
-          <input v-model="profile.email" type="email">
-        </label>
-        <label class="field">
-          <span>Phone</span>
-          <input v-model="profile.phone" type="text">
-        </label>
-        <label class="field field-full">
-          <span>Profile Summary</span>
-          <textarea v-model="profile.profileSummary" rows="4"></textarea>
-        </label>
+      <div class="settings-grid">
         <label class="field">
           <span>Preferred Language</span>
-          <select v-model="profile.preferredLanguage">
+          <select v-model="settings.preferredLanguage">
             <option value="ENGLISH">English</option>
             <option value="CHINESE">中文</option>
           </select>
@@ -53,187 +20,149 @@
       </div>
 
       <div class="action-row">
-        <el-button type="primary" @click="save">Save</el-button>
+        <el-button type="primary" @click="saveSettings">Save Preferences</el-button>
       </div>
     </section>
 
-    <el-dialog v-model="cropDialogVisible" width="520px" title="Crop Avatar">
-      <div class="crop-dialog-body">
-        <img v-if="cropPreview" :src="cropPreview" alt="crop preview" class="crop-preview-image">
-        <p class="muted">The image will be cropped to a square and stored in the database.</p>
+    <section class="panel info-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Quick Info</p>
+          <h2>Account Snapshot</h2>
+        </div>
       </div>
-      <template #footer>
-        <el-button @click="cancelCrop">Cancel</el-button>
-        <el-button type="primary" @click="confirmCrop">Use This Photo</el-button>
-      </template>
-    </el-dialog>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <span>Account Type</span>
+          <strong>Teacher</strong>
+        </div>
+        <div class="info-card">
+          <span>Current Language</span>
+          <strong>{{ settings.preferredLanguage === 'CHINESE' ? '中文' : 'English' }}</strong>
+        </div>
+      </div>
+    </section>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { useUserStore } from '@/stores/user'
-import { DEFAULT_TEACHER_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
 
 const userStore = useUserStore()
-const avatarInputRef = ref(null)
-const cropDialogVisible = ref(false)
-const cropSource = ref('')
-const cropPreview = ref('')
-const profile = reactive({
-  name: '',
-  department: '',
-  email: '',
-  phone: '',
-  profileSummary: '',
-  preferredLanguage: 'ENGLISH',
-  avatarUrl: '',
-  removeAvatar: false
+const settings = reactive({
+  preferredLanguage: 'ENGLISH'
 })
 
-const hasCustomAvatar = computed(() => !!profile.avatarUrl)
-const avatarPreview = computed(() => resolveAvatarUrl(profile.avatarUrl || userStore.avatarUrl, DEFAULT_TEACHER_AVATAR))
-
-function triggerAvatarUpload() {
-  avatarInputRef.value?.click()
-}
-
-async function handleAvatarChange(event) {
-  const file = event.target?.files?.[0]
-  if (!file) return
-  try {
-    const dataUrl = await readFileAsDataUrl(file)
-    cropSource.value = dataUrl
-    cropPreview.value = await cropImageToSquare(dataUrl, 320)
-    cropDialogVisible.value = true
-  } catch {
-    ElMessage.error('Failed to read the selected image.')
-  } finally {
-    if (event.target) {
-      event.target.value = ''
-    }
-  }
-}
-
-function cancelCrop() {
-  cropDialogVisible.value = false
-  cropSource.value = ''
-  cropPreview.value = ''
-}
-
-async function confirmCrop() {
-  try {
-    profile.avatarUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
-    profile.removeAvatar = false
-    userStore.setUserInfo({ ...userStore.$state, avatarUrl: profile.avatarUrl })
-    cropDialogVisible.value = false
-  } catch {
-    ElMessage.error('Avatar crop failed.')
-  }
-}
-
-function removeAvatar() {
-  profile.avatarUrl = ''
-  profile.removeAvatar = true
-  userStore.setUserInfo({ ...userStore.$state, avatarUrl: '' })
-}
-
-async function load() {
+async function loadSettings() {
   const response = await api.get('/auth/me')
   const info = response.data?.data || {}
-  profile.name = info.name || ''
-  profile.department = info.department || ''
-  profile.email = info.email || ''
-  profile.phone = info.phone || ''
-  profile.profileSummary = info.profileSummary || ''
-  profile.preferredLanguage = info.preferredLanguage || 'ENGLISH'
-  profile.avatarUrl = info.avatarUrl || ''
-  profile.removeAvatar = false
+  settings.preferredLanguage = info.preferredLanguage || userStore.preferredLanguage || 'ENGLISH'
   userStore.setUserInfo(info)
 }
 
-async function save() {
+async function saveSettings() {
   try {
     const response = await api.post('/auth/profile', {
-      name: profile.name,
-      department: profile.department,
-      email: profile.email,
-      phone: profile.phone,
-      profileSummary: profile.profileSummary,
-      preferredLanguage: profile.preferredLanguage,
-      avatarUrl: profile.removeAvatar ? null : profile.avatarUrl,
-      removeAvatar: profile.removeAvatar
+      preferredLanguage: settings.preferredLanguage
     })
-    userStore.setUserInfo(response.data?.data || { preferredLanguage: profile.preferredLanguage, avatarUrl: profile.avatarUrl })
-    ElMessage.success('Teacher preferences saved.')
-    await load()
+    userStore.setUserInfo(response.data?.data || { preferredLanguage: settings.preferredLanguage })
+    ElMessage.success('Preferences saved.')
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to save settings.')
+    ElMessage.error(error.response?.data?.message || 'Failed to save preferences.')
   }
 }
 
-onMounted(load)
+onMounted(loadSettings)
 </script>
 
 <style scoped>
-.workspace { display: grid; gap: 18px; }
-.panel { border: 1px solid #ebeaf3; border-radius: 24px; background: #fff; padding: 22px; }
-.panel-head { margin-bottom: 18px; }
-.eyebrow { margin: 0 0 8px; color: #c98a4b; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
-h2, h3, p { margin: 0; }
-.muted { color: #7d8198; }
-.profile-card {
-  display: flex;
-  align-items: center;
+.page-wrap {
+  display: grid;
   gap: 18px;
-  padding: 18px;
-  border-radius: 18px;
-  background: #fffaf6;
+}
+
+.panel {
+  border: 1px solid #ebeaf3;
+  border-radius: 24px;
+  background: #fff;
+  padding: 22px;
+}
+
+.panel-head {
   margin-bottom: 18px;
 }
-.teacher-avatar {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  object-fit: cover;
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #c98a4b;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
-.profile-copy {
-  flex: 1;
+
+h2,
+p {
+  margin: 0;
+}
+
+.muted {
+  color: #7d8198;
+}
+
+.settings-grid {
   display: grid;
-  gap: 6px;
+  gap: 14px;
 }
-.avatar-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+
+.field {
+  display: grid;
+  gap: 8px;
+  color: #52576d;
 }
-.form-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.field { display: grid; gap: 8px; color: #52576d; }
-.field-full { grid-column: 1 / -1; }
-select, input, textarea {
+
+select {
   border: 1px solid #e6e7f0;
   border-radius: 14px;
   padding: 12px 14px;
   font: inherit;
 }
-.action-row { margin-top: 18px; }
-.crop-dialog-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+
+.action-row {
+  margin-top: 18px;
 }
-.crop-preview-image {
-  width: 320px;
-  height: 320px;
-  border-radius: 24px;
-  object-fit: cover;
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.info-card {
   border: 1px solid #ececf2;
+  border-radius: 18px;
+  background: #faf8f5;
+  padding: 18px;
+  display: grid;
+  gap: 8px;
 }
+
+.info-card span {
+  color: #7d8198;
+  font-size: 13px;
+}
+
+.info-card strong {
+  color: #243168;
+  font-size: 22px;
+}
+
 @media (max-width: 720px) {
-  .profile-card { flex-direction: column; align-items: flex-start; }
-  .form-grid { grid-template-columns: 1fr; }
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -47,11 +47,35 @@ const router = createRouter({
         { path: 'dashboard', name: 'teacher-dashboard', component: () => import('../views/teacher/TeacherWelcomeView.vue') },
         {
           path: 'applications',
-          name: 'TeacherApplications',
+          name: 'teacher-applications',
           component: () => import('@/views/teacher/TeacherApplicationsView.vue')
         },
-        { path: 'projects', name: 'teacher-projects', component: () => import('../views/TeacherProjectsView.vue') },
+        {
+          path: 'applications/publish',
+          name: 'teacher-application-publish',
+          component: () => import('@/views/teacher/TeacherPublishProjectView.vue')
+        },
+        {
+          path: 'applications/interview',
+          name: 'teacher-application-interview',
+          component: () => import('@/views/teacher/TeacherInterviewView.vue')
+        },
+        {
+          path: 'applications/candidates/:applicationId',
+          name: 'teacher-application-candidate',
+          component: () => import('@/views/teacher/TeacherCandidateProfileView.vue')
+        },
+        {
+          path: 'projects',
+          name: 'teacher-projects',
+          redirect: (to) => ({
+            path: '/teacher/applications',
+            query: { ...to.query }
+          })
+        },
         { path: 'projects/:projectCode', name: 'teacher-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
+        { path: 'browse-projects', name: 'teacher-browse-projects', component: () => import('@/views/teacher/TeacherBrowseProjectsView.vue') },
+        { path: 'profile', name: 'teacher-profile', component: () => import('@/views/teacher/TeacherProfileView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },
         { path: 'settings', name: 'teacher-settings', component: () => import('../views/TeacherSettingsView.vue') },
