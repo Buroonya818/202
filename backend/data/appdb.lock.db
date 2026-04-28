@@ -1,6 +1,6 @@
 #FileLock
-#Tue Apr 28 00:42:34 CST 2026
+#Tue Apr 28 13:11:15 CST 2026
 hostName=LAPTOP-N55F7902
-id=19dcfd23a0ea418ac917cec346a06e7755b092b80a7
+id=19dd27fa42b9deba967f5486d1e61847fe431cd50d4
 method=file
-server=198.18.0.1\:33824
+server=10.13.4.66\:16101

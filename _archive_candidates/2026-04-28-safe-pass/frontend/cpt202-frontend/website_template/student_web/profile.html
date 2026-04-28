@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projex - Profile</title>
+    <link rel="stylesheet" href="profile.css">
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="logo">
+                    <h1>Projex</h1>
+                    <p>Student Project Portal</p>
+                </div>
+
+                <div class="menu-section">
+                    <p class="menu-title">MAIN MENU</p>
+                    <ul class="menu-list">
+                        <li>
+                            <a href="index.html">
+                                <i class="fa-solid fa-table-cells-large"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="browse-projects.html">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Browse Projects</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="my-applications.html">
+                                <i class="fa-solid fa-file-circle-check"></i>
+                                <span>My Applications</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="favourites.html">
+                                <i class="fa-regular fa-heart"></i>
+                                <span>Favorites</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="interviews-offers.html">
+                                <i class="fa-regular fa-calendar-check"></i>
+                                <span>Interviews & Offers</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="profile.html">
+                                <i class="fa-regular fa-user"></i>
+                                <span>Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="support.html">
+                                <i class="fa-solid fa-circle-question"></i>
+                                <span>Support</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="settings.html">
+                                <i class="fa-solid fa-gear"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="dot"></span>
+                    </button>
+
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-message"></i>
+                    </button>
+
+                    <div class="profile-box">
+                        <img src="image.png" alt="avatar">
+                        <span>Hong Xiao</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                </div>
+            </header>
+
+            <section class="page-title">
+                <h2>Profile</h2>
+                <p>Complete your personal and academic profile to improve project matching and application readiness.</p>
+            </section>
+
+            <section class="profile-overview">
+                <div class="profile-card main-profile-card">
+                    <div class="profile-card-top">
+                        <img src="image.png" alt="profile avatar" class="large-avatar">
+                        <div class="profile-summary">
+                            <h3>Hong Xiao</h3>
+                            <p>Computer Science Student</p>
+                            <span class="student-id">Student ID: 22105432</span>
+                        </div>
+                        <button class="secondary-btn">Edit Photo</button>
+                    </div>
+
+                    <div class="progress-section">
+                        <div class="progress-header">
+                            <span>Profile Completion</span>
+                            <strong>85%</strong>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <p>Complete your CV and research interests to reach 100%.</p>
+                    </div>
+                </div>
+
+                <div class="profile-card side-summary-card">
+                    <h3>Quick Summary</h3>
+                    <div class="summary-list">
+                        <div class="summary-item">
+                            <span>Applications Submitted</span>
+                            <strong>3 / 5</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>Saved Projects</span>
+                            <strong>6</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>Interviews</span>
+                            <strong>2</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>CV Status</span>
+                            <strong>Uploaded</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-grid">
+                <div class="form-panel large-panel">
+                    <div class="panel-header">
+                        <h3>Basic Information</h3>
+                    </div>
+
+                    <div class="form-grid-inner">
+                        <div class="form-group">
+                            <label>First Name</label>
+                            <input type="text" value="Hong">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Last Name</label>
+                            <input type="text" value="Xiao">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" value="hong.xiao@example.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" value="+86 138 0000 0000">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" value="2003-08-15">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Nationality</label>
+                            <input type="text" value="Chinese">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <h3>Documents</h3>
+                    </div>
+
+                    <div class="upload-box">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <h4>Upload CV / Resume</h4>
+                        <p>PDF, DOC, or DOCX up to 10 MB</p>
+                        <button class="primary-btn">Upload File</button>
+                    </div>
+
+                    <div class="document-status">
+                        <div class="document-item">
+                            <div>
+                                <h4>CV_Hong_Xiao.pdf</h4>
+                                <p>Uploaded on 24 Mar 2026</p>
+                            </div>
+                            <button class="text-btn">Replace</button>
+                        </div>
+
+                        <div class="document-item">
+                            <div>
+                                <h4>Transcript.pdf</h4>
+                                <p>Uploaded on 23 Mar 2026</p>
+                            </div>
+                            <button class="text-btn">Replace</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-grid second-row">
+                <div class="form-panel large-panel">
+                    <div class="panel-header">
+                        <h3>Academic Information</h3>
+                    </div>
+
+                    <div class="form-grid-inner">
+                        <div class="form-group">
+                            <label>University</label>
+                            <input type="text" value="XJTLU">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Programme</label>
+                            <input type="text" value="Computer Science">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Year of Study</label>
+                            <select>
+                                <option>Year 1</option>
+                                <option>Year 2</option>
+                                <option selected>Year 3</option>
+                                <option>Year 4</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Expected Graduation</label>
+                            <input type="text" value="2027">
+                        </div>
+
+                        <div class="form-group">
+                            <label>GPA / Average Score</label>
+                            <input type="text" value="3.72 / 4.00">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Preferred Project Type</label>
+                            <select>
+                                <option selected>Research + Development</option>
+                                <option>Research</option>
+                                <option>Development</option>
+                                <option>Design</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <h3>Availability</h3>
+                    </div>
+
+                    <div class="availability-list">
+                        <div class="availability-item">
+                            <span>Weekly Availability</span>
+                            <strong>12 hours</strong>
+                        </div>
+                        <div class="availability-item">
+                            <span>Interview Mode</span>
+                            <strong>Online / In Person</strong>
+                        </div>
+                        <div class="availability-item">
+                            <span>Preferred Language</span>
+                            <strong>English</strong>
+                        </div>
+                        <div class="availability-item">
+                            <span>Status</span>
+                            <strong>Available</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bottom-grid">
+                <div class="form-panel large-panel">
+                    <div class="panel-header">
+                        <h3>Skills & Interests</h3>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Technical Skills</label>
+                        <textarea rows="4" placeholder="Describe your technical skills...">Python, Java, Spring Boot, MySQL, HTML, CSS, JavaScript, machine learning basics.</textarea>
+                    </div>
+
+                    <div class="tag-section">
+                        <span class="tag">Python</span>
+                        <span class="tag">Java</span>
+                        <span class="tag">Spring Boot</span>
+                        <span class="tag">MySQL</span>
+                        <span class="tag">Frontend</span>
+                        <span class="tag">Machine Learning</span>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Research Interests</label>
+                        <textarea rows="5" placeholder="Describe your research interests...">I am interested in intelligent systems, educational technology, human-computer interaction, and software systems that improve student experience.</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Personal Statement</label>
+                        <textarea rows="5" placeholder="Write a short profile summary...">I would like to work on projects that combine practical system development with user-centered design. I am especially interested in projects related to AI-assisted systems and education.</textarea>
+                    </div>
+                </div>
+
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <h3>Actions</h3>
+                    </div>
+
+                    <div class="action-list">
+                        <button class="primary-btn full-btn">Save Changes</button>
+                        <button class="secondary-btn full-btn">Preview Profile</button>
+                        <button class="ghost-btn full-btn">Cancel</button>
+                    </div>
+
+                    <div class="tips-box">
+                        <h4>Profile Tips</h4>
+                        <p>Profiles with complete CV, skills, and research interests are more likely to receive better project matches.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

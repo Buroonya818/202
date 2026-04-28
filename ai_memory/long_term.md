@@ -1,0 +1,122 @@
+# Long-Term Memory
+
+Last updated: 2026-04-28
+
+This file stores stable project knowledge. It should not become a daily log.
+
+## Project Shape
+
+This is a full-stack CPT202 academic project collaboration platform.
+
+Active runtime code:
+
+- `backend/`: Spring Boot backend.
+- `backend/src/main/java/com/cpt202/backend/`: controllers, services, entities, repositories, DTOs, policies, config.
+- `backend/src/main/resources/`: backend config, schema, and seed data.
+- `backend/src/test/`: backend tests.
+- `frontend/cpt202-frontend/`: Vue frontend.
+- `frontend/cpt202-frontend/src/`: active frontend source.
+- `frontend/cpt202-frontend/public/posters/`: poster PDFs used by seed data and showcase/project screens.
+- `frontend/cpt202-frontend/website_template/student_web/*.css` and `image.png`: still imported by Vue files. They look like template files, but are active dependencies.
+
+Do not treat these as active runtime code:
+
+- `_archive_candidates/`: moved-out archive candidates.
+- `node_modules/`: dependencies.
+- `frontend/cpt202-frontend/dist/`: generated frontend build output.
+- `backend/target/`: generated backend build output.
+- historical workflow folders unless the user explicitly points to them.
+
+Active AI workflow files:
+
+- `工作流指挥文件/fixbug.md`
+- `工作流指挥文件/开发AI任务单模板.md`
+
+## Tech Stack
+
+Backend:
+
+- Java 21
+- Spring Boot 3.5
+- Spring Web
+- Spring Data JPA
+- H2 file database
+- JWT
+- BCrypt password hashing
+
+Frontend:
+
+- Vue 3
+- Vite
+- Vue Router
+- Pinia
+- Element Plus
+- Axios
+
+## Important Runtime Files
+
+- Root launcher: `package.json`
+- Backend dependencies: `backend/pom.xml`
+- Backend config: `backend/src/main/resources/application.yml`
+- Backend seed data: `backend/src/main/resources/init-data.json`
+- Frontend dependencies: `frontend/cpt202-frontend/package.json`
+- Frontend router: `frontend/cpt202-frontend/src/router/index.js`
+
+## Backend Map
+
+Main flow files:
+
+- `SelectionFlowController.java`
+- `SelectionFlowService.java`
+- `StudentDashboardResponse.java`
+- split student response DTOs under `backend/src/main/java/com/cpt202/backend/dto/flow/`
+
+Other important areas:
+
+- `AuthController.java` and `AccountService.java`: login, registration, profile, uploads.
+- `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
+- `Module4StudentController.java` and `Module4StudentService.java`: module 4 project request/search behavior.
+- `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
+
+## Frontend Map
+
+Student side:
+
+- `StudentDashboard.vue`: student layout shell.
+- `StudentHomeView.vue`, `StudentHallView.vue`, `StudentFavoritesView.vue`, `StudentTrackerView.vue`, `StudentOfferView.vue`: main student flow pages.
+- `StudentProjectDetailView.vue`: shared project detail page.
+- student composables under `frontend/cpt202-frontend/src/composables/`.
+
+Teacher side:
+
+- newer teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
+- some older teacher files still exist under `frontend/cpt202-frontend/src/views/`; verify router usage before editing.
+
+Showcase:
+
+- `SharedShowcaseView.vue` is the current route target for student and teacher showcase pages.
+
+## Stable Cautions
+
+- Do not move `frontend/cpt202-frontend/website_template/student_web/*.css` or `image.png` until imports are migrated and frontend build passes.
+- Do not move or delete `backend/data/appdb.mv.db` or `backend/uploads/` unless the user explicitly approves. They are runtime data, not source code, but may affect local demos.
+- `CURRENT_TASK.md` is stale for Student Dashboard Decoupling. Verify current code instead.
+- `_archive_candidates/2026-04-28-safe-pass/` contains files moved out during cleanup; it is reference-only.
+
+## Verification Commands
+
+Frontend:
+
+```powershell
+cd frontend/cpt202-frontend
+npm.cmd run build
+```
+
+Backend:
+
+```powershell
+cd backend
+mvn -DskipTests compile
+```
+
+If `mvnw.cmd` fails in PowerShell, use the locally cached Maven wrapper distribution if available.

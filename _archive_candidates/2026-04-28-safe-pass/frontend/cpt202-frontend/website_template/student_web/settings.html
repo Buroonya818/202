@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projex - Settings</title>
+    <link rel="stylesheet" href="settings.css">
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="logo">
+                    <h1>Projex</h1>
+                    <p>Student Project Portal</p>
+                </div>
+
+                <div class="menu-section">
+                    <p class="menu-title">MAIN MENU</p>
+                    <ul class="menu-list">
+                        <li>
+                            <a href="index.html">
+                                <i class="fa-solid fa-table-cells-large"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="browse-projects.html">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Browse Projects</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="my-applications.html">
+                                <i class="fa-solid fa-file-circle-check"></i>
+                                <span>My Applications</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="favourites.html">
+                                <i class="fa-regular fa-heart"></i>
+                                <span>Favorites</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="interviews-offers.html">
+                                <i class="fa-regular fa-calendar-check"></i>
+                                <span>Interviews & Offers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="profile.html">
+                                <i class="fa-regular fa-user"></i>
+                                <span>Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="support.html">
+                                <i class="fa-solid fa-circle-question"></i>
+                                <span>Support</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="settings.html">
+                                <i class="fa-solid fa-gear"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="dot"></span>
+                    </button>
+
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-message"></i>
+                    </button>
+
+                    <div class="profile-box">
+                        <img src="image.png" alt="avatar">
+                        <span>Hong Xiao</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                </div>
+            </header>
+
+            <section class="page-title">
+                <h2>Settings</h2>
+                <p>Manage your portal preferences and account security settings.</p>
+            </section>
+
+            <section class="settings-grid">
+                <div class="settings-panel large-panel">
+                    <div class="panel-header">
+                        <h3>General Settings</h3>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Preferred Language</label>
+                            <select>
+                                <option selected>English</option>
+                                <option>Chinese</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Time Zone</label>
+                            <select>
+                                <option selected>Asia/Shanghai</option>
+                                <option>Asia/Singapore</option>
+                                <option>Europe/Amsterdam</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Theme</label>
+                            <select>
+                                <option selected>Light</option>
+                                <option>Dark</option>
+                                <option>System Default</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-panel quick-info-panel">
+                    <div class="panel-header">
+                        <h3>Quick Info</h3>
+                    </div>
+
+                    <div class="quick-info-grid">
+                        <div class="quick-info-card">
+                            <div class="quick-info-icon">
+                                <i class="fa-solid fa-code-branch"></i>
+                            </div>
+                            <div class="quick-info-text">
+                                <span>Portal Version</span>
+                                <strong>v1.0</strong>
+                            </div>
+                        </div>
+
+                        <div class="quick-info-card">
+                            <div class="quick-info-icon">
+                                <i class="fa-solid fa-user-graduate"></i>
+                            </div>
+                            <div class="quick-info-text">
+                                <span>Account Type</span>
+                                <strong>Student</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-grid single-rightless">
+                <div class="settings-panel large-panel">
+                    <div class="panel-header">
+                        <h3>Security</h3>
+                    </div>
+
+                    <div class="security-list">
+                        <div class="security-item">
+                            <div>
+                                <h4>Password</h4>
+                                <p>Last changed 30 days ago.</p>
+                            </div>
+                            <button class="secondary-btn">Change Password</button>
+                        </div>
+
+                        <div class="security-item">
+                            <div>
+                                <h4>Two-Factor Authentication</h4>
+                                <p>Add an extra layer of account protection.</p>
+                            </div>
+                            <button class="secondary-btn">Enable 2FA</button>
+                        </div>
+
+                        <div class="security-item">
+                            <div>
+                                <h4>Login Sessions</h4>
+                                <p>Review and manage your active sessions.</p>
+                            </div>
+                            <button class="secondary-btn">Manage</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
