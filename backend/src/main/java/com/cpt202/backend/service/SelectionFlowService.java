@@ -1363,13 +1363,19 @@ public class SelectionFlowService {
         if (!Objects.equals(project.getTeacher().getTeacherId(), teacher.getTeacherId())) {
             return Result.failure(403, "You can only request second round for your own project");
         }
+        if (!Boolean.TRUE.equals(getSettings().getSecondRoundEnabled())) {
+            return Result.failure(400, "Admin must initialize second-round collection before this project can open");
+        }
         if (vacancyCount(project) <= 0) {
-            return Result.failure(400, "Only projects with vacancies can request second round");
+            return Result.failure(400, "Only projects with vacancies can open second-round collection");
+        }
+        if (Boolean.TRUE.equals(project.getSecondRoundRequested())) {
+            return Result.success("Second-round collection is already open for this project", null);
         }
         project.setSecondRoundRequested(true);
         project.setSecondRoundRequestedAt(LocalDateTime.now());
         projectRepository.save(project);
-        return Result.success("Second-round request submitted to admin", null);
+        return Result.success("Second-round collection opened for this project", null);
     }
 
     @Transactional

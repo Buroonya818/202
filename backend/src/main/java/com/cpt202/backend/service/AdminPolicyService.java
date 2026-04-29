@@ -239,9 +239,6 @@ public class AdminPolicyService {
         List<Project> targetProjects = projectRepository.findAll().stream()
             .filter(project -> Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0)
             .toList();
-        if (targetProjects.isEmpty()) {
-            return Result.failure(400, "No vacancy project has requested second-round collection yet");
-        }
 
         List<ProjectMember> expiredTerminationRequests = projectMemberRepository.findByStatus(ProjectMemberStatus.PENDING_TERMINATION);
         for (ProjectMember member : expiredTerminationRequests) {

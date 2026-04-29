@@ -66,7 +66,7 @@
       </article>
 
       <article class="teacher-stat-card stat-collection">
-        <p class="stat-label">Supplementary Recruitment</p>
+        <p class="stat-label">征集志愿</p>
         <strong class="stat-value collection-status">{{ supplementaryStatusTitle }}</strong>
         <span class="stat-desc">{{ supplementaryStatusDescription }}</span>
 
@@ -315,7 +315,7 @@ const canRequestSecondRound = computed(() => {
   return !!activeProject.value
     && activeProjectHasVacancy.value
     && !activeProject.value.secondRoundRequested
-    && !secondRoundEnabled.value
+    && secondRoundEnabled.value
 })
 
 const showSupplementaryAction = computed(() => {
@@ -324,8 +324,8 @@ const showSupplementaryAction = computed(() => {
 
 const supplementaryActionLabel = computed(() => {
   if (!activeProjectHasVacancy.value) return 'Project Full'
-  if (secondRoundEnabled.value) return 'Second Round Already Open'
-  return 'Request Supplementary Recruitment'
+  if (!secondRoundEnabled.value) return 'Locked until admin opens'
+  return 'Open 征集志愿'
 })
 
 const supplementaryStatusTitle = computed(() => {
@@ -333,7 +333,7 @@ const supplementaryStatusTitle = computed(() => {
   if (!activeProjectHasVacancy.value) return 'Full'
   if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) return 'Open'
   if (activeProject.value.secondRoundRequested) return 'Requested'
-  if (secondRoundEnabled.value) return 'Closed'
+  if (!secondRoundEnabled.value) return 'Locked'
   return 'Available'
 })
 
@@ -341,15 +341,15 @@ const supplementaryStatusDescription = computed(() => {
   if (!activeProject.value) return 'Select one project first.'
   if (!activeProjectHasVacancy.value) return 'This project has no remaining capacity.'
   if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) {
-    return 'Admin has opened supplementary recruitment for this requested project.'
+    return 'This project is open for 征集志愿 applications.'
   }
   if (activeProject.value.secondRoundRequested) {
-    return 'Request sent. Waiting for admin to open the supplementary recruitment period.'
+    return 'This project is marked for 征集志愿 and will open after admin initialization.'
   }
-  if (secondRoundEnabled.value) {
-    return 'The second-round period is already open; new teacher requests are no longer available.'
+  if (!secondRoundEnabled.value) {
+    return '管理员开放征集志愿后，未招满项目才可开启征集志愿。'
   }
-  return 'This project has vacancies. Request admin approval before second-round opening.'
+  return 'Global 征集志愿 is open. Open this underfilled project to accept 征集志愿 applications.'
 })
 
 watch(filteredApplications, () => {
@@ -515,10 +515,10 @@ async function requestSecondRound() {
 
   try {
     const response = await api.post(`/flow/teacher/projects/${activeProject.value.projectCode}/second-round-request`)
-    ElMessage.success(response.data?.message || 'Supplementary recruitment request submitted.')
+    ElMessage.success(response.data?.message || '征集志愿 opened for this project.')
     await fetchDashboard()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to submit supplementary recruitment request.')
+    ElMessage.error(error.response?.data?.message || 'Failed to open 征集志愿 for this project.')
   }
 }
 

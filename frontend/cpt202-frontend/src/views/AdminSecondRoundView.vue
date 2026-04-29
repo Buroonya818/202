@@ -4,10 +4,10 @@
       <div>
         <p class="eyebrow">PBI 2</p>
         <h2>征集志愿 initialization</h2>
-        <p class="muted">Vacancy projects remain open to unmatched students after initialization.</p>
+        <p class="muted">Initialize the global window first; teachers then open eligible underfilled projects.</p>
       </div>
       <el-button type="primary" :disabled="dashboard.policy?.secondRoundEnabled" @click="enableSecondRound">
-        {{ dashboard.policy?.secondRoundEnabled ? '征集志愿 already enabled' : 'Initialize 征集志愿' }}
+        {{ dashboard.policy?.secondRoundEnabled ? '征集志愿 already enabled' : 'Initialize global 征集志愿' }}
       </el-button>
     </section>
 
@@ -15,6 +15,7 @@
       <strong>Opening impact</strong>
       <p>开放征集志愿会关闭普通未完成申请：普通 PENDING / PROVISIONAL_ACCEPTED 将统一变为 WITHDRAWN。</p>
       <p>未审批的退出申请将不再生效；学生仍保持 ACCEPTED，并继续属于原项目成员。</p>
+      <p>开放后，老师只能为未招满项目开启征集志愿；项目开启后才会出现在学生大厅。</p>
       <p class="muted">Special request 保持原流程，不会并入征集志愿。</p>
     </section>
 
@@ -30,10 +31,10 @@
         <strong>{{ project.title }}</strong>
         <p>{{ project.teacherName }} · {{ project.currentMembers }}/{{ project.capacity }} filled · {{ project.vacancies }} vacancies</p>
         <p class="request-state">
-          {{ project.secondRoundRequested ? `Request submitted${project.secondRoundRequestedAt ? ` at ${formatDate(project.secondRoundRequestedAt)}` : ''}` : 'No teacher request yet' }}
+          {{ projectCollectionState(project) }}
         </p>
       </div>
-      <div v-if="!(dashboard.vacancyProjects || []).length" class="empty-state">No vacancy project has requested 征集志愿 yet.</div>
+      <div v-if="!(dashboard.vacancyProjects || []).length" class="empty-state">No vacancy project available.</div>
     </section>
 
     <section class="list-card">
@@ -60,10 +61,20 @@ function formatDate(value) {
   return new Date(String(value).replace(' ', 'T')).toLocaleString()
 }
 
+function projectCollectionState(project) {
+  if (project.secondRoundRequested) {
+    return `征集志愿已开启${project.secondRoundRequestedAt ? ` at ${formatDate(project.secondRoundRequestedAt)}` : ''}`
+  }
+  if (dashboard.value?.policy?.secondRoundEnabled) {
+    return '等待老师开启征集志愿'
+  }
+  return '全局征集志愿未开放，项目级开启锁定'
+}
+
 async function enableSecondRound() {
   try {
     await ElMessageBox.confirm(
-      'Opening 征集志愿 will close ordinary unfinished applications and expire pending exit requests. Students with unapproved exits remain accepted in their original project. Continue?',
+      'Opening global 征集志愿 will close ordinary unfinished applications and expire pending exit requests. Teachers still need to open each underfilled project before students can apply. Continue?',
       'First confirmation: initialize 征集志愿',
       { confirmButtonText: 'Continue', cancelButtonText: 'Cancel', type: 'warning' }
     )
