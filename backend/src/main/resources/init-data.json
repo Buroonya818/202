@@ -1076,6 +1076,21 @@
       },
       "avatarUrl": "https://xjtlu.example.edu/avatar/teachers/prof.sun.jpg",
       "resumeUrl": "https://xjtlu.example.edu/faculty/haoran-sun.pdf"
+    },
+    {
+      "username": "prof.dong",
+      "password": "Password123!",
+      "name": "Dr. Zizi Dong",
+      "email": "zizi.dong@xjtlu.edu.cn",
+      "phone": "+86 512 8816 1006",
+      "department": "\\u667a\\u80fd\\u5de5\\u7a0b\\u5b66\\u9662",
+      "profileSummary": "Works on intelligent systems, applied AI, and engineering prototypes with emphasis on practical deployment and student-led delivery.",
+      "privacySettings": {
+        "show_phone": false,
+        "show_email": true
+      },
+      "avatarUrl": "https://xjtlu.example.edu/avatar/teachers/prof.dong.jpg",
+      "resumeUrl": "https://xjtlu.example.edu/faculty/zizi-dong.pdf"
     }
   ],
   "projects": [
@@ -1256,7 +1271,7 @@
       "status": "AVAILABLE"
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "AI-driven Traffic Optimization",
       "description": "This is a comprehensive research project on AI-driven Traffic Optimization, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [
@@ -1279,7 +1294,7 @@
       "isExcellent": false
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "Smart Campus Navigation",
       "description": "This is a comprehensive research project on Smart Campus Navigation, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [
@@ -1407,7 +1422,7 @@
       "isExcellent": false
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "IoT Smart Home Energy Manager",
       "description": "This is a comprehensive research project on IoT Smart Home Energy Manager, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [
@@ -1470,7 +1485,7 @@
       "isExcellent": false
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "Wearable Health Monitoring Platform",
       "description": "This is a comprehensive research project on Wearable Health Monitoring Platform, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [
@@ -1491,7 +1506,7 @@
       "isExcellent": false
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "Cloud-native Microservices Architecture",
       "description": "This is a comprehensive research project on Cloud-native Microservices Architecture, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [
@@ -1512,7 +1527,7 @@
       "isExcellent": false
     },
     {
-      "teacherIndex": 4,
+      "teacherIndex": 5,
       "title": "Automated Source Code Vulnerability Scanner",
       "description": "This is a comprehensive research project on Automated Source Code Vulnerability Scanner, demonstrating innovative approaches and solid engineering practices.",
       "requiredSkills": [

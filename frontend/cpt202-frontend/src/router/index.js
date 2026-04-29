@@ -77,6 +77,7 @@ const router = createRouter({
         { path: 'browse-projects', name: 'teacher-browse-projects', component: () => import('@/views/teacher/TeacherBrowseProjectsView.vue') },
         { path: 'profile', name: 'teacher-profile', component: () => import('@/views/teacher/TeacherProfileView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
+        { path: 'workspace/projects/:projectCode', name: 'teacher-workspace-project', component: () => import('../views/TeacherWorkspaceProjectView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },
         { path: 'settings', name: 'teacher-settings', component: () => import('../views/TeacherSettingsView.vue') },
         { path: 'showcase', name: 'teacher-showcase', component: () => import('../views/SharedShowcaseView.vue') }

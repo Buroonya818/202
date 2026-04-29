@@ -8,6 +8,7 @@ import com.cpt202.backend.repository.ProjectRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,117 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Test
+    @DisplayName("学生提交申请后教师应能在处理列表和通知中心收到申请")
+    void shouldExposeSubmittedApplicationToTeacherDashboardAndNotifications() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Teacher receive application regression"
+        );
+
+        JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
+        JsonNode visibleApplication = findApplicationById(teacherDashboard.path("data").path("applications"), applicationId);
+        assertThat(visibleApplication.path("projectCode").asText()).isEqualTo(projectCode);
+        assertThat(visibleApplication.path("status").asText()).isEqualTo("PENDING");
+        assertThat(visibleApplication.path("phase").asText()).isEqualTo("SUBMITTED");
+        assertThat(visibleApplication.path("visibleInProcessingList").asBoolean()).isTrue();
+
+        JsonNode notifications = getJson("/api/flow/teacher/notifications", teacherToken);
+        assertThat(notificationCategories(notifications.path("data").path("items")))
+            .contains("APPLICATION_SUBMITTED");
+    }
+
+    @Test
+    @DisplayName("学生提交退出申请后教师应能在 Workspace 和通知中心收到申请")
+    void shouldExposeTerminationRequestToTeacherWorkspaceAndNotifications() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        String selectedSlot = "2026-05-05 10:00:00";
+
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Workspace termination notification regression"
+        );
+
+        JsonNode scheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/termination",
+                "slots", List.of(selectedSlot, "2026-05-05 10:30:00")
+            )
+        );
+        assertBusinessSuccess(scheduleResult);
+
+        JsonNode interviewResponseResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/interview-response",
+            studentToken,
+            Map.of(
+                "accepted", true,
+                "selectedSlot", selectedSlot
+            )
+        );
+        assertBusinessSuccess(interviewResponseResult);
+
+        JsonNode offerResult = postJson(
+            "/api/flow/teacher/offers",
+            teacherToken,
+            Map.of(
+                "projectCode", projectCode,
+                "offerApplicationIds", List.of(applicationId)
+            )
+        );
+        assertBusinessSuccess(offerResult);
+
+        JsonNode acceptOfferResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/offer-response",
+            studentToken,
+            Map.of("accepted", true)
+        );
+        assertBusinessSuccess(acceptOfferResult);
+
+        JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode studentProject = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
+        long memberId = studentProject.path("memberId").asLong();
+
+        JsonNode terminationResult = postJson(
+            "/api/flow/student/members/" + memberId + "/termination-request",
+            studentToken,
+            Map.of("reason", "Need to leave this project for workload reasons")
+        );
+        assertBusinessSuccess(terminationResult);
+
+        JsonNode teacherWorkspace = getJson("/api/flow/teacher/workspace", teacherToken);
+        JsonNode pendingMember = findWorkspaceMemberByMemberId(teacherWorkspace.path("data").path("activeMembers"), memberId);
+        assertThat(pendingMember.path("projectCode").asText()).isEqualTo(projectCode);
+        assertThat(pendingMember.path("status").asText()).isEqualTo("PENDING_TERMINATION");
+        assertThat(pendingMember.path("canDecideTermination").asBoolean()).isTrue();
+        assertThat(teacherWorkspace.path("data").path("summary").path("pendingTerminationCount").asInt()).isGreaterThanOrEqualTo(1);
+
+        JsonNode notifications = getJson("/api/flow/teacher/notifications", teacherToken);
+        List<JsonNode> terminationNotifications = notificationsByCategory(
+            notifications.path("data").path("items"),
+            "PROJECT_TERMINATION_REQUESTED"
+        );
+        assertThat(terminationNotifications).isNotEmpty();
+        assertThat(terminationNotifications)
+            .anySatisfy(notification -> {
+                assertThat(notification.path("applicationId").asLong()).isEqualTo(applicationId);
+                assertThat(notification.path("projectCode").asText()).isEqualTo(projectCode);
+            });
+    }
 
     @Test
     @DisplayName("教师批量排期应拒绝重复时段、超量时段与缺失线上线下信息")
@@ -293,10 +405,53 @@ class ApplicationInterviewFlowFixIntegrationTest {
         throw new IllegalStateException("Application not found for project: " + projectCode);
     }
 
+    private JsonNode findApplicationById(JsonNode applications, long applicationId) {
+        for (JsonNode application : applications) {
+            if (application.path("applicationId").asLong() == applicationId) {
+                return application;
+            }
+        }
+        throw new IllegalStateException("Application not found: " + applicationId);
+    }
+
+    private JsonNode findWorkspaceProjectByProjectCode(JsonNode projects, String projectCode) {
+        for (JsonNode project : projects) {
+            if (projectCode.equals(project.path("projectCode").asText())) {
+                return project;
+            }
+        }
+        throw new IllegalStateException("Workspace project not found: " + projectCode);
+    }
+
+    private JsonNode findWorkspaceMemberByMemberId(JsonNode members, long memberId) {
+        for (JsonNode member : members) {
+            if (member.path("memberId").asLong() == memberId) {
+                return member;
+            }
+        }
+        throw new IllegalStateException("Workspace member not found: " + memberId);
+    }
+
     private List<Long> extractApplicationIds(JsonNode applications) {
         return applications.findValues("applicationId").stream()
             .map(JsonNode::asLong)
             .toList();
+    }
+
+    private List<String> notificationCategories(JsonNode notifications) {
+        return notifications.findValues("category").stream()
+            .map(JsonNode::asText)
+            .toList();
+    }
+
+    private List<JsonNode> notificationsByCategory(JsonNode notifications, String category) {
+        List<JsonNode> matches = new ArrayList<>();
+        for (JsonNode notification : notifications) {
+            if (category.equals(notification.path("category").asText())) {
+                matches.add(notification);
+            }
+        }
+        return matches;
     }
 
     private String findFirstAvailableProjectCodeForTeacher(String teacherUsername) {

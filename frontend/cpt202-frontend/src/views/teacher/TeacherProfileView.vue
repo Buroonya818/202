@@ -120,8 +120,8 @@ async function confirmCrop() {
   try {
     profile.avatarUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
     profile.removeAvatar = false
-    userStore.setUserInfo({ ...userStore.$state, avatarUrl: profile.avatarUrl })
     cropDialogVisible.value = false
+    ElMessage.info('Photo selected. Click Save Profile to apply changes.')
   } catch {
     ElMessage.error('Avatar crop failed.')
   }
@@ -130,12 +130,13 @@ async function confirmCrop() {
 function removeAvatar() {
   profile.avatarUrl = ''
   profile.removeAvatar = true
-  userStore.setUserInfo({ ...userStore.$state, avatarUrl: '' })
+  ElMessage.info('Photo removed. Click Save Profile to apply changes.')
 }
 
 async function load() {
   const response = await api.get('/auth/me')
   const info = response.data?.data || {}
+
   profile.name = info.name || ''
   profile.department = info.department || ''
   profile.email = info.email || ''
@@ -144,27 +145,40 @@ async function load() {
   profile.preferredLanguage = info.preferredLanguage || 'ENGLISH'
   profile.avatarUrl = info.avatarUrl || ''
   profile.removeAvatar = false
+
   userStore.setUserInfo(info)
+  localStorage.setItem('user-info', JSON.stringify(info))
 }
 
 async function save() {
+  const name = profile.name.trim()
+  const department = profile.department.trim()
+
+  if (!name) {
+    ElMessage.warning('Please enter your real name.')
+    return
+  }
+
+  if (!department) {
+    ElMessage.warning('Please enter your department.')
+    return
+  }
+
   try {
-    const response = await api.post('/auth/profile', {
-      name: profile.name,
-      department: profile.department,
-      email: profile.email,
-      phone: profile.phone,
-      profileSummary: profile.profileSummary,
+    await api.post('/auth/profile', {
+      name,
+      department,
+      email: profile.email?.trim() || null,
+      phone: profile.phone?.trim() || null,
+      profileSummary: profile.profileSummary?.trim() || null,
       preferredLanguage: profile.preferredLanguage,
       avatarUrl: profile.removeAvatar ? null : profile.avatarUrl,
       removeAvatar: profile.removeAvatar
     })
-    userStore.setUserInfo(response.data?.data || {
-      preferredLanguage: profile.preferredLanguage,
-      avatarUrl: profile.avatarUrl
-    })
-    ElMessage.success('Teacher profile saved.')
+
     await load()
+
+    ElMessage.success('Teacher profile saved.')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Failed to save profile.')
   }

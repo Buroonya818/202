@@ -20,8 +20,24 @@
         <div class="form-grid">
           <el-input v-model="publishForm.title" placeholder="Project title" />
           <el-input v-model="publishForm.projectCode" placeholder="Project code" />
-          <el-input-number v-model="publishForm.capacity" :min="1" :max="100" controls-position="right" />
-          <el-input-number v-model="publishForm.offerLimit" :min="1" :max="200" controls-position="right" />
+
+          <div class="inline-number-field">
+            <label>Project Capacity</label>
+            <el-input-number
+              v-model="publishForm.capacity"
+              :min="1"
+              :max="100"
+              controls-position="right"
+              class="compact-number-input"
+            />
+          </div>
+
+          <div class="inline-number-field readonly-number-field">
+            <label>Offer Limit</label>
+            <span class="auto-number-value">{{ publishForm.offerLimit }}</span>
+            <small>Max offers allowed to send.</small>
+          </div>
+
           <el-input v-model="publishForm.department" placeholder="Department" />
           <el-input v-model="publishForm.location" placeholder="Location / Online note" />
         </div>
@@ -37,8 +53,8 @@
         </div>
       </article>
 
-      <article class="card-panel">
-        <div class="card-head-row">
+      <article class="card-panel question-panel">
+        <div class="card-head-row question-head-row">
           <h3>Additional Questions</h3>
           <el-button plain @click="addAdditionalQuestion">Add Question</el-button>
         </div>
@@ -47,7 +63,10 @@
           <div v-for="(item, index) in publishForm.additionalQuestions" :key="index" class="question-item">
             <el-input
               v-model="publishForm.additionalQuestions[index]"
+              type="textarea"
+              :autosize="{ minRows: 1 }"
               :placeholder="`Question ${index + 1}`"
+              class="question-textarea"
             />
             <el-button text type="danger" @click="removeAdditionalQuestion(index)">Delete</el-button>
           </div>
@@ -62,7 +81,7 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
@@ -78,6 +97,14 @@ const publishForm = reactive({
   description: '',
   additionalQuestions: []
 })
+
+watch(
+  () => publishForm.capacity,
+  (newCapacity) => {
+    publishForm.offerLimit = Math.max(1, Math.floor(Number(newCapacity || 1) * 1.2))
+  },
+  { immediate: true }
+)
 
 function addAdditionalQuestion() {
   publishForm.additionalQuestions.push('')
@@ -176,6 +203,7 @@ p {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 18px;
+  align-items: stretch;
 }
 
 .card-panel {
@@ -206,18 +234,51 @@ p {
   align-items: center;
 }
 
+.question-panel {
+  height: 100%;
+  align-self: stretch;
+  align-content: start;
+  justify-items: stretch;
+}
+
+.question-head-row {
+  align-items: center;
+}
+
 .question-list {
   display: grid;
   gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 6px;
+  align-content: start;
 }
 
 .question-item {
   display: flex;
   gap: 12px;
-  align-items: center;
+  align-items: flex-start;
   border: 1px solid #ececf2;
   border-radius: 16px;
   padding: 12px;
+}
+
+.question-textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+:deep(.question-textarea .el-textarea__inner) {
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
+}
+
+.question-item .el-button {
+  flex-shrink: 0;
+  margin-top: 6px;
 }
 
 .empty-lite {
@@ -227,6 +288,50 @@ p {
   background: #faf8f5;
   color: #7d8198;
   text-align: center;
+}
+
+.inline-number-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.inline-number-field label {
+  color: #2f312f;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compact-number-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.readonly-number-field {
+  background: #ffffff;
+}
+
+.auto-number-value {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #f6f7fb;
+  color: #2f312f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.readonly-number-field small {
+  color: #7d8198;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 @media (max-width: 1024px) {

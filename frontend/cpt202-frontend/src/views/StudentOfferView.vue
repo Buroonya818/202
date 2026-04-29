@@ -92,7 +92,7 @@
               <label class="detail-label">Available Slots</label>
               <el-radio-group v-model="selectedSlots[application.applicationId]">
                 <el-radio v-for="slot in application.interviewSlots || []" :key="slot" :value="slot">
-                  {{ formatDateTime(slot) }}
+                  {{ formatInterviewSlot(slot) }}
                 </el-radio>
               </el-radio-group>
             </div>
@@ -256,7 +256,7 @@ const scheduleItems = computed(() => {
     items.push({
       title: 'Respond to invitation',
       project: text(application.projectTitle),
-      time: selectedSlots[application.applicationId] ? formatDateTime(selectedSlots[application.applicationId]) : interviewDate(application),
+      time: formatInterviewSlot(currentInterviewSlot(application)),
       urgent: true
     })
   }
@@ -283,16 +283,44 @@ watch(
   { immediate: true, deep: true }
 )
 
+function currentInterviewSlot(application) {
+  return application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
+}
+
+function formatInterviewSlot(value) {
+  const formatted = formatDateTime(value)
+  if (formatted !== '-') return formatted
+  return String(value || '').trim() || '-'
+}
+
+function splitReadableSlot(value) {
+  const slot = String(value || '').trim()
+  const match = slot.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(.+)$/i)
+  if (!match) {
+    return null
+  }
+  return {
+    date: match[1],
+    time: match[2]
+  }
+}
+
 function interviewDate(application) {
-  const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
+  const slot = currentInterviewSlot(application)
   const formatted = formatDateTime(slot)
-  return formatted === '-' ? '-' : formatted.split(' ').slice(0, 3).join(' ')
+  if (formatted === '-') {
+    return splitReadableSlot(slot)?.date || formatInterviewSlot(slot)
+  }
+  return formatted.split(' ').slice(0, 3).join(' ')
 }
 
 function interviewTime(application) {
-  const slot = application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
+  const slot = currentInterviewSlot(application)
   const formatted = formatDateTime(slot)
-  return formatted === '-' ? '-' : formatted.split(' ').slice(-1)[0]
+  if (formatted === '-') {
+    return splitReadableSlot(slot)?.time || '-'
+  }
+  return formatted.split(' ').slice(-1)[0]
 }
 
 function isOfflineInterview(application) {
@@ -408,6 +436,18 @@ onMounted(fetchDashboard)
 .slot-picker :deep(.el-radio-group) {
   display: grid;
   gap: 8px;
+}
+
+.slot-picker :deep(.el-radio) {
+  align-items: flex-start;
+  height: auto;
+  margin-right: 0;
+  white-space: normal;
+}
+
+.slot-picker :deep(.el-radio__label) {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .detail-link {

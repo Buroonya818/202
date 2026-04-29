@@ -2,6 +2,7 @@ package com.cpt202.backend.dto.flow;
 
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
+import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,11 +37,18 @@ public record StudentWorkspaceResponse(
         String description,
         String teacher,
         String teacherName,
+        String teacherDepartment,
+        String teacherEmail,
+        String teacherAvatarUrl,
+        String teacherProfileSummary,
         ProjectMemberRole role,
         ProjectMemberStatus memberStatus,
+        ProjectStatus projectStatus,
         LocalDateTime joinTime,
         String terminationReason,
         String teacherFeedback,
-        boolean canRequestTermination
+        boolean canRequestTermination,
+        WorkspaceClosureResponse closure,
+        WorkspaceEvaluationResponse evaluation
     ) {}
 }

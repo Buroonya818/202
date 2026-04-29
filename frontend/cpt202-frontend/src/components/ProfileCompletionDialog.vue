@@ -112,13 +112,21 @@ async function handleSubmit() {
 
     loading.value = true
     try {
-      const response = await api.post('/auth/profile', {
+      const payload = {
         name: form.name,
-        department: form.department,
-        studentNo: form.studentNo,
-        major: form.major,
-        grade: form.grade
-      })
+        department: form.department
+      }
+
+      if (userStore.identity === 'STUDENT') {
+        payload.studentNo = form.studentNo
+        payload.major = form.major
+
+        if (form.grade) {
+          payload.grade = form.grade
+        }
+      }
+
+      const response = await api.post('/auth/profile', payload)
 
       const { code, data, message } = response.data || {}
       if (code === 200 && data) {

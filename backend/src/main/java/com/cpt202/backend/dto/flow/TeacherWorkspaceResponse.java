@@ -2,6 +2,7 @@ package com.cpt202.backend.dto.flow;
 
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
+import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import java.time.LocalDateTime;
@@ -12,13 +13,17 @@ import lombok.Builder;
 public record TeacherWorkspaceResponse(
     WorkspaceSummary summary,
     PolicySnapshot policy,
+    List<ProjectWorkspaceCard> projects,
     List<MemberWorkspaceCard> activeMembers,
     List<MemberWorkspaceCard> archivedMembers
 ) {
     @Builder
     public record WorkspaceSummary(
         int activeMemberCount,
-        int pendingTerminationCount
+        int pendingTerminationCount,
+        int projectCount,
+        int evaluationOpenCount,
+        int completedProjectCount
     ) {}
 
     @Builder
@@ -45,6 +50,21 @@ public record TeacherWorkspaceResponse(
         LocalDateTime joinTime,
         String terminationReason,
         String teacherFeedback,
-        boolean canDecideTermination
+        boolean canDecideTermination,
+        WorkspaceEvaluationResponse evaluation
+    ) {}
+
+    @Builder
+    public record ProjectWorkspaceCard(
+        String projectCode,
+        String title,
+        Integer currentMembers,
+        Integer capacity,
+        ProjectStatus projectStatus,
+        String closureStatus,
+        int pendingTerminationCount,
+        boolean evaluationOpen,
+        boolean completed,
+        boolean canManage
     ) {}
 }

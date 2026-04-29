@@ -273,6 +273,43 @@
 - 场景 5：征集开放后，符合条件学生只看到征集项目并只能提交 1 个征集志愿。
 - 场景 6：三种 `WITHDRAWN` 在前端显示不同文案。
 
+### 10.1 Phase 4 smoke 测试执行步骤
+
+正式 smoke 脚本：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File workflow/SecondRoundCollectionFlow/phase4_smoke_test.ps1
+```
+
+默认行为：
+
+- 使用 `backend/target/phase4-smoke-db-*` 临时 H2 数据库，不触碰 `backend/data/appdb.mv.db`。
+- 先运行后端 compile，再运行前端 build。
+- 自动启动 Spring Boot 后端到 `http://127.0.0.1:18082`。
+- 用 admin login 轮询等待服务和 seed data 就绪。
+- 跑征集志愿核心 API 冒烟：全局开放前老师不能开项目、管理员可先全局开放、学生大厅隐藏未开启项目、老师开启未满项目、学生大厅只展示征集项目、征集申请只能提交 1 个。
+- 无论成功或失败，脚本都会停止本次启动的后端进程，并删除临时 smoke 数据库。
+- PASS / FAIL 日志写入 `workflow/SecondRoundCollectionFlow/phase4_smoke_latest.log`。
+
+可选参数：
+
+```powershell
+# 只跑 API smoke，不重复 compile / frontend build
+powershell -NoProfile -ExecutionPolicy Bypass -File workflow/SecondRoundCollectionFlow/phase4_smoke_test.ps1 -SkipCompile -SkipFrontendBuild
+
+# 保留临时数据库用于失败后排查
+powershell -NoProfile -ExecutionPolicy Bypass -File workflow/SecondRoundCollectionFlow/phase4_smoke_test.ps1 -KeepDatabase
+
+# 避免端口冲突
+powershell -NoProfile -ExecutionPolicy Bypass -File workflow/SecondRoundCollectionFlow/phase4_smoke_test.ps1 -Port 18083
+```
+
+注意：如果本机 Maven wrapper 不能运行，可以用 `-MavenCommand` 指定已缓存 Maven，例如：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File workflow/SecondRoundCollectionFlow/phase4_smoke_test.ps1 -MavenCommand "C:\Users\Administrator\.m2\wrapper\dists\apache-maven-3.9.12\...\bin\mvn.cmd"
+```
+
 ## 11. 不确定项
 
 - TODO_CONFIRM 1：是否批准复用 `project_member.status = PENDING_TERMINATION`，不新建退出申请表。
