@@ -2,9 +2,9 @@
   <section :class="{ 'clearing-mode': isSecondRoundMode() }">
     <el-alert
       v-if="isSecondRoundMode()"
-      title="补录模式已开启"
+      title="征集志愿已开启"
       type="warning"
-      description="收藏页现在沿用项目大厅的补录规则。只有进入补录模式后，补录项目标记才会显示。"
+      description="收藏页现在沿用项目大厅的征集志愿规则。只有进入征集志愿模式后，征集志愿项目标记才会显示。"
       show-icon
       :closable="false"
       class="phase-banner"
@@ -37,7 +37,7 @@
         <div class="card-top">
           <div>
             <span v-if="index === 0" class="badge">收藏精选</span>
-            <span v-if="isSecondRoundMode() && project.secondRoundProject" class="badge clearing-badge">补录项目</span>
+            <span v-if="isSecondRoundMode() && project.secondRoundProject" class="badge clearing-badge">征集志愿项目</span>
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
@@ -90,9 +90,9 @@
     <el-dialog v-model="applyDialogVisible" width="560px" title="提交项目申请">
       <el-alert
         v-if="isSecondRoundMode()"
-        title="当前为补录申请"
+        title="当前为征集志愿申请"
         type="warning"
-        description="补录阶段只允许提交 1 个项目，请确认这是你要保留的补录选择。"
+        description="征集志愿阶段只允许提交 1 个项目，请确认这是你要保留的征集志愿选择。"
         :closable="false"
         show-icon
         class="dialog-banner"
@@ -160,7 +160,7 @@ const applicationUsageText = computed(() => {
     return '你已接受录取，收藏页仅保留查看功能。'
   }
   if (isSecondRoundMode()) {
-    return `补录模式：已占用 ${activeCount} / ${applicationSlotLimit()}，剩余 ${remainingSlots()} 个名额。`
+    return `征集志愿模式：已占用 ${activeCount} / ${applicationSlotLimit()}，剩余 ${remainingSlots()} 个名额。`
   }
   return `普通模式：已占用 ${activeCount} / ${applicationSlotLimit()} 个申请位。`
 })
@@ -219,7 +219,7 @@ function warnCannotApply() {
   }
 
   if (isSecondRoundMode()) {
-    ElMessage.warning('当前补录名额已用完，请前往申请页查看现有记录。')
+    ElMessage.warning('当前征集志愿名额已用完，请前往申请页查看现有记录。')
     router.push('/student/tracker')
     return
   }

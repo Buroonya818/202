@@ -20,7 +20,9 @@
     <!-- Active Projects List -->
     <transition name="fade-slide" mode="out-in">
       <div v-if="viewMode === 'active'" key="active" class="project-grid">
-        <div v-for="project in activeProjects" :key="project.id" class="project-card">
+        <div v-if="loading" class="empty-state">Loading workspace...</div>
+        <div v-else-if="!activeProjects.length" class="empty-state">No accepted project is currently attached to your workspace.</div>
+        <div v-for="project in activeProjects" :key="project.memberId || project.id" class="project-card">
           <!-- Pending Overlay -->
           <div v-if="project.memberStatus === 'PENDING_TERMINATION'" class="pending-overlay">
             <el-icon class="pending-icon"><Lock /></el-icon>
@@ -29,11 +31,11 @@
 
           <div class="card-header">
             <h4>{{ project.title }}</h4>
-            <span class="status-badge" :class="project.memberStatus.toLowerCase()">
-              {{ project.memberStatus }}
+            <span class="status-badge" :class="statusClass(project.memberStatus)">
+              {{ statusText(project.memberStatus) }}
             </span>
           </div>
-          <p class="teacher-name">Supervisor: {{ project.teacher }}</p>
+          <p class="teacher-name">Supervisor: {{ project.teacherName || project.teacher }}</p>
           
           <div v-if="project.teacherFeedback" class="alert-box error">
             <strong>Supervisor Feedback:</strong>
@@ -47,7 +49,7 @@
           <div class="card-actions">
             <button class="primary-btn" @click="router.push(`/student/projects/${project.projectCode || project.id}`)">Project Details</button>
             <button 
-              v-if="project.memberStatus === 'ACTIVE'" 
+              v-if="canRequestTermination(project)" 
               class="ghost-btn danger" 
               @click="openTerminationDialog(project)"
             >
@@ -59,6 +61,7 @@
 
       <!-- Archived Projects List -->
       <div v-else-if="viewMode === 'archived'" key="archived" class="project-grid">
+        <div v-if="!archivedProjects.length" class="empty-state">No archived project record is available yet.</div>
         <div v-for="project in archivedProjects" :key="project.id" class="project-card">
           
           <!-- Successfully Completed Watermark -->
@@ -103,7 +106,7 @@
 
       <template #footer>
         <el-button @click="terminatingDialog = false">Cancel</el-button>
-        <el-button type="danger" @click="submitTermination">Submit Request</el-button>
+        <el-button type="danger" :loading="submittingTermination" @click="submitTermination">Submit Request</el-button>
       </template>
     </el-dialog>
 
@@ -173,73 +176,56 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Lock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import api from '@/lib/api'
 
 const router = useRouter()
 const viewMode = ref('active')
 
-// --- Mock Data ---
-const activeProjects = ref([
-  {
-    id: 101,
-    title: 'Intelligent Quantitative Analysis Platform',
-    teacher: 'Dr. Jane Smith',
-    description: 'Data engineering group exploring alpha factors in financial markets via Python and machine learning algorithms.',
-    memberStatus: 'ACTIVE',
-    teacherFeedback: ''
-  },
-  {
-    id: 102,
-    title: 'Campus Life Automation Scripts',
-    teacher: 'Prof. Alan Turing',
-    description: 'A popular project among the student body focused on campus facility automation.',
-    memberStatus: 'ACTIVE',
-    teacherFeedback: 'Your termination request citing "graduate school preparation" was denied. Please continue fulfilling basic project requirements to pass.'
-  },
-  {
-    id: 103,
-    title: 'Deep Learning based Style Transfer System',
-    teacher: 'Dr. Kevin',
-    description: 'Pending workflow approval for termination request.',
-    memberStatus: 'PENDING_TERMINATION',
-    teacherFeedback: ''
-  }
-])
-
-const archivedProjects = ref([
-  {
-    id: 201,
-    title: '2023 Cohort: AI Reinforcement Training',
-    teacher: 'Dr. Robot',
-    isEvaluated: false,
-    teacherAdvice: ''
-  },
-  {
-    id: 202,
-    title: '2024 Cohort: Large-scale Application Internship',
-    teacher: 'Dr. Vue',
-    isEvaluated: true,
-    teacherAdvice: 'This student exhibits strong dedication and a solid grasp of frontend engineering. Keep up the excellent work in the industry.'
-  }
-])
-// --- End Mock Data ---
+const loading = ref(false)
+const workspace = ref({})
+const activeProjects = computed(() => workspace.value.activeProjects || [])
+const archivedProjects = computed(() => workspace.value.archivedProjects || [])
+const policy = computed(() => workspace.value.policy || {})
 
 
-// --- PBI 3: Termination Logic (Backend Integration Ready) ---
-/*
- * FRONTEND-BACKEND INTEGRATION NOTES (PBI 3):
- * API Endpoint: POST /api/student/projects/{projectId}/termination
- * Request Body: { terminationReason: string (Max Length 500) }
- * Expected Backend Action: Update ProjectMember status to PENDING_TERMINATION.
- * Event Hook: Triggers notification logic to the respective teacher.
- */
+// --- PBI 3: Termination Logic ---
 const terminatingDialog = ref(false)
 const selectedProject = ref(null)
 const terminationReason = ref('')
 const terminationError = ref(false)
+const submittingTermination = ref(false)
+
+async function fetchWorkspace() {
+  loading.value = true
+  try {
+    const response = await api.get('/flow/student/workspace')
+    workspace.value = response.data?.data || {}
+  } catch (error) {
+    workspace.value = {}
+    ElMessage.error(error.response?.data?.message || 'Failed to load workspace.')
+  } finally {
+    loading.value = false
+  }
+}
+
+function statusClass(status = '') {
+  return String(status || 'ACTIVE').toLowerCase()
+}
+
+function statusText(status) {
+  if (status === 'PENDING_TERMINATION') return 'PENDING TERMINATION'
+  return status || 'ACTIVE'
+}
+
+function canRequestTermination(project) {
+  return project?.memberStatus === 'ACTIVE'
+    && project?.canRequestTermination
+    && !policy.value.secondRoundEnabled
+}
 
 function openTerminationDialog(project) {
   selectedProject.value = project
@@ -253,11 +239,21 @@ async function submitTermination() {
     terminationError.value = true
     return
   }
-  // TODO: Replace with real api.post() call
-  selectedProject.value.memberStatus = 'PENDING_TERMINATION'
-  console.log(`[PBI3] Submitted Termination for ${selectedProject.value.title}. Reason: ${terminationReason.value}`)
-  ElMessage.success('Termination request submitted. Waiting for supervisor approval.')
-  terminatingDialog.value = false
+  if (!selectedProject.value?.memberId) return
+
+  submittingTermination.value = true
+  try {
+    const response = await api.post(`/flow/student/members/${selectedProject.value.memberId}/termination-request`, {
+      reason: terminationReason.value
+    })
+    ElMessage.success(response.data?.message || 'Termination request submitted. Waiting for supervisor approval.')
+    terminatingDialog.value = false
+    await fetchWorkspace()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Termination request failed.')
+  } finally {
+    submittingTermination.value = false
+  }
 }
 
 
@@ -314,6 +310,8 @@ async function submitEvaluation() {
   ElMessage.success('Evaluation successfully archived.')
   evaluationDialog.value = false
 }
+
+onMounted(fetchWorkspace)
 </script>
 
 <style scoped>
@@ -335,6 +333,7 @@ async function submitEvaluation() {
 
 /* CARDS */
 .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; }
+.empty-state { grid-column: 1 / -1; border: 1px dashed #d8dbe8; border-radius: 12px; padding: 24px; color: #6c7293; background: #fff; text-align: center; }
 .project-card { position: relative; background: white; border-radius: 20px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.03); display: flex; flex-direction: column; overflow: hidden; }
 .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
 .card-header h4 { font-size: 18px; color: #1f2452; margin: 0; font-weight: 700; }

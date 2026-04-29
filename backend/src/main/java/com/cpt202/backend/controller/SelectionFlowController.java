@@ -19,11 +19,15 @@ import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
+import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
 import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
+import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
+import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
+import com.cpt202.backend.dto.flow.TerminationRequest;
 import java.util.List;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -108,6 +112,11 @@ public class SelectionFlowController {
     @GetMapping("/student/application-summary")
     public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(HttpServletRequest request) {
         return selectionFlowService.getStudentApplicationSummary(getCurrentAccountId(request));
+    }
+
+    @GetMapping("/student/workspace")
+    public Result<StudentWorkspaceResponse> getStudentWorkspace(HttpServletRequest request) {
+        return selectionFlowService.getStudentWorkspace(getCurrentAccountId(request));
     }
 
     @GetMapping("/student/messages")
@@ -208,6 +217,15 @@ public class SelectionFlowController {
         return selectionFlowService.withdrawAllPendingApplications(getCurrentAccountId(request), request);
     }
 
+    @PostMapping("/student/members/{memberId}/termination-request")
+    public Result<Void> requestProjectTermination(
+        HttpServletRequest request,
+        @PathVariable Long memberId,
+        @Valid @RequestBody TerminationRequest body
+    ) {
+        return selectionFlowService.requestProjectTermination(getCurrentAccountId(request), memberId, body, request);
+    }
+
     @PostMapping("/student/applications/{applicationId}/interview-response")
     public Result<Void> respondInterview(
         HttpServletRequest request,
@@ -235,6 +253,20 @@ public class SelectionFlowController {
         @RequestParam(required = false) String grade
     ) {
         return selectionFlowService.getTeacherDashboard(getCurrentAccountId(request), projectCode, department, major, grade);
+    }
+
+    @GetMapping("/teacher/workspace")
+    public Result<TeacherWorkspaceResponse> getTeacherWorkspace(HttpServletRequest request) {
+        return selectionFlowService.getTeacherWorkspace(getCurrentAccountId(request));
+    }
+
+    @PostMapping("/teacher/members/{memberId}/termination-decision")
+    public Result<Void> decideProjectTermination(
+        HttpServletRequest request,
+        @PathVariable Long memberId,
+        @Valid @RequestBody TerminationDecisionRequest body
+    ) {
+        return selectionFlowService.decideProjectTermination(getCurrentAccountId(request), memberId, body, request);
     }
 
     @PostMapping("/teacher/applications/{applicationId}/interview")

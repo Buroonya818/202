@@ -2,9 +2,9 @@
   <section class="tracker-hub-container" :class="{ 'clearing-mode': isSecondRoundMode() }">
     <el-alert
       v-if="isSecondRoundMode()"
-      title="补录模式已开启"
+      title="征集志愿已开启"
       type="warning"
-      description="当前申请页已切换为补录模式。补录阶段仅允许 1 个补录项目，请及时处理现有记录。"
+      description="当前申请页已切换为征集志愿模式。征集志愿阶段仅允许提交 1 个项目，请及时处理现有记录。"
       show-icon
       :closable="false"
       class="phase-banner"
@@ -87,7 +87,7 @@
               </div>
               <span class="table-text">{{ text(application.teacherName) }}</span>
               <span class="table-text">{{ formatDateTime(application.applyTime) }}</span>
-              <span class="status" :class="phaseClass(applicationPhase(application))">{{ phaseText(applicationPhase(application)) }}</span>
+              <span class="status" :class="phaseClass(applicationPhase(application))">{{ applicationDisplayText(application) }}</span>
               <div class="action-group">
                 <button class="text-btn" @click="openProject(application.projectCode)">Project</button>
                 <button class="text-btn" @click="respondOrView(application)">View</button>
@@ -146,6 +146,8 @@ const {
   text,
   applicationPhase,
   phaseText,
+  applicationDisplayText,
+  withdrawnDisplayDescription,
   phaseClass,
   formatDateTime,
   canWithdraw,
@@ -191,7 +193,7 @@ const remainingText = computed(() => {
     return '你已接受录取，新的申请入口已锁定。'
   }
   if (isSecondRoundMode()) {
-    return `补录阶段剩余 ${remainingSlots()} 个名额。`
+    return `征集志愿阶段剩余 ${remainingSlots()} 个名额。`
   }
   return `普通轮次剩余 ${remainingSlots()} 个申请位。`
 })
@@ -202,6 +204,7 @@ function applicationDetail(application) {
   if (phase === 'INTERVIEW_CONFIRMED') return `Interview confirmed: ${formatDateTime(application.selectedInterviewSlot)}`
   if (phase === 'INTERVIEW_DECLINED') return 'Interview invitation declined'
   if (phase === 'OFFER_SENT') return `Offer expires ${formatDateTime(application.offerExpireAt)}`
+  if (phase === 'WITHDRAWN') return withdrawnDisplayDescription(application)
   return `Application ID: ${application.applicationId}`
 }
 

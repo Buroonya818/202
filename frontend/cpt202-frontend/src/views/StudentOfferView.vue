@@ -227,6 +227,8 @@ const {
   text,
   applicationPhase,
   phaseText,
+  withdrawnDisplayText,
+  withdrawnDisplayDescription,
   formatDateTime,
   canRespondInterview,
   hasAcceptedOffer
@@ -324,6 +326,7 @@ function offerCardLabel(application) {
   const phase = applicationPhase(application)
   if (phase === 'OFFER_SENT') return 'Offer Received'
   if (phase === 'INTERVIEW_DECLINED') return 'Interview Declined'
+  if (phase === 'WITHDRAWN') return withdrawnDisplayText(application)
   return phaseText(phase)
 }
 
@@ -336,7 +339,7 @@ function offerCardDescription(application) {
     return 'You declined the interview invitation. The application remains visible here for workflow tracking.'
   }
   if (phase === 'WITHDRAWN') {
-    return 'You withdrew this application.'
+    return withdrawnDisplayDescription(application)
   }
   return 'This application has reached a terminal decision.'
 }

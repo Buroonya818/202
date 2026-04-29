@@ -86,6 +86,7 @@ public record TeacherDashboardResponse(
         boolean secondRoundApplication,
         boolean specialApproval,
         Long specialRequestId,
+        String withdrawnDisplayType,
         String note
     ) {}
 

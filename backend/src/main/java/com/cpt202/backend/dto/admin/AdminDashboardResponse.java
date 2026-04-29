@@ -19,6 +19,7 @@ public record AdminDashboardResponse(
     List<SpecialRequestCard> specialRequests,
     List<OperationLogCard> recentLogs,
     List<FullProjectExportCard> fullProjects,
+    List<PendingExitRequestCard> pendingExitRequests,
     EmergencyNoticeCard activeNotice
 ) {
     @Builder
@@ -36,6 +37,7 @@ public record AdminDashboardResponse(
         int acceptedStudents,
         int underfilledProjects,
         int pendingSpecialRequests,
+        int pendingExitRequests,
         int activeEmergencyNotices,
         int applicationCount
     ) {}
@@ -112,6 +114,17 @@ public record AdminDashboardResponse(
         String title,
         String teacherName,
         int acceptedStudents
+    ) {}
+
+    @Builder
+    public record PendingExitRequestCard(
+        Long memberId,
+        String studentName,
+        String projectCode,
+        String projectTitle,
+        String teacherName,
+        String reason,
+        LocalDateTime requestedAt
     ) {}
 
     @Builder

@@ -1,0 +1,46 @@
+package com.cpt202.backend.dto.flow;
+
+import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
+import com.cpt202.backend.enums.RecommendationPolicy;
+import java.time.LocalDateTime;
+import java.util.List;
+import lombok.Builder;
+
+@Builder
+public record StudentWorkspaceResponse(
+    WorkspaceSummary summary,
+    PolicySnapshot policy,
+    List<ProjectWorkspaceCard> activeProjects,
+    List<ProjectWorkspaceCard> archivedProjects
+) {
+    @Builder
+    public record WorkspaceSummary(
+        int activeProjectCount,
+        int pendingTerminationCount
+    ) {}
+
+    @Builder
+    public record PolicySnapshot(
+        boolean secondRoundEnabled,
+        RecommendationPolicy recommendationPolicy,
+        LocalDateTime secondRoundInitializedAt
+    ) {}
+
+    @Builder
+    public record ProjectWorkspaceCard(
+        Long id,
+        Long memberId,
+        String projectCode,
+        String title,
+        String description,
+        String teacher,
+        String teacherName,
+        ProjectMemberRole role,
+        ProjectMemberStatus memberStatus,
+        LocalDateTime joinTime,
+        String terminationReason,
+        String teacherFeedback,
+        boolean canRequestTermination
+    ) {}
+}

@@ -3,6 +3,7 @@ package com.cpt202.backend.dto.flow;
 import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import java.time.LocalDateTime;
@@ -112,6 +113,8 @@ public record StudentDashboardResponse(
         boolean secondRoundApplication,
         boolean specialApproval,
         Long specialRequestId,
+        String withdrawnDisplayType,
+        String exitRequestStatus,
         LocalDateTime offerExpireAt,
         LocalDateTime applyTime
     ) {}
@@ -122,6 +125,9 @@ public record StudentDashboardResponse(
         String projectCode,
         String projectTitle,
         ProjectMemberRole role,
+        ProjectMemberStatus status,
+        String terminationReason,
+        String teacherFeedback,
         LocalDateTime joinTime
     ) {}
 

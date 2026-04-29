@@ -21,8 +21,12 @@ import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
+import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
+import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
+import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
+import com.cpt202.backend.dto.flow.TerminationRequest;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
@@ -39,6 +43,7 @@ import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
@@ -71,6 +76,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class SelectionFlowService {
 
     private static final int MAX_ACTIVE_APPLICATIONS = 5;
+    private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
+    private static final String WITHDRAWN_BY_SECOND_ROUND_OPEN = "WITHDRAWN_BY_SECOND_ROUND_OPEN";
+    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
 
     private record StudentFlowSnapshot(
         Account account,
@@ -309,6 +317,76 @@ public class SelectionFlowService {
         return Result.success("Student application summary fetched", response);
     }
 
+    @Transactional(readOnly = true)
+    public Result<StudentWorkspaceResponse> getStudentWorkspace(Long accountId) {
+        Student student = getStudentByAccount(accountId);
+        SystemPolicySettings settings = getSettings();
+        List<ProjectMember> memberships = projectMemberRepository.findByStudentStudentId(student.getStudentId())
+            .stream()
+            .sorted(Comparator.comparing(ProjectMember::getJoinTime, Comparator.nullsLast(Comparator.reverseOrder())))
+            .toList();
+
+        int pendingTerminationCount = (int) memberships.stream()
+            .filter(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION)
+            .count();
+
+        StudentWorkspaceResponse response = StudentWorkspaceResponse.builder()
+            .summary(
+                StudentWorkspaceResponse.WorkspaceSummary.builder()
+                    .activeProjectCount(memberships.size())
+                    .pendingTerminationCount(pendingTerminationCount)
+                    .build()
+            )
+            .policy(
+                StudentWorkspaceResponse.PolicySnapshot.builder()
+                    .secondRoundEnabled(Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
+                    .recommendationPolicy(settings.getRecommendationPolicy())
+                    .secondRoundInitializedAt(settings.getSecondRoundInitializedAt())
+                    .build()
+            )
+            .activeProjects(memberships.stream().map(member -> toStudentWorkspaceCard(member, settings)).toList())
+            .archivedProjects(List.of())
+            .build();
+
+        return Result.success("Student workspace fetched", response);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<TeacherWorkspaceResponse> getTeacherWorkspace(Long accountId) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        SystemPolicySettings settings = getSettings();
+        List<ProjectMember> members = projectRepository.findByTeacherTeacherId(teacher.getTeacherId()).stream()
+            .flatMap(project -> projectMemberRepository.findByProjectProjectCode(project.getProjectCode()).stream())
+            .sorted(Comparator
+                .comparing((ProjectMember member) -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION ? 0 : 1)
+                .thenComparing(ProjectMember::getJoinTime, Comparator.nullsLast(Comparator.reverseOrder())))
+            .toList();
+
+        int pendingTerminationCount = (int) members.stream()
+            .filter(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION)
+            .count();
+
+        TeacherWorkspaceResponse response = TeacherWorkspaceResponse.builder()
+            .summary(
+                TeacherWorkspaceResponse.WorkspaceSummary.builder()
+                    .activeMemberCount(members.size())
+                    .pendingTerminationCount(pendingTerminationCount)
+                    .build()
+            )
+            .policy(
+                TeacherWorkspaceResponse.PolicySnapshot.builder()
+                    .secondRoundEnabled(Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
+                    .recommendationPolicy(settings.getRecommendationPolicy())
+                    .secondRoundInitializedAt(settings.getSecondRoundInitializedAt())
+                    .build()
+            )
+            .activeMembers(members.stream().map(member -> toTeacherWorkspaceCard(member, settings)).toList())
+            .archivedMembers(List.of())
+            .build();
+
+        return Result.success("Teacher workspace fetched", response);
+    }
+
     @Transactional
     public Result<StudentMessagesResponse> getStudentMessages(Long accountId) {
         StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
@@ -355,8 +433,8 @@ public class SelectionFlowService {
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         boolean hasAcceptedOffer = !memberships.isEmpty();
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
-        boolean secondRoundMode = isSecondRoundActive(settings, slided);
-        boolean secondRoundChanceUsed = currentApplicationsByProjectCode.values().stream()
+        boolean secondRoundMode = isSecondRoundActive(settings, !hasAcceptedOffer);
+        boolean secondRoundChanceUsed = applications.stream()
             .anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()));
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
 
@@ -430,7 +508,7 @@ public class SelectionFlowService {
         return projectRepository.findAll()
             .stream()
             .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
-            .filter(project -> !snapshot.secondRoundMode() || isEligibleSecondRoundProject(project))
+            .filter(project -> !Boolean.TRUE.equals(snapshot.settings().getSecondRoundEnabled()) || isEligibleSecondRoundProject(project))
             .sorted(studentProjectComparator(snapshot.student(), snapshot.settings().getRecommendationPolicy()))
             .toList();
     }
@@ -656,8 +734,8 @@ public class SelectionFlowService {
         );
         expireOverdueOffers(existingApplications);
         existingApplications = sortApplicationsByRecency(existingApplications);
-        boolean slided = existingApplications.stream().allMatch(this::isTerminalForStudent) && !existingApplications.isEmpty();
-        boolean secondRoundMode = isSecondRoundActive(settings, slided);
+        boolean hasActiveMembership = !projectMemberRepository.findByStudentStudentId(student.getStudentId()).isEmpty();
+        boolean secondRoundMode = isSecondRoundActive(settings, !hasActiveMembership);
 
         Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(existingApplications);
         Application currentProjectApplication = currentApplicationsByProjectCode.get(project.getProjectCode());
@@ -673,10 +751,10 @@ public class SelectionFlowService {
             if (!isEligibleSecondRoundProject(project)) {
                 return Result.failure(400, "This project is not open for second-round selection");
             }
-            if (currentApplicationsByProjectCode.values().stream().anyMatch(application ->
+            if (existingApplications.stream().anyMatch(application ->
                 Boolean.TRUE.equals(application.getSecondRoundApplication())
             )) {
-                return Result.failure(400, "Slided students can only submit one second-round preference");
+                return Result.failure(400, "Students can only submit one second-round preference");
             }
         } else if (occupiedApplicationCount >= MAX_ACTIVE_APPLICATIONS) {
             return Result.failure(400, "A student can only occupy 5 normal-round application slots at once");
@@ -740,6 +818,7 @@ public class SelectionFlowService {
 
         application.setStatus(ApplicationStatus.WITHDRAWN);
         application.setWithdrawnAt(LocalDateTime.now());
+        application.setNote(STUDENT_WITHDRAWN);
         applicationRepository.save(application);
         operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, request);
         logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
@@ -763,11 +842,110 @@ public class SelectionFlowService {
             .forEach(application -> {
                 application.setStatus(ApplicationStatus.WITHDRAWN);
                 application.setWithdrawnAt(LocalDateTime.now());
+                application.setNote(STUDENT_WITHDRAWN);
                 logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
             });
         applicationRepository.saveAll(applications);
         operationLogService.log(accountId, "APPLICATIONS_WITHDRAWN_ALL", student.getStudentId().toString(), "Withdrew all pending applications", true, request);
         return Result.success("All pending applications withdrawn", null);
+    }
+
+    @Transactional
+    public Result<Void> requestProjectTermination(Long accountId, Long memberId, TerminationRequest body, HttpServletRequest request) {
+        Student student = getStudentByAccount(accountId);
+        if (Boolean.TRUE.equals(getSettings().getSecondRoundEnabled())) {
+            return Result.failure(400, "Termination requests must be submitted before second-round collection opens");
+        }
+
+        ProjectMember member = projectMemberRepository.findById(memberId)
+            .orElseThrow(() -> new IllegalArgumentException("Project member not found"));
+        if (!Objects.equals(member.getStudent().getStudentId(), student.getStudentId())) {
+            return Result.failure(403, "You can only request termination for your own project membership");
+        }
+        if (member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION) {
+            return Result.failure(400, "This project already has a pending termination request");
+        }
+        if (member.getStatus() != ProjectMemberStatus.ACTIVE) {
+            return Result.failure(400, "Only active project memberships can request termination");
+        }
+        Application acceptedApplication = findAcceptedApplicationForMember(member)
+            .orElseThrow(() -> new IllegalArgumentException("Accepted application not found for this membership"));
+
+        String reason = normalizeNullableText(body.getReason());
+        if (reason == null) {
+            return Result.failure(400, "Termination reason is required");
+        }
+
+        member.setStatus(ProjectMemberStatus.PENDING_TERMINATION);
+        member.setTerminationReason(reason);
+        member.setTeacherFeedback(null);
+        projectMemberRepository.save(member);
+
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("memberId", member.getMemberId());
+        metadata.put("projectCode", member.getProject().getProjectCode());
+        metadata.put("studentId", student.getStudentId());
+        operationLogService.log(accountId, "PROJECT_TERMINATION_REQUESTED", String.valueOf(member.getMemberId()), "Student requested project termination", true, request, metadata);
+        logFlowEvent(accountId, "PROJECT_TERMINATION_REQUESTED", acceptedApplication, member.getProject(), student.getName() + " requested project termination", null, null);
+
+        return Result.success("Termination request submitted", null);
+    }
+
+    @Transactional
+    public Result<Void> decideProjectTermination(Long accountId, Long memberId, TerminationDecisionRequest body, HttpServletRequest request) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        if (Boolean.TRUE.equals(getSettings().getSecondRoundEnabled())) {
+            return Result.failure(400, "Termination decisions must be completed before second-round collection opens");
+        }
+
+        ProjectMember member = projectMemberRepository.findById(memberId)
+            .orElseThrow(() -> new IllegalArgumentException("Project member not found"));
+        if (!Objects.equals(member.getProject().getTeacher().getTeacherId(), teacher.getTeacherId())) {
+            return Result.failure(403, "You can only decide termination requests for your own project members");
+        }
+        if (member.getStatus() != ProjectMemberStatus.PENDING_TERMINATION) {
+            return Result.failure(400, "This member does not have a pending termination request");
+        }
+
+        boolean approved = Boolean.TRUE.equals(body.getApproved());
+        String feedback = normalizeNullableText(body.getFeedback());
+        if (!approved && feedback == null) {
+            return Result.failure(400, "Feedback is required when rejecting a termination request");
+        }
+
+        Application acceptedApplication = findAcceptedApplicationForMember(member)
+            .orElseThrow(() -> new IllegalArgumentException("Accepted application not found for this membership"));
+
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("memberId", member.getMemberId());
+        metadata.put("projectCode", member.getProject().getProjectCode());
+        metadata.put("studentId", member.getStudent().getStudentId());
+        metadata.put("approved", approved);
+
+        if (approved) {
+            acceptedApplication.setStatus(ApplicationStatus.WITHDRAWN);
+            acceptedApplication.setWithdrawnAt(LocalDateTime.now());
+            acceptedApplication.setOfferExpireAt(null);
+            acceptedApplication.setWaitingRank(null);
+            acceptedApplication.setNote(WITHDRAWN_AFTER_APPROVED_EXIT);
+            applicationRepository.save(acceptedApplication);
+
+            String projectCode = member.getProject().getProjectCode();
+            projectMemberRepository.delete(member);
+            syncProjectMemberCount(projectCode);
+
+            operationLogService.log(accountId, "PROJECT_TERMINATION_APPROVED", String.valueOf(memberId), "Teacher approved project termination", true, request, metadata);
+            logFlowEvent(accountId, "PROJECT_TERMINATION_APPROVED", acceptedApplication, acceptedApplication.getProject(), teacher.getName() + " approved project termination", null, null);
+            return Result.success("Termination approved", null);
+        }
+
+        member.setStatus(ProjectMemberStatus.ACTIVE);
+        member.setTeacherFeedback(feedback);
+        projectMemberRepository.save(member);
+
+        operationLogService.log(accountId, "PROJECT_TERMINATION_REJECTED", String.valueOf(member.getMemberId()), "Teacher rejected project termination", true, request, metadata);
+        logFlowEvent(accountId, "PROJECT_TERMINATION_REJECTED", acceptedApplication, member.getProject(), teacher.getName() + " rejected project termination", null, null);
+        return Result.success("Termination rejected", null);
     }
 
     @Transactional
@@ -1302,6 +1480,8 @@ public class SelectionFlowService {
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
             .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
             .specialRequestId(application.getSpecialRequestId())
+            .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
+            .exitRequestStatus(resolveExitRequestStatus(application))
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
             .build();
@@ -1313,7 +1493,53 @@ public class SelectionFlowService {
             .projectCode(member.getProject().getProjectCode())
             .projectTitle(member.getProject().getTitle())
             .role(member.getRole())
+            .status(member.getStatus())
+            .terminationReason(member.getTerminationReason())
+            .teacherFeedback(member.getTeacherFeedback())
             .joinTime(member.getJoinTime())
+            .build();
+    }
+
+    private StudentWorkspaceResponse.ProjectWorkspaceCard toStudentWorkspaceCard(ProjectMember member, SystemPolicySettings settings) {
+        Project project = member.getProject();
+        Teacher teacher = project.getTeacher();
+        return StudentWorkspaceResponse.ProjectWorkspaceCard.builder()
+            .id(member.getMemberId())
+            .memberId(member.getMemberId())
+            .projectCode(project.getProjectCode())
+            .title(project.getTitle())
+            .description(project.getDescription())
+            .teacher(teacher == null ? null : teacher.getName())
+            .teacherName(teacher == null ? null : teacher.getName())
+            .role(member.getRole())
+            .memberStatus(member.getStatus())
+            .joinTime(member.getJoinTime())
+            .terminationReason(member.getTerminationReason())
+            .teacherFeedback(member.getTeacherFeedback())
+            .canRequestTermination(member.getStatus() == ProjectMemberStatus.ACTIVE && !Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
+            .build();
+    }
+
+    private TeacherWorkspaceResponse.MemberWorkspaceCard toTeacherWorkspaceCard(ProjectMember member, SystemPolicySettings settings) {
+        Student student = member.getStudent();
+        Project project = member.getProject();
+        return TeacherWorkspaceResponse.MemberWorkspaceCard.builder()
+            .id(member.getMemberId())
+            .memberId(member.getMemberId())
+            .studentId(student.getStudentId())
+            .studentNo(student.getStudentNo())
+            .studentName(student.getName())
+            .department(student.getDepartment())
+            .major(student.getMajor())
+            .grade(student.getGrade())
+            .projectCode(project.getProjectCode())
+            .projectTitle(project.getTitle())
+            .role(member.getRole())
+            .status(member.getStatus())
+            .joinTime(member.getJoinTime())
+            .terminationReason(member.getTerminationReason())
+            .teacherFeedback(member.getTeacherFeedback())
+            .canDecideTermination(member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION && !Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
             .build();
     }
 
@@ -1366,6 +1592,7 @@ public class SelectionFlowService {
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
             .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
             .specialRequestId(application.getSpecialRequestId())
+            .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .note(application.getNote())
             .student(
                 TeacherDashboardResponse.StudentCard.builder()
@@ -1623,8 +1850,8 @@ public class SelectionFlowService {
         return Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0;
     }
 
-    private boolean isSecondRoundActive(SystemPolicySettings settings, boolean slided) {
-        if (!Boolean.TRUE.equals(settings.getSecondRoundEnabled()) || !slided) {
+    private boolean isSecondRoundActive(SystemPolicySettings settings, boolean eligibleStudent) {
+        if (!Boolean.TRUE.equals(settings.getSecondRoundEnabled()) || !eligibleStudent) {
             return false;
         }
         LocalDateTime initializedAt = settings.getSecondRoundInitializedAt();
@@ -1711,6 +1938,9 @@ public class SelectionFlowService {
             .joinTime(LocalDateTime.now())
             .build());
         member.setRole(application.getAssignedRole() == null ? ProjectMemberRole.MEMBER : application.getAssignedRole());
+        member.setStatus(ProjectMemberStatus.ACTIVE);
+        member.setTerminationReason(null);
+        member.setTeacherFeedback(null);
         projectMemberRepository.save(member);
     }
 
@@ -1747,6 +1977,37 @@ public class SelectionFlowService {
 
     private boolean isCurrentEffectiveApplication(Application application) {
         return application.getStatus() != ApplicationStatus.WITHDRAWN;
+    }
+
+    private Optional<Application> findAcceptedApplicationForMember(ProjectMember member) {
+        return applicationRepository.findByStudentStudentId(member.getStudent().getStudentId()).stream()
+            .filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED)
+            .filter(application -> application.getProject().getProjectCode().equals(member.getProject().getProjectCode()))
+            .findFirst();
+    }
+
+    private String resolveWithdrawnDisplayType(Application application) {
+        if (application == null || application.getStatus() != ApplicationStatus.WITHDRAWN) {
+            return null;
+        }
+        String note = normalizeNullableText(application.getNote());
+        if (WITHDRAWN_BY_SECOND_ROUND_OPEN.equals(note)) {
+            return WITHDRAWN_BY_SECOND_ROUND_OPEN;
+        }
+        if (WITHDRAWN_AFTER_APPROVED_EXIT.equals(note)) {
+            return WITHDRAWN_AFTER_APPROVED_EXIT;
+        }
+        return STUDENT_WITHDRAWN;
+    }
+
+    private String resolveExitRequestStatus(Application application) {
+        if (application == null || application.getStatus() != ApplicationStatus.ACCEPTED) {
+            return "NONE";
+        }
+        boolean pending = projectMemberRepository.findByStudentStudentId(application.getStudent().getStudentId()).stream()
+            .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
+            .anyMatch(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION);
+        return pending ? "PENDING" : "NONE";
     }
 
     private boolean isTerminalForStudent(Application application) {

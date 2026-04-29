@@ -1,25 +1,5 @@
 <template>
   <section class="page-wrap">
-    <section class="page-hero">
-      <div>
-        <p class="eyebrow">Applications</p>
-        <h2>Application Center</h2>
-        <p class="subcopy">Handle applications here, then jump to dedicated publish, interview, and candidate pages.</p>
-      </div>
-
-      <div class="hero-side">
-        <div v-if="dashboard.policy?.blindRecruiting" class="status-pill">Blind Recruiting On</div>
-        <div v-if="dashboard.policy?.secondRoundEnabled" class="status-pill soft">Second Round Enabled</div>
-        <el-button plain @click="fetchDashboard">Refresh</el-button>
-      </div>
-    </section>
-
-    <section class="action-strip">
-      <el-button type="primary" @click="router.push('/teacher/applications/publish')">Publish Project</el-button>
-      <el-button plain :disabled="!selectedRows.length" @click="openInterviewPage">Interview</el-button>
-      <el-button plain @click="exportAdmittedStudents">Export Admitted Students</el-button>
-    </section>
-
     <section class="capsule-rail">
       <button
         type="button"
@@ -40,6 +20,25 @@
       >
         {{ project.title || project.projectCode }}
       </button>
+
+      <button
+        type="button"
+        class="project-chip publish-project-chip"
+        @click="router.push('/teacher/applications/publish')"
+      >
+        + Publish Project
+      </button>
+    </section>
+
+    <section v-if="activeProject" class="project-context-inline">
+      <div class="project-info">
+        <h3>{{ activeProject.title }}</h3>
+        <span>{{ activeProject.projectCode }}</span>
+      </div>
+
+      <button class="view-project-link" @click="openProjectDetail">
+        View Project Detail ->
+      </button>
     </section>
 
     <section v-if="hasUnknownProjectCode" class="warning-card">
@@ -47,118 +46,109 @@
       <el-button plain @click="setProjectFilter('')">Show All Applications</el-button>
     </section>
 
-    <section class="summary-strip">
-      <article class="mini-stat">
-        <span>Pending</span>
-        <strong>{{ pendingCount }}</strong>
+    <section v-if="activeProject" class="teacher-stat-grid">
+      <article class="teacher-stat-card stat-pending">
+        <p class="stat-label">Pending</p>
+        <strong class="stat-value">{{ pendingCount }}</strong>
+        <span class="stat-desc">Applications waiting for review</span>
       </article>
-      <article class="mini-stat">
-        <span>Accepted / Offer Sent</span>
-        <strong>{{ admittedCount }}</strong>
+
+      <article class="teacher-stat-card stat-accepted">
+        <p class="stat-label">Accepted / Offer Sent</p>
+        <strong class="stat-value">{{ acceptedOfferCount }}</strong>
+        <span class="stat-desc">Students accepted or currently offered</span>
       </article>
-      <article class="mini-stat">
-        <span>Closed</span>
-        <strong>{{ terminalCount }}</strong>
+
+      <article class="teacher-stat-card stat-closed">
+        <p class="stat-label">Closed</p>
+        <strong class="stat-value">{{ closedCount }}</strong>
+        <span class="stat-desc">Rejected or withdrawn applications</span>
       </article>
-      <article class="mini-stat">
-        <span>Current View</span>
-        <strong>{{ activeProjectLabel }}</strong>
+
+      <article class="teacher-stat-card stat-collection">
+        <p class="stat-label">Supplementary Recruitment</p>
+        <strong class="stat-value collection-status">{{ supplementaryStatusTitle }}</strong>
+        <span class="stat-desc">{{ supplementaryStatusDescription }}</span>
+
+        <el-button
+          v-if="showSupplementaryAction"
+          class="collection-action"
+          type="danger"
+          :disabled="!canRequestSecondRound"
+          @click="requestSecondRound"
+        >
+          {{ supplementaryActionLabel }}
+        </el-button>
       </article>
-    </section>
-
-    <section v-if="activeProject" class="project-status-card">
-      <div class="section-head">
-        <div>
-          <h3>{{ activeProject.title }}</h3>
-          <p>{{ activeProject.projectCode }} · Project status moved here from the legacy Project Hall.</p>
-        </div>
-        <div class="project-actions">
-          <el-button plain @click="openProjectDetail">View Project Detail</el-button>
-        </div>
-      </div>
-
-      <div class="metric-grid">
-        <div class="metric-card">
-          <span>Capacity</span>
-          <strong>{{ activeProject.capacity }}</strong>
-        </div>
-        <div class="metric-card">
-          <span>Current Members</span>
-          <strong>{{ activeProject.currentMembers }}</strong>
-        </div>
-        <div class="metric-card">
-          <span>Offers Issued / Limit</span>
-          <strong>{{ activeProject.activeOfferCount }} / {{ activeProject.offerLimit }}</strong>
-        </div>
-      </div>
-
-      <div class="control-grid">
-        <article class="control-card">
-          <h4>Second Round</h4>
-          <p v-if="dashboard.policy?.secondRoundEnabled && activeProject.currentMembers < activeProject.capacity">
-            This project is currently eligible for second-round recruiting.
-          </p>
-          <p v-else>
-            If the project still has vacancies, submit a second-round request to admin first.
-          </p>
-
-          <el-button
-            plain
-            :disabled="activeProject.currentMembers >= activeProject.capacity || activeProject.secondRoundRequested"
-            @click="requestSecondRound"
-          >
-            {{ activeProject.secondRoundRequested ? 'Second-Round Request Sent' : 'Request Second Round' }}
-          </el-button>
-        </article>
-
-        <article class="control-card">
-          <h4>Reviewer Delegation</h4>
-          <p v-if="!dashboard.policy?.secondRoundEnabled" class="muted">
-            Reviewer delegation becomes editable only after second-round policy is enabled.
-          </p>
-
-          <el-select
-            v-if="dashboard.policy?.secondRoundEnabled"
-            v-model="delegateDrafts[activeProject.projectCode]"
-            clearable
-            placeholder="Delegate reviewer"
-            @change="delegateReviewer"
-          >
-            <el-option
-              v-for="option in activeProject.reviewerOptions || []"
-              :key="option.accountId"
-              :label="option.displayName"
-              :value="option.accountId"
-            />
-          </el-select>
-
-          <p v-if="activeProject.delegatedReviewerName" class="delegate-copy">
-            Current delegated reviewer: {{ activeProject.delegatedReviewerName }}
-          </p>
-        </article>
-      </div>
     </section>
 
     <section class="card-panel table-card">
-      <div class="section-head compact">
-        <div>
-          <h3>Applications</h3>
-          <p>Use the candidate page for resume preview and the interview page for schedule actions.</p>
-        </div>
-      </div>
-
       <div class="table-toolbar">
-        <div class="table-toolbar-left">
-          <el-checkbox v-model="checkAllVisible" @change="toggleSelectAll">
-            Select All in Current View
-          </el-checkbox>
-          <span class="selected-inline">Selected {{ selectedRows.length }} candidate(s)</span>
-        </div>
+        <div class="table-toolbar-main">
+          <div class="table-toolbar-left">
+            <el-checkbox v-model="checkAllVisible" @change="toggleSelectAll">
+              Select All
+            </el-checkbox>
 
-        <div class="table-toolbar-actions">
-          <el-button plain :disabled="!selectedRows.length" @click="openInterviewPage">Interview</el-button>
-          <el-button type="success" plain :disabled="!selectedRows.length" @click="batchOffer">Offer</el-button>
-          <el-button type="danger" plain :disabled="!selectedRows.length" @click="batchReject">Reject</el-button>
+            <div class="table-toolbar-actions">
+              <el-button plain :disabled="!selectedRows.length" @click="openInterviewPage">
+                Interview
+              </el-button>
+              <el-button type="success" plain :disabled="!selectedRows.length" @click="batchOffer">
+                Offer
+              </el-button>
+              <el-button type="danger" plain :disabled="!selectedRows.length" @click="batchReject">
+                Reject
+              </el-button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <el-select
+              v-model="applicantFilters.department"
+              clearable
+              filterable
+              placeholder="Department"
+              class="filter-select"
+            >
+              <el-option
+                v-for="item in departmentOptions"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
+            </el-select>
+
+            <el-select
+              v-model="applicantFilters.major"
+              clearable
+              filterable
+              placeholder="Major"
+              class="filter-select"
+            >
+              <el-option
+                v-for="item in majorOptions"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
+            </el-select>
+
+            <el-select
+              v-model="applicantFilters.grade"
+              clearable
+              filterable
+              placeholder="Grade"
+              class="filter-select"
+            >
+              <el-option
+                v-for="item in gradeOptions"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
+            </el-select>
+          </div>
         </div>
       </div>
 
@@ -191,7 +181,7 @@
               <td>
                 <div class="student-cell">
                   <div class="avatar">
-                    {{ (application.student?.name || '匿').slice(0, 1) }}
+                    {{ (application.student?.name || 'A').slice(0, 1) }}
                   </div>
                   <div>
                     <strong>{{ maskName(application) }}</strong>
@@ -235,7 +225,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { applicationPhaseText, deriveApplicationPhase } from '@/composables/studentFlowShared'
 
@@ -244,7 +234,18 @@ const router = useRouter()
 const dashboard = ref({})
 const selectedIds = ref([])
 const checkAllVisible = ref(false)
-const delegateDrafts = reactive({})
+
+const applicantFilters = reactive({
+  department: '',
+  major: '',
+  grade: ''
+})
+
+const withdrawnDisplayText = {
+  STUDENT_WITHDRAWN: 'Withdrawn by student',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'Closed for second round',
+  WITHDRAWN_AFTER_APPROVED_EXIT: 'Exited project'
+}
 
 const activeProjectCode = computed(() => {
   return typeof route.query.projectCode === 'string' ? route.query.projectCode.trim() : ''
@@ -256,15 +257,29 @@ const activeProject = computed(() => {
 
 const hasUnknownProjectCode = computed(() => !!activeProjectCode.value && !activeProject.value)
 const allApplications = computed(() => dashboard.value.applications || [])
+
 const rawApplications = computed(() =>
   allApplications.value.filter((application) => isVisibleInProcessingList(application))
 )
 
+const departmentOptions = computed(() => {
+  return uniqueStudentValues('department')
+})
+
+const majorOptions = computed(() => {
+  return uniqueStudentValues('major')
+})
+
+const gradeOptions = computed(() => {
+  return uniqueStudentValues('grade')
+})
+
+const scopedApplications = computed(() => {
+  return applyApplicantFilters(allApplications.value)
+})
+
 const filteredApplications = computed(() => {
-  if (!activeProjectCode.value) {
-    return rawApplications.value
-  }
-  return rawApplications.value.filter((application) => application.projectCode === activeProjectCode.value)
+  return applyApplicantFilters(rawApplications.value)
 })
 
 const selectedRows = computed(() =>
@@ -272,22 +287,69 @@ const selectedRows = computed(() =>
 )
 
 const pendingCount = computed(() =>
-  rawApplications.value.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
+  scopedApplications.value.filter((item) =>
+    ['SUBMITTED', 'INTERVIEW_INVITED', 'INTERVIEW_CONFIRMED', 'INTERVIEW_DECLINED'].includes(
+      deriveApplicationPhase(item)
+    )
+  ).length
 )
 
-const terminalCount = computed(() =>
-  allApplications.value.filter((item) => ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))).length
-)
-
-const admittedCount = computed(() =>
-  allApplications.value.filter((item) =>
+const acceptedOfferCount = computed(() =>
+  scopedApplications.value.filter((item) =>
     ['ACCEPTED', 'OFFER_SENT'].includes(deriveApplicationPhase(item))
   ).length
 )
 
-const activeProjectLabel = computed(() => {
-  if (!activeProjectCode.value) return 'All Applications'
-  return activeProject.value?.title || activeProjectCode.value
+const closedCount = computed(() =>
+  scopedApplications.value.filter((item) =>
+    ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))
+  ).length
+)
+
+const activeProjectCapacity = computed(() => Number(activeProject.value?.capacity || 0))
+const activeProjectCurrentMembers = computed(() => Number(activeProject.value?.currentMembers || 0))
+const activeProjectHasVacancy = computed(() => activeProjectCapacity.value > activeProjectCurrentMembers.value)
+const secondRoundEnabled = computed(() => !!dashboard.value.policy?.secondRoundEnabled)
+
+const canRequestSecondRound = computed(() => {
+  return !!activeProject.value
+    && activeProjectHasVacancy.value
+    && !activeProject.value.secondRoundRequested
+    && !secondRoundEnabled.value
+})
+
+const showSupplementaryAction = computed(() => {
+  return !!activeProject.value && !activeProject.value.secondRoundRequested
+})
+
+const supplementaryActionLabel = computed(() => {
+  if (!activeProjectHasVacancy.value) return 'Project Full'
+  if (secondRoundEnabled.value) return 'Second Round Already Open'
+  return 'Request Supplementary Recruitment'
+})
+
+const supplementaryStatusTitle = computed(() => {
+  if (!activeProject.value) return '-'
+  if (!activeProjectHasVacancy.value) return 'Full'
+  if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) return 'Open'
+  if (activeProject.value.secondRoundRequested) return 'Requested'
+  if (secondRoundEnabled.value) return 'Closed'
+  return 'Available'
+})
+
+const supplementaryStatusDescription = computed(() => {
+  if (!activeProject.value) return 'Select one project first.'
+  if (!activeProjectHasVacancy.value) return 'This project has no remaining capacity.'
+  if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) {
+    return 'Admin has opened supplementary recruitment for this requested project.'
+  }
+  if (activeProject.value.secondRoundRequested) {
+    return 'Request sent. Waiting for admin to open the supplementary recruitment period.'
+  }
+  if (secondRoundEnabled.value) {
+    return 'The second-round period is already open; new teacher requests are no longer available.'
+  }
+  return 'This project has vacancies. Request admin approval before second-round opening.'
 })
 
 watch(filteredApplications, () => {
@@ -300,9 +362,6 @@ async function fetchDashboard() {
   try {
     const response = await api.get('/flow/teacher/dashboard')
     dashboard.value = response.data?.data || {}
-    for (const project of dashboard.value.projects || []) {
-      delegateDrafts[project.projectCode] = project.delegatedReviewerAccountId || null
-    }
   } catch (error) {
     dashboard.value = {}
     ElMessage.error(error.response?.data?.message || 'Failed to load applications.')
@@ -314,6 +373,32 @@ function setProjectFilter(projectCode) {
     name: 'teacher-applications',
     query: projectCode ? { projectCode } : {}
   })
+}
+
+function applyApplicantFilters(list) {
+  return (list || []).filter((application) => {
+    if (activeProjectCode.value && application.projectCode !== activeProjectCode.value) {
+      return false
+    }
+    if (applicantFilters.department && application.student?.department !== applicantFilters.department) {
+      return false
+    }
+    if (applicantFilters.major && application.student?.major !== applicantFilters.major) {
+      return false
+    }
+    if (applicantFilters.grade && application.student?.grade !== applicantFilters.grade) {
+      return false
+    }
+    return true
+  })
+}
+
+function uniqueStudentValues(field) {
+  return [...new Set(
+    allApplications.value
+      .map((item) => item.student?.[field])
+      .filter(Boolean)
+  )]
 }
 
 function toggleSelectAll(value) {
@@ -337,21 +422,21 @@ function toggleSelectOne(application) {
 }
 
 function joinList(values) {
-  return (values || []).filter(Boolean).join('、')
+  return (values || []).filter(Boolean).join(' / ')
 }
 
 function maskName(application) {
   if (dashboard.value?.policy?.blindRecruiting) {
-    return `候选人 ${application.applicationId}`
+    return `Candidate ${application.applicationId}`
   }
-  return application.student?.name || '匿名候选人'
+  return application.student?.name || 'Anonymous Candidate'
 }
 
 function academicLine(student = {}) {
   if (dashboard.value?.policy?.blindRecruiting) {
-    return '盲审模式下已隐藏'
+    return 'Hidden under blind recruiting'
   }
-  return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || '信息缺失'
+  return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || 'Academic profile missing'
 }
 
 function statusType(application) {
@@ -362,10 +447,15 @@ function statusType(application) {
   return 'info'
 }
 
-function displayStatus(status) {
-  if (status && typeof status === 'object') {
-    return applicationPhaseText(deriveApplicationPhase(status))
+function displayStatus(application) {
+  if (application && typeof application === 'object') {
+    const displayType = application.withdrawnDisplayType || application.displayType || application.statusDisplayType
+    if (displayType && withdrawnDisplayText[displayType]) {
+      return withdrawnDisplayText[displayType]
+    }
+    return applicationPhaseText(deriveApplicationPhase(application))
   }
+
   const map = {
     PENDING: 'Pending',
     PROVISIONAL_ACCEPTED: 'Provisional Offer',
@@ -373,7 +463,7 @@ function displayStatus(status) {
     REJECTED: 'Rejected',
     WITHDRAWN: 'Withdrawn'
   }
-  return map[status] || applicationPhaseText(status)
+  return map[application] || applicationPhaseText(application)
 }
 
 function isVisibleInProcessingList(application) {
@@ -410,9 +500,7 @@ function openCandidateProfile(application) {
 }
 
 function openProjectDetail() {
-  if (!activeProject.value) {
-    return
-  }
+  if (!activeProject.value) return
   router.push({
     name: 'teacher-project-detail',
     params: { projectCode: activeProject.value.projectCode }
@@ -420,32 +508,17 @@ function openProjectDetail() {
 }
 
 async function requestSecondRound() {
-  if (!activeProject.value) {
+  if (!activeProject.value || !canRequestSecondRound.value) {
+    ElMessage.warning(supplementaryStatusDescription.value)
     return
   }
 
   try {
     const response = await api.post(`/flow/teacher/projects/${activeProject.value.projectCode}/second-round-request`)
-    ElMessage.success(response.data?.message || 'Second-round request submitted.')
+    ElMessage.success(response.data?.message || 'Supplementary recruitment request submitted.')
     await fetchDashboard()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to submit second-round request.')
-  }
-}
-
-async function delegateReviewer() {
-  if (!activeProject.value) {
-    return
-  }
-
-  try {
-    const response = await api.post(`/flow/teacher/projects/${activeProject.value.projectCode}/delegate`, {
-      delegateAccountId: delegateDrafts[activeProject.value.projectCode] || null
-    })
-    ElMessage.success(response.data?.message || 'Reviewer delegation updated.')
-    await fetchDashboard()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to update reviewer delegation.')
+    ElMessage.error(error.response?.data?.message || 'Failed to submit supplementary recruitment request.')
   }
 }
 
@@ -487,33 +560,6 @@ async function batchReject() {
   await executeGroupedProjectAction('rejectApplicationIds', 'Rejected {count} candidate(s).')
 }
 
-function exportAdmittedStudents() {
-  const admitted = allApplications.value.filter((item) =>
-    ['ACCEPTED', 'PROVISIONAL_ACCEPTED'].includes(item.status)
-  )
-
-  if (!admitted.length) {
-    ElMessage.warning('There are no admitted students to export in the current data set.')
-    return
-  }
-
-  const rows = admitted.map((item) => ({
-    Name: item.student?.name || '匿名候选人',
-    StudentId: item.student?.studentId || item.student?.id || '-',
-    Major: item.student?.major || '-',
-    Status: displayStatus(item.status)
-  }))
-
-  ElMessageBox.alert(
-    rows.map((row) => `${row.Name} | ${row.StudentId} | ${row.Major} | ${row.Status}`).join('<br>'),
-    'Mock Export',
-    {
-      dangerouslyUseHTMLString: true,
-      confirmButtonText: 'Close'
-    }
-  )
-}
-
 onMounted(fetchDashboard)
 </script>
 
@@ -521,112 +567,37 @@ onMounted(fetchDashboard)
 .page-wrap {
   --surface: #fffdfa;
   --surface-soft: #f7f2ea;
-  --surface-muted: #efedf0;
   --border: #e6ddd0;
   --border-strong: #d9cdbd;
-
   --text-main: #2f312f;
   --text-strong: #2a2a28;
   --text-muted: #736b61;
   --text-soft: #988d7f;
-
   --primary: #7a6856;
   --primary-soft: #efe5d8;
-
   --shadow-soft: 0 10px 30px rgba(60, 46, 32, 0.06);
 
   display: grid;
   gap: 18px;
-  background: transparent;
 }
 
-.page-hero,
 .card-panel,
-.summary-strip,
-.action-strip,
-.project-status-card,
 .warning-card {
   border: 1px solid var(--border);
   border-radius: 24px;
   background: var(--surface);
   box-shadow: var(--shadow-soft);
-}
-
-.page-hero,
-.action-strip,
-.project-status-card,
-.card-panel,
-.warning-card {
   padding: 22px;
-}
-
-.page-hero {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.action-strip {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-soft);
-  font-weight: 700;
-}
-
-h2,
-h3,
-h4,
-p {
-  margin: 0;
-}
-
-.subcopy,
-.muted,
-.section-head p {
-  color: var(--text-muted);
-  line-height: 1.7;
-}
-
-.hero-side,
-.project-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.status-pill {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: inline-flex;
-  align-items: center;
-  font-weight: 700;
-}
-
-.status-pill.soft {
-  background: var(--surface-soft);
-  color: var(--text-muted);
 }
 
 .capsule-rail {
   display: flex;
-  gap: 8px;
-  padding: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  border-radius: 999px;
-  background: #f3f3f5;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -636,81 +607,90 @@ p {
 }
 
 .project-chip {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: #6d7384;
-  border-radius: 999px;
-  padding: 10px 18px;
+  color: #6b7280;
+  border-radius: 10px;
+  padding: 8px 16px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
   white-space: nowrap;
 }
 
-.project-chip.active {
-  background: #ffffff;
-  color: #ff6b57;
-  box-shadow: 0 4px 12px rgba(255, 107, 87, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
+.project-chip:hover:not(.publish-project-chip) {
+  background: #fff2f2;
+  color: #b4232a;
 }
 
-.summary-strip {
-  padding: 16px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+.project-chip.active:not(.publish-project-chip) {
+  background: #e5484d;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(229, 72, 77, 0.25);
 }
 
-.mini-stat,
-.metric-card,
-.control-card {
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  padding: 14px 16px;
-  display: grid;
-  gap: 8px;
+.publish-project-chip {
+  background: #1f2937;
+  color: #ffffff;
+  border: 1px solid #1f2937;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(31, 41, 55, 0.18);
 }
 
-.mini-stat span,
-.metric-card span {
-  color: var(--text-muted);
-  font-weight: 700;
-  font-size: 13px;
+.publish-project-chip:hover {
+  background: #111827;
+  border-color: #111827;
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.28);
+  transform: translateY(-2px);
 }
 
-.mini-stat strong,
-.metric-card strong {
-  color: var(--text-strong);
-  font-size: 24px;
-}
-
-.section-head {
+.project-context-inline {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  padding: 0 22px;
+  margin-top: 6px;
 }
 
-.section-head.compact {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
+.project-info h3,
+h3,
+p {
+  margin: 0;
 }
 
-.metric-grid,
-.control-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 18px;
+.project-info h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
 }
 
-.control-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.delegate-copy {
+.project-info span {
+  font-size: 13px;
   color: var(--text-muted);
+}
+
+.view-project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #f3ede4;
+  color: var(--primary);
+  border: 1px solid rgba(122, 104, 86, 0.15);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.view-project-link:hover {
+  background: #7a6856;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(122, 104, 86, 0.25);
+  transform: translateY(-1px);
 }
 
 .warning-card {
@@ -721,14 +701,112 @@ p {
   background: linear-gradient(180deg, #fffaf2 0%, #fff 100%);
 }
 
+.teacher-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 6px;
+}
+
+.teacher-stat-card {
+  min-height: 210px;
+  border-radius: 24px;
+  padding: 26px 24px;
+  border: 1px solid rgba(226, 218, 207, 0.8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 14px 28px rgba(64, 46, 31, 0.06);
+}
+
+.stat-pending {
+  background: #fff1eb;
+}
+
+.stat-accepted {
+  background: #eef4ff;
+}
+
+.stat-closed {
+  background: #f4edff;
+}
+
+.stat-collection {
+  background: #222a68;
+  color: #ffffff;
+}
+
+.stat-label {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #202858;
+}
+
+.stat-collection .stat-label {
+  color: #ffffff;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 22px;
+  font-size: 54px;
+  line-height: 1;
+  font-weight: 800;
+  color: #202858;
+}
+
+.collection-status {
+  font-size: 36px;
+}
+
+.stat-collection .stat-value {
+  color: #ffffff;
+}
+
+.stat-desc {
+  display: block;
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #6f748c;
+}
+
+.stat-collection .stat-desc {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.collection-action {
+  width: 100%;
+  height: 44px;
+  margin-top: 18px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
 .table-toolbar {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.filter-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  width: 190px;
+}
+
+.table-toolbar-main {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 14px 0 18px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 6px;
   flex-wrap: wrap;
 }
 
@@ -738,12 +816,6 @@ p {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-}
-
-.selected-inline {
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .table-wrap {
@@ -790,6 +862,7 @@ p {
 
 .student-cell p {
   color: var(--text-muted);
+  margin: 0;
 }
 
 .avatar {
@@ -854,16 +927,13 @@ p {
 }
 
 @media (max-width: 1180px) {
-  .summary-strip,
-  .metric-grid,
-  .control-grid {
-    grid-template-columns: 1fr;
+  .teacher-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 860px) {
-  .page-hero,
-  .section-head,
+  .project-context-inline,
   .warning-card {
     flex-direction: column;
     align-items: stretch;
@@ -871,10 +941,14 @@ p {
 }
 
 @media (max-width: 720px) {
-  .action-strip,
-  .table-toolbar,
+  .teacher-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .table-toolbar-main,
   .table-toolbar-left,
-  .table-toolbar-actions {
+  .table-toolbar-actions,
+  .filter-row {
     flex-direction: column;
     align-items: stretch;
   }

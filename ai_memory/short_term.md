@@ -1,6 +1,6 @@
 # Short-Term Memory
 
-Last updated: 2026-04-28
+Last updated: 2026-04-29
 
 This file is the current handoff board. Update it after meaningful work.
 
@@ -11,9 +11,24 @@ This file is the current handoff board. Update it after meaningful work.
 - Frontend build passed after cleanup.
 - Backend compile passed after cleanup using cached Maven outside the sandbox.
 - Root `AGENTS.md` now points to this `ai_memory/` folder.
+- Phase 3 for `workflow/SecondRoundCollectionFlow/` is implemented: accepted-student exit requests now use `ProjectMember.status = PENDING_TERMINATION`; admin second-round initialization closes ordinary unfinished applications and expires pending exits; student/teacher workspace pages use real APIs.
 
 ## Recent Changes
 
+- 2026-04-29: Implemented Second Round Collection Flow Phase 3. Backend added `/api/flow/student/workspace`, `/api/flow/teacher/workspace`, `/api/flow/student/members/{memberId}/termination-request`, and `/api/flow/teacher/members/{memberId}/termination-decision`; reused existing `ApplicationStatus.WITHDRAWN` with DTO `withdrawnDisplayType` values `STUDENT_WITHDRAWN`, `WITHDRAWN_BY_SECOND_ROUND_OPEN`, and `WITHDRAWN_AFTER_APPROVED_EXIT`; admin initialization now sets `secondRoundEnabled`, `secondRoundInitializedAt`, withdraws ordinary `PENDING/PROVISIONAL_ACCEPTED`, and expires pending termination requests without deleting accepted memberships. Frontend replaced Workspace mock data with real APIs, updated student hall/tracker/offer wording and display types, and added admin pending-exit impact visibility. Verification: backend compile passed with cached Maven; frontend `npm.cmd run build` passed; PowerShell API smoke ran against a temporary H2 database on port 8081 with 23 PASS checks covering normal flow, accepted exit approval, unapproved exit expiry, second-round hall filtering, one-preference enforcement, direct second-round acceptance, three withdrawn display types, and special request separation. Note: default `backend/data/appdb.lock.db` can contain a stale H2 AUTO_SERVER address, so smoke used `SPRING_APPLICATION_JSON` to point Spring Boot at `target/phase3-smoke-db-*`.
+- 2026-04-29: Resolved the user's Q2 follow-up for the second-round accepted-student exit flow. Confirmed `/student/workspace` and `/teacher/workspace` have termination UI shells but use frontend Mock Data/TODO API comments; backend has `ProjectMember.status`, `terminationReason`, `teacherFeedback`, and `ProjectMemberStatus.PENDING_TERMINATION`, but no real termination endpoints. Updated `workflow/SecondRoundCollectionFlow/phase1_analysis.md`, `phase2_tasks.md`, `development_task_card.md`, and `ai_memory/second_round_preference_flow_understanding.md` to move the exit mechanism to Workspace/member semantic APIs and leave Q2 pending human approval. No source code changes were made.
+- 2026-04-29: User clarified the Workspace topic is a product-design discussion in Chinese, not a request to write a design document or implementation draft. Removed the accidentally created Workspace redesign draft file. Do not use `workflow/SecondRoundCollectionFlow/*` as references for this discussion. No source code changes were made.
+- 2026-04-29: Located active development planning files related to Workspace/accepted-student exit inside the second-round flow: `workflow/SecondRoundCollectionFlow/phase1_analysis.md`, `workflow/SecondRoundCollectionFlow/phase2_tasks.md`, and `workflow/SecondRoundCollectionFlow/development_task_card.md`. User later clarified these are not the intended references for the Workspace UI redesign, so do not use them for that design discussion. No source code changes were made.
+- 2026-04-29: Located prior Workspace adjustment notes for the user's next discussion. Primary source: `_archive_candidates/2026-04-28-safe-pass/对项目的了解/现有的问题v2.md`; supporting reference docs: `_archive_candidates/2026-04-28-safe-pass/对项目的了解/当前对话上下文交接.md`, `_archive_candidates/2026-04-28-safe-pass/新版PBI/master_logic_plan.md`, `_archive_candidates/2026-04-28-safe-pass/新版PBI/PBI_学生端_全新版.md`, and `_archive_candidates/2026-04-28-safe-pass/新版PBI/PBI_教师与管理端_全新版.md`. These files are reference-only because they live under `_archive_candidates/`. No source code changes were made.
+- 2026-04-29: Created workflow handoff docs for the second-round / 征集志愿 feature under `workflow/SecondRoundCollectionFlow/`: `phase1_analysis.md`, `phase2_tasks.md`, and `development_task_card.md`. These establish requirements, decisions, task plan, and the manual `[x]` gate for a future development AI. No business code changes were made in this documentation step.
+- 2026-04-29: Replaced the active routed teacher applications page at `frontend/cpt202-frontend/src/views/teacher/TeacherApplicationsView.vue` with the teammate-style layout: project capsule rail, inline project context, stat cards, applicant filters, and table actions. Supplementary Recruitment now calls the existing backend second-round request endpoint and no longer uses local fake open state. Verification: `npm.cmd run build` passed in `frontend/cpt202-frontend`; Vite dev server was started at `http://127.0.0.1:5175/`.
+- 2026-04-29: User confirmed `WITHDRAWN` should be split into different frontend display types while keeping the database status unchanged. Updated status/reference docs accordingly. No source code changes were made.
+- 2026-04-29: Added `ai_memory/application_status_transition_reference.md` to document existing database status codes, human-readable display types, and normal/second-round/accepted-exit transitions. User decided to reuse `WITHDRAWN` instead of adding new application status codes. No source code changes were made.
+- 2026-04-29: Folded user confirmations into `ai_memory/second_round_preference_flow_understanding.md`: admin opening second round closes ordinary unfinished applications, teacher active lists hide them, accepted-student exits must be requested and approved before opening, and application status options are explained. No source code changes were made.
+- 2026-04-29: Revised `ai_memory/second_round_preference_flow_understanding.md` from a user-perspective flow, adding admin impacts, accepted-offer exit-before-second-round rules, and project hall filtering expectations. No source code changes were made.
+- 2026-04-29: Added `ai_memory/second_round_preference_flow_understanding.md` as a human-readable discussion draft for normal applications vs second-round / supplementary recruitment preferences. No source code changes were made.
+- 2026-04-29: Captured student dashboard redesign idea in `ai_memory/student_dashboard_design_draft.md`. The exploratory `StudentHomeView.vue` implementation was reverted at user request; no active source-code change is intended from that experiment. Earlier verification before revert: `npm.cmd run build` passed in `frontend/cpt202-frontend`.
+- 2026-04-29: Reviewed current application / second-round / special request flow for a planned "my second-round preferences" UI. No source code changes were made.
 - 2026-04-28: Created `ai_memory/` with long-term memory, short-term memory, development workflow, and legacy document status.
 - 2026-04-28: Replaced root `AGENTS.md` with a short entry point that tells agents what to read first.
 - 2026-04-28: Confirmed `工作流指挥文件/fixbug.md` and `工作流指挥文件/开发AI任务单模板.md` are active workflow documents.
@@ -36,4 +51,5 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Next Recommended Step
 
-Use this memory system for the next real development task. If it works well, then clean old root Markdown files in a separate pass.
+Phase 3 is implemented. Have a reviewer inspect the Phase 3 diff and rerun the backend/frontend checks from a clean working tree. If local backend startup uses the default file DB and H2 times out on a stale `AUTO_SERVER` lock, either close the old H2 owner process or use a temporary datasource override for smoke testing.
+

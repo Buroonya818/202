@@ -20,6 +20,18 @@ const PHASE_CLASS_MAP = {
   WITHDRAWN: 'withdrawn'
 }
 
+const WITHDRAWN_DISPLAY_TEXT_MAP = {
+  STUDENT_WITHDRAWN: '已撤回 / Withdrawn by student',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: '征集志愿开放，普通申请已关闭 / Closed for second round',
+  WITHDRAWN_AFTER_APPROVED_EXIT: '已退出项目 / Exited after approved request'
+}
+
+const WITHDRAWN_DISPLAY_DESCRIPTION_MAP = {
+  STUDENT_WITHDRAWN: 'You withdrew this application before it reached a final decision.',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'The normal-round application was closed when 征集志愿 opened.',
+  WITHDRAWN_AFTER_APPROVED_EXIT: 'Your approved project exit changed the accepted application to withdrawn.'
+}
+
 export function deriveApplicationPhase(application) {
   if (!application || typeof application !== 'object') return null
   if (application?.phase) return application.phase
@@ -46,6 +58,26 @@ export function applicationPhaseText(phase) {
 
 export function applicationPhaseClass(phase) {
   return PHASE_CLASS_MAP[phase] || 'pending'
+}
+
+export function withdrawnDisplayText(applicationOrType) {
+  const displayType = typeof applicationOrType === 'string'
+    ? applicationOrType
+    : applicationOrType?.withdrawnDisplayType
+  return WITHDRAWN_DISPLAY_TEXT_MAP[displayType] || PHASE_TEXT_MAP.WITHDRAWN
+}
+
+export function withdrawnDisplayDescription(applicationOrType) {
+  const displayType = typeof applicationOrType === 'string'
+    ? applicationOrType
+    : applicationOrType?.withdrawnDisplayType
+  return WITHDRAWN_DISPLAY_DESCRIPTION_MAP[displayType] || 'This application has been withdrawn.'
+}
+
+export function applicationDisplayText(application) {
+  const phase = deriveApplicationPhase(application)
+  if (phase === 'WITHDRAWN') return withdrawnDisplayText(application)
+  return applicationPhaseText(phase)
 }
 
 export function canWithdrawApplication(application) {
@@ -131,6 +163,18 @@ export function createStudentFlowHelpers(sourceRef) {
     return applicationPhaseText(phase)
   }
 
+  function displayApplicationText(application) {
+    return applicationDisplayText(application)
+  }
+
+  function withdrawnText(applicationOrType) {
+    return withdrawnDisplayText(applicationOrType)
+  }
+
+  function withdrawnDescription(applicationOrType) {
+    return withdrawnDisplayDescription(applicationOrType)
+  }
+
   function phaseClass(phase) {
     return applicationPhaseClass(phase)
   }
@@ -198,6 +242,9 @@ export function createStudentFlowHelpers(sourceRef) {
     statusClass,
     applicationPhase,
     phaseText,
+    applicationDisplayText: displayApplicationText,
+    withdrawnDisplayText: withdrawnText,
+    withdrawnDisplayDescription: withdrawnDescription,
     phaseClass,
     roleText,
     canWithdraw,

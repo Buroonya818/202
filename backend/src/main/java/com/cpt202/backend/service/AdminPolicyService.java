@@ -16,6 +16,7 @@ import com.cpt202.backend.entity.SpecialProjectRequest;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.QaPostStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -109,6 +110,7 @@ public class AdminPolicyService {
         List<QaPost> flaggedPosts = qaPostRepository.findByStatusOrderByUpdatedAtDesc(QaPostStatus.MASKED);
         List<SpecialProjectRequest> specialRequests = specialProjectRequestRepository.findTop100ByOrderByCreatedAtDesc();
         List<OperationLog> recentLogs = operationLogRepository.findTop100ByOrderByCreatedAtDesc();
+        List<ProjectMember> pendingExitRequests = projectMemberRepository.findByStatus(ProjectMemberStatus.PENDING_TERMINATION);
         EmergencyNotice activeNotice = emergencyNoticeRepository.findFirstByActiveTrueOrderByPublishedAtDesc().orElse(null);
         SystemPolicySettings settings = getSettings();
 
@@ -143,6 +145,7 @@ public class AdminPolicyService {
                     .acceptedStudents((int) acceptedStudents)
                     .underfilledProjects(vacancyProjects.size())
                     .pendingSpecialRequests((int) specialRequests.stream().filter(item -> item.getStatus() == SpecialRequestStatus.PENDING).count())
+                    .pendingExitRequests(pendingExitRequests.size())
                     .activeEmergencyNotices(activeNotice == null ? 0 : 1)
                     .applicationCount(applications.size())
                     .build()
@@ -162,6 +165,7 @@ public class AdminPolicyService {
             .specialRequests(specialRequests.stream().limit(8).map(this::toSpecialRequestCard).toList())
             .recentLogs(recentLogs.stream().limit(12).map(this::toOperationLogCard).toList())
             .fullProjects(fullProjects.stream().map(this::toFullProjectCard).toList())
+            .pendingExitRequests(pendingExitRequests.stream().map(this::toPendingExitRequestCard).toList())
             .activeNotice(activeNotice == null ? null : AdminDashboardResponse.EmergencyNoticeCard.builder()
                 .noticeId(activeNotice.getNoticeId())
                 .title(activeNotice.getTitle())
@@ -231,12 +235,38 @@ public class AdminPolicyService {
 
     @Transactional
     public Result<Void> initializeSecondRound(HttpServletRequest request) {
+        LocalDateTime now = LocalDateTime.now();
         List<Project> targetProjects = projectRepository.findAll().stream()
             .filter(project -> Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0)
             .toList();
         if (targetProjects.isEmpty()) {
             return Result.failure(400, "No vacancy project has requested second-round collection yet");
         }
+
+        List<ProjectMember> expiredTerminationRequests = projectMemberRepository.findByStatus(ProjectMemberStatus.PENDING_TERMINATION);
+        for (ProjectMember member : expiredTerminationRequests) {
+            member.setStatus(ProjectMemberStatus.ACTIVE);
+            member.setTerminationReason(null);
+            member.setTeacherFeedback("Exit request expired because second-round collection has opened.");
+        }
+        projectMemberRepository.saveAll(expiredTerminationRequests);
+
+        List<Application> closedOrdinaryApplications = applicationRepository.findAll().stream()
+            .filter(application -> !Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .filter(application -> !Boolean.TRUE.equals(application.getSpecialApproval()))
+            .filter(application -> Set.of(ApplicationStatus.PENDING, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
+            .toList();
+        for (Application application : closedOrdinaryApplications) {
+            application.setStatus(ApplicationStatus.WITHDRAWN);
+            application.setWithdrawnAt(now);
+            application.setOfferExpireAt(null);
+            application.setWaitingRank(null);
+            application.setInterviewSlots(null);
+            application.setSelectedInterviewSlot(null);
+            application.setInterviewAccepted(null);
+            application.setNote("WITHDRAWN_BY_SECOND_ROUND_OPEN");
+        }
+        applicationRepository.saveAll(closedOrdinaryApplications);
 
         List<Account> unmatchedStudents = accountRepository.findAll().stream()
             .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
@@ -253,7 +283,7 @@ public class AdminPolicyService {
 
         SystemPolicySettings settings = getSettings();
         settings.setSecondRoundEnabled(true);
-        settings.setSecondRoundInitializedAt(LocalDateTime.now());
+        settings.setSecondRoundInitializedAt(now);
         systemPolicySettingsRepository.save(settings);
 
         Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
@@ -298,6 +328,8 @@ public class AdminPolicyService {
         summaryMetadata.put("vacancyProjectCount", targetProjects.size());
         summaryMetadata.put("unmatchedStudentCount", unmatchedStudents.size());
         summaryMetadata.put("teacherCount", targetTeachers.size());
+        summaryMetadata.put("closedOrdinaryApplicationCount", closedOrdinaryApplications.size());
+        summaryMetadata.put("expiredTerminationRequestCount", expiredTerminationRequests.size());
         summaryMetadata.put("projectCodes", targetProjects.stream().map(Project::getProjectCode).toList());
         operationLogService.log(
             currentAdminId,
@@ -521,6 +553,19 @@ public class AdminPolicyService {
             .title(project.getTitle())
             .teacherName(project.getTeacher() == null ? "" : project.getTeacher().getName())
             .acceptedStudents(acceptedStudents)
+            .build();
+    }
+
+    private AdminDashboardResponse.PendingExitRequestCard toPendingExitRequestCard(ProjectMember member) {
+        Project project = member.getProject();
+        return AdminDashboardResponse.PendingExitRequestCard.builder()
+            .memberId(member.getMemberId())
+            .studentName(member.getStudent() == null ? "" : member.getStudent().getName())
+            .projectCode(project == null ? "" : project.getProjectCode())
+            .projectTitle(project == null ? "" : project.getTitle())
+            .teacherName(project == null || project.getTeacher() == null ? "" : project.getTeacher().getName())
+            .reason(member.getTerminationReason())
+            .requestedAt(member.getCreatedAt())
             .build();
     }
 

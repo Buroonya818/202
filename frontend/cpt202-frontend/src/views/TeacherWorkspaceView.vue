@@ -20,9 +20,11 @@
     <transition name="fade-slide" mode="out-in">
       <!-- Active Member List -->
       <div v-if="viewMode === 'active'" key="active" class="project-grid roster-grid">
+        <div v-if="loading" class="empty-state">Loading workspace...</div>
+        <div v-else-if="!activeMembers.length" class="empty-state">No active project members are currently assigned to your projects.</div>
         <div 
           v-for="member in activeMembers" 
-          :key="member.id" 
+          :key="member.memberId || member.id" 
           class="project-card"
           :class="{'warning-card': member.status === 'PENDING_TERMINATION'}"
         >
@@ -51,7 +53,7 @@
 
             <!-- Pending termination actions -->
             <template v-if="member.status === 'PENDING_TERMINATION'">
-              <button class="primary-btn danger-pulse" @click="openTerminationDetail(member)">Review Request</button>
+              <button class="primary-btn danger-pulse" :disabled="!member.canDecideTermination" @click="openTerminationDetail(member)">Review Request</button>
             </template>
           </div>
         </div>
@@ -59,6 +61,7 @@
 
       <!-- Closed Member List -->
       <div v-else-if="viewMode === 'archived'" key="archived" class="project-grid">
+        <div v-if="!archivedMembers.length" class="empty-state">No archived member record is available yet.</div>
         <div v-for="member in archivedMembers" :key="member.id" class="project-card">
           
           <div v-if="member.isEvaluated" class="watermark-overlay">
@@ -180,69 +183,31 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import api from '@/lib/api'
 
 const viewMode = ref('active')
 
-// --- Mock Data ---
-const activeMembers = ref([
-  {
-    id: 1,
-    studentName: 'Alice Johnson',
-    studentId: '1902030',
-    projectTitle: 'LLM Natural Language Interaction Architecture',
-    status: 'ACTIVE',
-    terminationReason: ''
-  },
-  {
-    id: 2,
-    studentName: 'Bob Smith',
-    studentId: '2019343',
-    projectTitle: 'LLM Natural Language Interaction Architecture',
-    status: 'PENDING_TERMINATION',
-    terminationReason: 'Hello Professor, due to an unexpected transfer to another faculty next semester, I will not be able to attend the lab sessions or contribute to the project realistically. I sincerely apologize for the inconvenience and request your approval for termination.'
-  },
-  {
-    id: 5,
-    studentName: 'Charlie Davis',
-    studentId: '2209121',
-    projectTitle: 'Cloud Native Big Data Platform',
-    status: 'ACTIVE',
-    terminationReason: ''
-  }
-])
+const loading = ref(false)
+const workspace = ref({})
+const activeMembers = computed(() => workspace.value.activeMembers || [])
+const archivedMembers = computed(() => workspace.value.archivedMembers || [])
 
-const archivedMembers = ref([
-  {
-    id: 3,
-    studentName: 'Diana Prince',
-    studentId: '1802931',
-    projectTitle: 'Distributed Cloud Storage System',
-    isEvaluated: false,
-    teacherAdvice: ''
-  },
-  {
-    id: 4,
-    studentName: 'Evan Wright',
-    studentId: '1839211',
-    projectTitle: 'Distributed Cloud Storage System',
-    isEvaluated: true,
-    teacherAdvice: 'Evan demonstrated excellent engineering skills and strong teamwork. I highly recommend him for future advanced roles.'
+async function fetchWorkspace() {
+  loading.value = true
+  try {
+    const response = await api.get('/flow/teacher/workspace')
+    workspace.value = response.data?.data || {}
+  } catch (error) {
+    workspace.value = {}
+    ElMessage.error(error.response?.data?.message || 'Failed to load workspace.')
+  } finally {
+    loading.value = false
   }
-])
-// --- End Mock Data ---
+}
 
-// --- Logic: Terminations (Backend Integration Ready) ---
-/*
- * FRONTEND-BACKEND INTEGRATION NOTES (PBI 3 - Supervisor side):
- * Approve Endpoint: POST /api/teacher/projects/members/{memberId}/approve-termination
- * Expected Action: Changes member status to TERMINATED, frees up 1 project capacity.
- * 
- * Reject Endpoint: POST /api/teacher/projects/members/{memberId}/reject-termination
- * Request Body: { feedback: string (Max Length 500) }
- * Expected Action: Reverts member status to ACTIVE, saves feedback for student visibility.
- */
+// --- Logic: Terminations ---
 const terminationDetailDialog = ref(false)
 const selectedMember = ref(null)
 
@@ -256,12 +221,18 @@ async function approveTermination(member) {
     'Approving this termination will release 1 capacity slot for the project. This action cannot be undone. Proceed?',
     'Confirmation',
     { confirmButtonText: 'Approve', cancelButtonText: 'Cancel', type: 'warning' }
-  ).then(() => {
-    // TODO: Replace with api.post() to approve endpoint
-    activeMembers.value = activeMembers.value.filter(m => m.id !== member.id)
+  ).then(async () => {
+    const response = await api.post(`/flow/teacher/members/${member.memberId}/termination-decision`, {
+      approved: true,
+      feedback: 'Approved by supervisor.'
+    })
     terminationDetailDialog.value = false
-    ElMessage.success('Termination approved. Project capacity threshold updated.')
-  }).catch(() => {})
+    ElMessage.success(response.data?.message || 'Termination approved. Project capacity threshold updated.')
+    await fetchWorkspace()
+  }).catch((error) => {
+    if (error === 'cancel' || error === 'close') return
+    ElMessage.error(error.response?.data?.message || 'Termination approval failed.')
+  })
 }
 
 // --- Logic: Reject Termination ---
@@ -270,6 +241,7 @@ const rejectReason = ref('')
 const rejectError = ref(false)
 
 function openRejectDialog(member) {
+  selectedMember.value = member
   rejectReason.value = ''
   rejectError.value = false
   rejectDialogVisible.value = true
@@ -280,11 +252,20 @@ async function submitReject() {
     rejectError.value = true
     return
   }
-  // TODO: Replace with api.post() to reject endpoint
-  selectedMember.value.status = 'ACTIVE'
-  ElMessage.success('Termination rejected. The feedback has been dispatched to the student.')
-  rejectDialogVisible.value = false
-  terminationDetailDialog.value = false
+  if (!selectedMember.value?.memberId) return
+
+  try {
+    const response = await api.post(`/flow/teacher/members/${selectedMember.value.memberId}/termination-decision`, {
+      approved: false,
+      feedback: rejectReason.value
+    })
+    ElMessage.success(response.data?.message || 'Termination rejected. The feedback has been dispatched to the student.')
+    rejectDialogVisible.value = false
+    terminationDetailDialog.value = false
+    await fetchWorkspace()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Termination rejection failed.')
+  }
 }
 
 // --- Logic: Evaluation (Backend Integration Ready) ---
@@ -334,6 +315,8 @@ async function submitEvaluation() {
   ElMessage.success('Evaluation finalized. The feedback is now strictly accessible to the student.')
   evalDialogVisible.value = false
 }
+
+onMounted(fetchWorkspace)
 </script>
 
 <style scoped>
@@ -351,6 +334,7 @@ async function submitEvaluation() {
 
 /* CARDS vs ROSTER */
 .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 24px; }
+.empty-state { grid-column: 1 / -1; border: 1px dashed #dfd2c3; border-radius: 12px; padding: 24px; color: #7f756a; background: #fff; text-align: center; }
 
 /* Special styling for active roster makes healthy members cleaner */
 .project-card {
