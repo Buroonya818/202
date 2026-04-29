@@ -47,6 +47,12 @@
     </section>
 
     <section v-if="activeProject" class="teacher-stat-grid">
+      <article class="teacher-stat-card stat-total">
+        <p class="stat-label">Total Applicants</p>
+        <strong class="stat-value">{{ totalApplicantsCount }}</strong>
+        <span class="stat-desc">Students who applied to this project</span>
+      </article>
+
       <article class="teacher-stat-card stat-pending">
         <p class="stat-label">Pending</p>
         <strong class="stat-value">{{ pendingCount }}</strong>
@@ -57,12 +63,6 @@
         <p class="stat-label">Accepted / Offer Sent</p>
         <strong class="stat-value">{{ acceptedOfferCount }}</strong>
         <span class="stat-desc">Students accepted or currently offered</span>
-      </article>
-
-      <article class="teacher-stat-card stat-closed">
-        <p class="stat-label">Closed</p>
-        <strong class="stat-value">{{ closedCount }}</strong>
-        <span class="stat-desc">Rejected or withdrawn applications</span>
       </article>
 
       <article class="teacher-stat-card stat-collection">
@@ -91,7 +91,7 @@
             </el-checkbox>
 
             <div class="table-toolbar-actions">
-              <el-button plain :disabled="!selectedRows.length" @click="openInterviewPage">
+              <el-button v-if="showInterviewAction" plain :disabled="!selectedRows.length" @click="openInterviewPage">
                 Interview
               </el-button>
               <el-button type="success" plain :disabled="!selectedRows.length" @click="batchOffer">
@@ -274,8 +274,10 @@ const gradeOptions = computed(() => {
   return uniqueStudentValues('grade')
 })
 
-const scopedApplications = computed(() => {
-  return applyApplicantFilters(allApplications.value)
+const projectApplications = computed(() => {
+  return allApplications.value.filter((application) => {
+    return !activeProjectCode.value || application.projectCode === activeProjectCode.value
+  })
 })
 
 const filteredApplications = computed(() => {
@@ -286,8 +288,18 @@ const selectedRows = computed(() =>
   filteredApplications.value.filter((item) => selectedIds.value.includes(item.applicationId))
 )
 
+const showInterviewAction = computed(() => !secondRoundEnabled.value)
+
+const totalApplicantsCount = computed(() => {
+  const applicantIds = new Set()
+  projectApplications.value.forEach((application) => {
+    applicantIds.add(application.student?.studentId || `application-${application.applicationId}`)
+  })
+  return applicantIds.size
+})
+
 const pendingCount = computed(() =>
-  scopedApplications.value.filter((item) =>
+  projectApplications.value.filter((item) =>
     ['SUBMITTED', 'INTERVIEW_INVITED', 'INTERVIEW_CONFIRMED', 'INTERVIEW_DECLINED'].includes(
       deriveApplicationPhase(item)
     )
@@ -295,14 +307,8 @@ const pendingCount = computed(() =>
 )
 
 const acceptedOfferCount = computed(() =>
-  scopedApplications.value.filter((item) =>
+  projectApplications.value.filter((item) =>
     ['ACCEPTED', 'OFFER_SENT'].includes(deriveApplicationPhase(item))
-  ).length
-)
-
-const closedCount = computed(() =>
-  scopedApplications.value.filter((item) =>
-    ['REJECTED', 'WITHDRAWN'].includes(deriveApplicationPhase(item))
   ).length
 )
 
@@ -319,7 +325,7 @@ const canRequestSecondRound = computed(() => {
 })
 
 const showSupplementaryAction = computed(() => {
-  return !!activeProject.value && !activeProject.value.secondRoundRequested
+  return canRequestSecondRound.value
 })
 
 const supplementaryActionLabel = computed(() => {
@@ -477,6 +483,10 @@ function isVisibleInProcessingList(application) {
 }
 
 function openInterviewPage() {
+  if (!showInterviewAction.value) {
+    ElMessage.warning('征集志愿阶段不需要面试，请直接 Offer 或 Reject。')
+    return
+  }
   if (!selectedRows.value.length) {
     ElMessage.warning('Please select at least one candidate first.')
     return
@@ -727,11 +737,12 @@ p {
   background: #eef4ff;
 }
 
-.stat-closed {
+.stat-total {
   background: #f4edff;
 }
 
 .stat-collection {
+  position: relative;
   background: #222a68;
   color: #ffffff;
 }
@@ -777,10 +788,16 @@ p {
 }
 
 .collection-action {
-  width: 100%;
-  height: 44px;
-  margin-top: 18px;
-  border-radius: 14px;
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  margin-top: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 700;
 }
 
