@@ -27,10 +27,10 @@
         <div class="progress-section">
           <div class="progress-header">
             <span>基本信息完整度</span>
-            <strong>{{ completionPercent(profileForm) }}%</strong>
+            <strong>{{ fullProfileCompletionPercent(profileForm) }}%</strong>
           </div>
           <div class="progress-bar">
-            <div class="progress-fill" :style="{ width: `${completionPercent(profileForm)}%` }"></div>
+            <div class="progress-fill" :style="{ width: `${fullProfileCompletionPercent(profileForm)}%` }"></div>
           </div>
         </div>
       </div>
@@ -67,22 +67,26 @@
             <p v-if="addressInvalid" class="field-error">联系地址格式无效</p>
           </div>
           <div class="form-group">
-            <label>院系</label>
+            <label>院系 *</label>
             <input v-model="profileForm.department" type="text">
+            <p v-if="errors.department" class="field-error">此字段为必填项</p>
           </div>
           <div class="form-group">
-            <label>专业</label>
+            <label>专业 *</label>
             <input v-model="profileForm.major" type="text">
+            <p v-if="errors.major" class="field-error">此字段为必填项</p>
           </div>
           <div class="form-group">
-            <label>年级</label>
+            <label>年级 *</label>
             <select v-model="profileForm.grade">
+              <option value="" disabled>Select grade</option>
               <option value="FRESHMAN">Year 1</option>
               <option value="SOPHOMORE">Year 2</option>
               <option value="JUNIOR">Year 3</option>
               <option value="SENIOR">Year 4</option>
               <option value="GRADUATE">Graduate</option>
             </select>
+            <p v-if="errors.grade" class="field-error">此字段为必填项</p>
           </div>
         </div>
       </div>
@@ -202,7 +206,7 @@ import api from '@/lib/api'
 import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
 
 const userStore = useUserStore()
-const { dashboard, fetchDashboard, text, completionPercent } = useStudentDashboard()
+const { dashboard, fetchDashboard, text, fullProfileCompletionPercent } = useStudentDashboard()
 
 const profileForm = reactive({
   name: '',
@@ -210,7 +214,7 @@ const profileForm = reactive({
   phone: '',
   department: '',
   major: '',
-  grade: 'JUNIOR',
+  grade: '',
   studentNo: '',
   contactAddress: '',
   profileSummary: '',
@@ -219,7 +223,7 @@ const profileForm = reactive({
   removeAvatar: false
 })
 const initialProfile = ref('')
-const errors = reactive({ name: false, studentNo: false, email: false, phone: false })
+const errors = reactive({ name: false, studentNo: false, email: false, phone: false, department: false, major: false, grade: false })
 const avatarInputRef = ref(null)
 const resumeInputRef = ref(null)
 const cropDialogVisible = ref(false)
@@ -242,6 +246,9 @@ function resetErrors() {
   errors.studentNo = false
   errors.email = false
   errors.phone = false
+  errors.department = false
+  errors.major = false
+  errors.grade = false
 }
 
 function validateRequired() {
@@ -250,7 +257,10 @@ function validateRequired() {
   errors.studentNo = !profileForm.studentNo.trim()
   errors.email = !profileForm.email.trim()
   errors.phone = !profileForm.phone.trim()
-  return !(errors.name || errors.studentNo || errors.email || errors.phone)
+  errors.department = !profileForm.department.trim()
+  errors.major = !profileForm.major.trim()
+  errors.grade = !profileForm.grade
+  return !(errors.name || errors.studentNo || errors.email || errors.phone || errors.department || errors.major || errors.grade)
 }
 
 function addSkill() {
@@ -358,7 +368,7 @@ function syncProfileForm() {
   profileForm.phone = student.phone || ''
   profileForm.department = text(student.department) || ''
   profileForm.major = text(student.major) || ''
-  profileForm.grade = student.grade || 'JUNIOR'
+  profileForm.grade = student.grade || ''
   profileForm.studentNo = student.studentNo || ''
   profileForm.contactAddress = student.contactAddress || ''
   profileForm.profileSummary = text(student.profileSummary) || ''

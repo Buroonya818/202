@@ -199,6 +199,20 @@ export function createStudentFlowHelpers(sourceRef) {
     return Math.round((completeCount / 5) * 100)
   }
 
+  function fullProfileCompletionPercent(student = sourceRef.value.student || {}) {
+    const requiredFields = [
+      student.name,
+      student.studentNo,
+      student.department,
+      student.major,
+      student.grade,
+      student.email,
+      student.phone
+    ]
+    const completeCount = requiredFields.filter((item) => (typeof item === 'string' ? item.trim() : !!item)).length
+    return Math.round((completeCount / requiredFields.length) * 100)
+  }
+
   function isProfileReady(student = sourceRef.value.student || {}) {
     return completionPercent(student) === 100
   }
@@ -250,6 +264,7 @@ export function createStudentFlowHelpers(sourceRef) {
     canWithdraw,
     canRespondInterview,
     completionPercent,
+    fullProfileCompletionPercent,
     isProfileReady,
     isSecondRoundMode,
     phaseLabel,
