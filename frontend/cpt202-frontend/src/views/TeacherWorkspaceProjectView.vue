@@ -1,45 +1,46 @@
 <template>
-  <section class="project-workspace">
-    <header class="page-title">
-      <button type="button" class="icon-button" @click="router.push('/teacher/workspace')">
+  <section class="project-workspace workspace-project">
+    <header class="workspace-hero project-hero">
+      <button type="button" class="icon-button" aria-label="Back to teacher workspace" @click="router.push('/teacher/workspace')">
         <el-icon><ArrowLeft /></el-icon>
       </button>
-      <div>
+      <div class="hero-copy">
+        <span class="eyebrow">Project Workspace</span>
         <h2>{{ project.title || 'Project Workspace' }}</h2>
         <p>{{ project.projectCode }} · {{ project.currentMembers || 0 }} / {{ project.capacity || 0 }} members</p>
       </div>
-      <button type="button" class="icon-button" :disabled="loading" @click="fetchProject">
+      <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh project workspace" @click="fetchProject">
         <el-icon><Refresh /></el-icon>
       </button>
     </header>
 
-    <div v-if="loading" class="empty-state">Loading project workspace...</div>
+    <div v-if="loading" class="empty-state state-panel">Loading project workspace...</div>
 
     <template v-else>
       <div class="closure-strip">
-        <div>
+        <article class="metric-card" data-tone="project">
           <span>Closure</span>
           <strong>{{ closure.closureStatus || 'OPEN' }}</strong>
-        </div>
-        <div>
+        </article>
+        <article class="metric-card" data-tone="work">
           <span>Final Work</span>
           <strong>{{ closure.finalWork ? 'Selected' : 'Pending' }}</strong>
-        </div>
-        <div>
+        </article>
+        <article class="metric-card" data-tone="poster">
           <span>Poster</span>
           <strong>{{ posterState }}</strong>
-        </div>
-        <div>
+        </article>
+        <article class="metric-card" data-tone="complete">
           <span>Evaluation</span>
           <strong>{{ closure.studentEvaluationCompletedCount || 0 }} / {{ closure.activeMemberCount || 0 }}</strong>
-        </div>
+        </article>
       </div>
 
       <el-tabs v-model="activeTab" class="workspace-tabs">
         <el-tab-pane label="Team Members" name="members">
           <div v-if="!teamMembers.length" class="empty-state">No members are currently attached to this project.</div>
           <div v-else class="member-grid">
-            <article v-for="member in teamMembers" :key="member.memberId" class="member-card" :class="{ warning: member.status === 'PENDING_TERMINATION' }">
+            <article v-for="member in teamMembers" :key="member.memberId" class="member-card workspace-record" :class="{ warning: member.status === 'PENDING_TERMINATION' }">
               <div class="card-head">
                 <div>
                   <h3>{{ member.studentName }}</h3>
@@ -78,7 +79,7 @@
 
         <el-tab-pane label="Project Closure" name="closure">
           <div class="closure-layout">
-            <section class="panel">
+            <section class="panel workspace-panel">
               <div class="panel-head">
                 <div>
                   <h3>Artifacts</h3>
@@ -133,7 +134,7 @@
               </div>
             </section>
 
-            <section class="panel">
+            <section class="panel workspace-panel">
               <div class="panel-head">
                 <div>
                   <h3>Poster Publication</h3>
@@ -150,7 +151,7 @@
               </div>
             </section>
 
-            <section class="panel">
+            <section class="panel workspace-panel">
               <div class="panel-head">
                 <div>
                   <h3>Closure Survey</h3>
@@ -166,7 +167,7 @@
               </div>
             </section>
 
-            <section class="panel finalize-panel">
+            <section class="panel workspace-panel finalize-panel">
               <div>
                 <h3>Open Evaluation Stage</h3>
                 <p>Locks closure prerequisites and asks active members to complete final evaluation.</p>
@@ -407,29 +408,57 @@ onMounted(fetchProject)
 
 <style scoped>
 .project-workspace {
-  --surface: #fffdfa;
-  --surface-soft: #f7f2ea;
-  --border: #e6ddd0;
-  --text: #2a2a28;
-  --muted: #736b61;
-  --primary: #7a6856;
-  --primary-hover: #675746;
-  --success: #4f6c57;
-  --warning: #8a6a43;
-  --danger: #a24d45;
+  --surface: #fffdf9;
+  --surface-soft: #f8f1e8;
+  --surface-quiet: #fcf8f2;
+  --border: #e6dac9;
+  --border-strong: #d7c6b1;
+  --text: #19243e;
+  --muted: #70766f;
+  --soft-text: #9a8876;
+  --primary: #263f66;
+  --primary-hover: #1f3456;
+  --accent: #d75d43;
+  --success: #2f7d62;
+  --warning: #a66715;
+  --danger: #b53a32;
+  --shadow: 0 16px 34px rgba(64, 46, 31, 0.08);
   display: grid;
   gap: 16px;
+  color: var(--text);
 }
 
-.page-title {
+.workspace-hero {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 14px;
-  align-items: start;
+  align-items: flex-start;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--accent);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(248, 241, 232, 0.9)),
+    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.04) 0 1px, transparent 1px 24px);
+  box-shadow: var(--shadow);
 }
 
-.page-title h2,
-.closure-strip strong,
+.hero-copy {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.workspace-hero h2,
+.metric-card strong,
 .member-card h3,
 .panel h3,
 .panel h4,
@@ -438,16 +467,17 @@ onMounted(fetchProject)
   color: var(--text);
 }
 
-.page-title h2 {
-  font-size: 26px;
+.workspace-hero h2 {
+  font-size: 30px;
+  line-height: 1.1;
   font-weight: 800;
 }
 
-.page-title p,
+.workspace-hero p,
 .panel p,
 .dialog-copy p,
 .member-card p {
-  margin: 5px 0 0;
+  margin: 0;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -455,10 +485,10 @@ onMounted(fetchProject)
 .closure-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
-.closure-strip div,
+.metric-card,
 .member-card,
 .panel,
 .empty-state {
@@ -467,21 +497,76 @@ onMounted(fetchProject)
   border-radius: 8px;
 }
 
-.closure-strip div {
-  padding: 12px 14px;
+.metric-card {
+  position: relative;
+  padding: 16px;
   display: grid;
-  gap: 4px;
+  gap: 7px;
+  overflow: hidden;
 }
 
-.closure-strip span,
+.metric-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--primary);
+}
+
+.metric-card[data-tone="work"]::before {
+  background: var(--accent);
+}
+
+.metric-card[data-tone="poster"]::before {
+  background: var(--warning);
+}
+
+.metric-card[data-tone="complete"]::before {
+  background: var(--success);
+}
+
+.metric-card strong {
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.metric-card span,
 .artifact-row span {
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
 }
 
+.metric-card span {
+  color: var(--soft-text);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .workspace-tabs {
   background: transparent;
+}
+
+:deep(.workspace-tabs .el-tabs__header) {
+  margin: 0 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+:deep(.workspace-tabs .el-tabs__nav-wrap::after) {
+  display: none;
+}
+
+:deep(.workspace-tabs .el-tabs__item) {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+:deep(.workspace-tabs .el-tabs__item.is-active) {
+  color: var(--accent);
+}
+
+:deep(.workspace-tabs .el-tabs__active-bar) {
+  background: var(--accent);
 }
 
 .member-grid {
@@ -491,14 +576,23 @@ onMounted(fetchProject)
 }
 
 .member-card {
-  padding: 15px;
+  padding: 16px;
   display: grid;
   gap: 14px;
+  box-shadow: var(--shadow);
+}
+
+.workspace-record {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
+    repeating-linear-gradient(0deg, rgba(215, 198, 177, 0.18) 0 1px, transparent 1px 34px);
 }
 
 .member-card.warning {
-  border-color: #e7d8c5;
-  background: #fffaf2;
+  border-color: #e8c98d;
+  background:
+    linear-gradient(180deg, rgba(255, 250, 242, 0.98), rgba(255, 247, 235, 0.98)),
+    repeating-linear-gradient(0deg, rgba(166, 103, 21, 0.12) 0 1px, transparent 1px 34px);
 }
 
 .card-head,
@@ -517,9 +611,9 @@ onMounted(fetchProject)
 }
 
 .status-pill {
-  padding: 5px 9px;
+  padding: 6px 10px;
   border-radius: 999px;
-  background: var(--surface-soft);
+  background: #e9eef6;
   color: var(--primary);
   font-size: 12px;
   font-weight: 800;
@@ -527,18 +621,18 @@ onMounted(fetchProject)
 }
 
 .status-pill.pending-termination {
-  background: #f8f1e6;
+  background: #fff3df;
   color: var(--warning);
 }
 
 .status-pill.active {
-  background: #edf4ee;
+  background: #e7f5ef;
   color: var(--success);
 }
 
 .notice-box,
 .evaluation-box {
-  background: var(--surface-soft);
+  background: rgba(248, 241, 232, 0.76);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
@@ -554,9 +648,16 @@ onMounted(fetchProject)
 }
 
 .panel {
-  padding: 16px;
+  padding: 18px;
   display: grid;
   gap: 14px;
+  box-shadow: var(--shadow);
+}
+
+.workspace-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
+    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.035) 0 1px, transparent 1px 28px);
 }
 
 .artifact-columns {
@@ -572,10 +673,10 @@ onMounted(fetchProject)
 
 .artifact-row {
   align-items: center;
-  padding: 10px;
+  padding: 11px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--surface-soft);
+  background: rgba(255, 253, 249, 0.78);
 }
 
 .artifact-row div:first-child {
@@ -598,7 +699,7 @@ onMounted(fetchProject)
 
 .row-actions a,
 .link-button {
-  color: var(--primary);
+  color: var(--accent);
   border: none;
   background: transparent;
   font: inherit;
@@ -616,11 +717,19 @@ onMounted(fetchProject)
   font-weight: 800;
   cursor: pointer;
   border: 1px solid transparent;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.primary-btn:hover,
+.secondary-btn:hover,
+.icon-button:hover {
+  transform: translateY(-1px);
 }
 
 .primary-btn {
   background: var(--primary);
   color: white;
+  box-shadow: 0 10px 20px rgba(38, 63, 102, 0.16);
 }
 
 .primary-btn:hover {
@@ -656,6 +765,7 @@ button:disabled,
   padding: 10px;
   border: 1px dashed var(--border);
   border-radius: 8px;
+  background: rgba(255, 253, 249, 0.6);
 }
 
 .empty-state {
@@ -666,6 +776,11 @@ button:disabled,
   border-radius: 8px;
 }
 
+.state-panel {
+  border-style: dashed;
+  background: rgba(255, 253, 249, 0.82);
+}
+
 @media (max-width: 900px) {
   .closure-strip,
   .artifact-columns,
@@ -673,12 +788,16 @@ button:disabled,
     grid-template-columns: 1fr;
   }
 
-  .page-title,
+  .workspace-hero,
   .card-head,
   .panel-head,
   .finalize-panel {
     grid-template-columns: 1fr;
     display: grid;
+  }
+
+  .workspace-hero {
+    padding: 18px;
   }
 }
 </style>

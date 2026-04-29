@@ -1,36 +1,40 @@
 <template>
-  <section class="workspace-page">
-    <header class="page-title">
-      <div>
-        <h2>My Workspace</h2>
-        <p>Track active project work, exit requests, final artifacts, and closure evaluation.</p>
+  <section class="workspace-page workspace-student">
+    <header class="workspace-hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Student Workspace</span>
+        <h2>Project Workbench</h2>
+        <p>Track accepted projects, exit requests, final artifacts, and closure evaluation from one focused place.</p>
       </div>
-      <button type="button" class="icon-button" :disabled="loading" @click="fetchWorkspace">
+      <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
         <el-icon><Refresh /></el-icon>
       </button>
     </header>
 
     <div class="summary-row">
-      <div class="summary-item">
+      <article class="metric-card" data-tone="project">
+        <span>Accepted Projects</span>
         <strong>{{ workspace.summary?.activeProjectCount || 0 }}</strong>
-        <span>Projects</span>
-      </div>
-      <div class="summary-item">
-        <strong>{{ workspace.summary?.pendingTerminationCount || 0 }}</strong>
+        <small>Active seats in your workspace</small>
+      </article>
+      <article class="metric-card" data-tone="exit">
         <span>Pending Exits</span>
-      </div>
-      <div class="summary-item">
+        <strong>{{ workspace.summary?.pendingTerminationCount || 0 }}</strong>
+        <small>Awaiting supervisor decision</small>
+      </article>
+      <article class="metric-card" data-tone="round">
+        <span>Recruitment Round</span>
         <strong>{{ policy.secondRoundEnabled ? 'Open' : 'Normal' }}</strong>
-        <span>Round</span>
-      </div>
+        <small>{{ policy.secondRoundEnabled ? 'Collection round is active' : 'Normal application flow' }}</small>
+      </article>
     </div>
 
-    <div v-if="loading" class="empty-state">Loading workspace...</div>
-    <div v-else-if="!activeProjects.length" class="empty-state">
+    <div v-if="loading" class="empty-state state-panel">Loading workspace...</div>
+    <div v-else-if="!activeProjects.length" class="empty-state state-panel">
       No accepted project is currently attached to your workspace.
     </div>
 
-    <article v-for="project in activeProjects" :key="project.memberId" class="project-card">
+    <article v-for="project in activeProjects" :key="project.memberId" class="project-card workspace-record">
       <div v-if="project.memberStatus === 'PENDING_TERMINATION'" class="pending-overlay">
         <el-icon><Lock /></el-icon>
         <strong>Awaiting Supervisor Approval</strong>
@@ -38,6 +42,7 @@
 
       <div class="project-head">
         <div>
+          <span class="record-kicker">{{ project.projectCode || 'Active project' }}</span>
           <h3>{{ project.title }}</h3>
           <p>{{ project.description || 'No description provided.' }}</p>
         </div>
@@ -351,27 +356,58 @@ onMounted(fetchWorkspace)
 
 <style scoped>
 .workspace-page {
-  --surface: #ffffff;
-  --surface-soft: #f7f8fb;
-  --border: #dde2ee;
-  --text: #1f2437;
-  --muted: #6d7488;
-  --primary: #26346f;
-  --success: #24845d;
-  --warning: #b7791f;
-  --danger: #b42318;
+  --surface: #fffdf9;
+  --surface-soft: #f8f1e8;
+  --surface-quiet: #fcf8f2;
+  --border: #e6dac9;
+  --border-strong: #d7c6b1;
+  --text: #19243e;
+  --muted: #70766f;
+  --soft-text: #9a8876;
+  --primary: #263f66;
+  --accent: #d75d43;
+  --accent-soft: #fff0e8;
+  --success: #2f7d62;
+  --warning: #a66715;
+  --danger: #b53a32;
+  --shadow: 0 16px 34px rgba(64, 46, 31, 0.08);
   display: grid;
   gap: 18px;
+  color: var(--text);
 }
 
-.page-title {
+.workspace-hero {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   align-items: flex-start;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--accent);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(248, 241, 232, 0.9)),
+    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.04) 0 1px, transparent 1px 24px);
+  box-shadow: var(--shadow);
 }
 
-.page-title h2,
+.hero-copy {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.eyebrow,
+.record-kicker {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.workspace-hero h2,
 .project-head h3,
 .info-panel h4,
 .evaluation-panel h4,
@@ -380,17 +416,18 @@ onMounted(fetchWorkspace)
   color: var(--text);
 }
 
-.page-title h2 {
-  font-size: 28px;
+.workspace-hero h2 {
+  font-size: 30px;
+  line-height: 1.1;
   font-weight: 800;
 }
 
-.page-title p,
+.workspace-hero p,
 .project-head p,
 .info-panel p,
 .evaluation-panel p,
 .dialog-copy p {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -401,7 +438,7 @@ onMounted(fetchWorkspace)
   gap: 12px;
 }
 
-.summary-item,
+.metric-card,
 .project-card,
 .info-panel,
 .evaluation-panel,
@@ -411,45 +448,82 @@ onMounted(fetchWorkspace)
   border-radius: 8px;
 }
 
-.summary-item {
-  padding: 14px 16px;
+.metric-card {
+  position: relative;
+  padding: 16px;
   display: grid;
-  gap: 4px;
+  gap: 7px;
+  overflow: hidden;
 }
 
-.summary-item strong {
+.metric-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--primary);
+}
+
+.metric-card[data-tone="exit"]::before {
+  background: var(--warning);
+}
+
+.metric-card[data-tone="round"]::before {
+  background: var(--accent);
+}
+
+.metric-card strong {
   color: var(--text);
-  font-size: 20px;
+  font-size: 26px;
+  line-height: 1;
 }
 
-.summary-item span {
+.metric-card span,
+.metric-card small {
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.35;
+}
+
+.metric-card span {
+  font-weight: 900;
+  color: var(--soft-text);
+  text-transform: uppercase;
 }
 
 .project-card {
   position: relative;
-  padding: 18px;
+  padding: 20px;
   display: grid;
   gap: 16px;
   overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.workspace-record {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
+    repeating-linear-gradient(0deg, rgba(215, 198, 177, 0.18) 0 1px, transparent 1px 34px);
 }
 
 .project-head {
   display: flex;
   justify-content: space-between;
   gap: 18px;
+  align-items: flex-start;
 }
 
 .project-head h3 {
-  font-size: 20px;
+  margin-top: 4px;
+  font-size: 22px;
+  line-height: 1.25;
 }
 
 .status-pill {
   height: fit-content;
-  padding: 5px 10px;
+  padding: 6px 10px;
   border-radius: 999px;
-  background: #eef2ff;
+  background: #e9eef6;
   color: var(--primary);
   font-size: 12px;
   font-weight: 800;
@@ -457,13 +531,13 @@ onMounted(fetchWorkspace)
 }
 
 .status-pill.completed {
-  background: #e8f5ef;
+  background: #e7f5ef;
   color: var(--success);
 }
 
 .status-pill.pending-termination,
 .status-pill.evaluation-open {
-  background: #fff7e8;
+  background: #fff3df;
   color: var(--warning);
 }
 
@@ -475,19 +549,19 @@ onMounted(fetchWorkspace)
 
 .track-step {
   min-width: 0;
-  background: var(--surface-soft);
+  background: rgba(248, 241, 232, 0.72);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 10px;
+  padding: 11px;
   display: grid;
   gap: 5px;
 }
 
 .track-step span {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #a6adbd;
+  background: #b8ad9f;
 }
 
 .track-step.done span {
@@ -522,10 +596,13 @@ onMounted(fetchWorkspace)
 
 .info-panel {
   padding: 14px;
+  background: rgba(255, 253, 249, 0.78);
 }
 
 .info-panel h4 {
   font-size: 14px;
+  text-transform: uppercase;
+  color: var(--primary);
 }
 
 .strong {
@@ -556,11 +633,21 @@ onMounted(fetchWorkspace)
   align-items: center;
   justify-content: center;
   gap: 6px;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.primary-btn:hover,
+.secondary-btn:hover,
+.danger-btn:hover,
+.link-btn:hover,
+.icon-button:hover {
+  transform: translateY(-1px);
 }
 
 .primary-btn {
   background: var(--primary);
   color: white;
+  box-shadow: 0 10px 20px rgba(38, 63, 102, 0.16);
 }
 
 .secondary-btn,
@@ -574,8 +661,8 @@ onMounted(fetchWorkspace)
 .danger-btn {
   margin-top: 12px;
   color: var(--danger);
-  background: #fff1f0;
-  border-color: #ffd0cc;
+  background: #fff0ec;
+  border-color: #f0c5bc;
 }
 
 .secondary-btn.disabled,
@@ -595,12 +682,19 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   align-items: center;
+  background: #f7fbf6;
+  border-color: #cfe2d5;
 }
 
 .empty-state {
   padding: 22px;
   color: var(--muted);
   text-align: center;
+}
+
+.state-panel {
+  border-style: dashed;
+  background: rgba(255, 253, 249, 0.82);
 }
 
 .pending-overlay {
@@ -611,8 +705,14 @@ button:disabled {
   place-items: center;
   align-content: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 253, 249, 0.88);
+  backdrop-filter: blur(2px);
   color: var(--warning);
+  text-align: center;
+}
+
+.pending-overlay strong {
+  font-size: 18px;
 }
 
 @media (max-width: 1080px) {
@@ -629,10 +729,14 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .page-title,
+  .workspace-hero,
   .project-head,
   .evaluation-panel {
     flex-direction: column;
+  }
+
+  .workspace-hero {
+    padding: 18px;
   }
 }
 </style>
