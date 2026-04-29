@@ -61,8 +61,12 @@
 
       <article class="teacher-stat-card stat-accepted">
         <p class="stat-label">Accepted / Offer Sent</p>
-        <strong class="stat-value">{{ acceptedOfferCount }}</strong>
-        <span class="stat-desc">Students accepted or currently offered</span>
+        <strong class="stat-value stat-value-split">
+          <span>{{ acceptedCount }}</span>
+          <span class="stat-divider">/</span>
+          <span>{{ offerSentCount }}</span>
+        </strong>
+        <span class="stat-desc">Accepted students / offers waiting for response</span>
       </article>
 
       <article class="teacher-stat-card stat-collection">
@@ -306,14 +310,13 @@ const pendingCount = computed(() =>
   ).length
 )
 
-const acceptedOfferCount = computed(() =>
-  projectApplications.value.filter((item) =>
-    ['ACCEPTED', 'OFFER_SENT'].includes(deriveApplicationPhase(item))
-  ).length
-)
-
 const activeProjectCapacity = computed(() => Number(activeProject.value?.capacity || 0))
 const activeProjectCurrentMembers = computed(() => Number(activeProject.value?.currentMembers || 0))
+const acceptedCount = computed(() => activeProjectCurrentMembers.value)
+const offerSentCount = computed(() => {
+  const activeOfferCount = Number(activeProject.value?.activeOfferCount || 0)
+  return Math.max(0, activeOfferCount - acceptedCount.value)
+})
 const activeProjectHasVacancy = computed(() => activeProjectCapacity.value > activeProjectCurrentMembers.value)
 const secondRoundEnabled = computed(() => !!dashboard.value.policy?.secondRoundEnabled)
 
@@ -765,6 +768,18 @@ p {
   line-height: 1;
   font-weight: 800;
   color: #202858;
+}
+
+.stat-value-split {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stat-divider {
+  font-size: 34px;
+  font-weight: 700;
+  color: rgba(32, 40, 88, 0.46);
 }
 
 .collection-status {
