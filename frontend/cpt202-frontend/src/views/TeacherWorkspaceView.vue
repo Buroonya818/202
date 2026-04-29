@@ -1,10 +1,10 @@
 <template>
-  <section class="teacher-workspace workspace-teacher">
+  <section class="teacher-workspace">
     <header class="workspace-hero">
       <div class="hero-copy">
         <span class="eyebrow">Teacher Workspace</span>
         <h2>Project Control Room</h2>
-        <p>Supervise closure, artifacts, exit decisions, and final evaluations across your active projects.</p>
+        <p>Review project rosters, exit requests, closure tasks, artifacts, and final evaluation status from one project-led view.</p>
       </div>
       <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
         <el-icon><Refresh /></el-icon>
@@ -12,62 +12,87 @@
     </header>
 
     <div class="summary-row">
-      <article class="metric-card" data-tone="project">
+      <article class="metric-card tone-purple">
         <span>Projects</span>
         <strong>{{ summary.projectCount || 0 }}</strong>
         <small>Attached to your workspace</small>
       </article>
-      <article class="metric-card" data-tone="exit">
+      <article class="metric-card tone-peach">
         <span>Pending Exits</span>
         <strong>{{ summary.pendingTerminationCount || 0 }}</strong>
         <small>Need a supervisor decision</small>
       </article>
-      <article class="metric-card" data-tone="round">
+      <article class="metric-card tone-blue">
         <span>Evaluation Open</span>
         <strong>{{ summary.evaluationOpenCount || 0 }}</strong>
         <small>Projects collecting final reviews</small>
       </article>
-      <article class="metric-card" data-tone="complete">
+      <article class="metric-card tone-sage">
         <span>Completed</span>
         <strong>{{ summary.completedProjectCount || 0 }}</strong>
         <small>Closed project records</small>
       </article>
     </div>
 
-    <div v-if="loading" class="empty-state state-panel">Loading workspace...</div>
-    <div v-else-if="!projects.length" class="empty-state state-panel">
-      No project is currently attached to your teacher workspace.
+    <div v-if="loading" class="state-card">Loading workspace...</div>
+    <div v-else-if="!projects.length" class="state-card">
+      <span class="eyebrow">No Projects</span>
+      <h3>No project is currently attached to your teacher workspace.</h3>
     </div>
 
-    <div v-else class="project-grid workspace-card-grid">
-      <article v-for="project in projects" :key="project.projectCode" class="project-card workspace-record">
-        <div v-if="project.completed" class="watermark">COMPLETED</div>
-        <div v-else-if="project.evaluationOpen" class="watermark muted">EVALUATION</div>
+    <div v-else class="project-grid">
+      <article
+        v-for="project in projects"
+        :key="project.projectCode"
+        class="project-card"
+        :class="{ completed: project.completed, attention: project.pendingTerminationCount }"
+      >
+        <div v-if="project.completed" class="stamp-overlay">
+          <span>Completed</span>
+        </div>
 
         <div class="card-head">
           <div>
-            <span class="record-kicker">{{ project.projectCode }}</span>
+            <span class="eyebrow">{{ project.projectCode }}</span>
             <h3>{{ project.title }}</h3>
           </div>
           <span class="status-pill" :class="statusClass(project.closureStatus)">
-            {{ project.closureStatus || 'OPEN' }}
+            {{ project.closureStatus || 'Open' }}
           </span>
+        </div>
+
+        <div class="project-brief">
+          <div class="brief-item">
+            <span>Members</span>
+            <strong>{{ project.currentMembers || 0 }} / {{ project.capacity || 0 }}</strong>
+          </div>
+          <div class="brief-item" :class="{ hot: project.pendingTerminationCount }">
+            <span>Exit Requests</span>
+            <strong>{{ project.pendingTerminationCount || 0 }}</strong>
+          </div>
+          <div class="brief-item">
+            <span>Status</span>
+            <strong>{{ project.projectStatus || 'Available' }}</strong>
+          </div>
         </div>
 
         <div class="member-meter">
           <div class="meter-top">
-            <span>{{ project.currentMembers || 0 }} / {{ project.capacity || 0 }} members</span>
-            <span v-if="project.pendingTerminationCount" class="warning-text">
-              {{ project.pendingTerminationCount }} pending exit
-            </span>
+            <span>Roster capacity</span>
+            <strong>{{ memberPercent(project) }}%</strong>
           </div>
           <div class="meter-bar">
             <span :style="{ width: memberPercent(project) + '%' }"></span>
           </div>
         </div>
 
+        <div v-if="project.pendingTerminationCount" class="action-note">
+          <strong>Action Required</strong>
+          <p>{{ project.pendingTerminationCount }} student exit request needs review.</p>
+        </div>
+
         <div class="card-foot">
-          <span>{{ project.projectStatus || 'AVAILABLE' }}</span>
+          <span>{{ project.completed ? 'Read-only archive' : project.evaluationOpen ? 'Evaluation is open' : 'Active project workspace' }}</span>
           <button type="button" class="primary-btn" @click="openProject(project)">
             Manage Project
           </button>
@@ -75,13 +100,14 @@
       </article>
     </div>
 
-    <section v-if="pendingMembers.length" class="pending-panel review-strip">
+    <section v-if="pendingMembers.length" class="review-panel">
       <div class="panel-heading">
         <span class="eyebrow">Action Required</span>
         <h3>Pending Exit Requests</h3>
       </div>
       <div class="pending-list">
         <div v-for="member in pendingMembers" :key="member.memberId" class="pending-row">
+          <div class="avatar-mark">{{ memberInitial(member) }}</div>
           <div>
             <strong>{{ member.studentName }}</strong>
             <span>{{ member.projectTitle }}</span>
@@ -135,6 +161,10 @@ function memberPercent(project) {
   return Math.min(100, Math.round((Number(project.currentMembers || 0) / capacity) * 100))
 }
 
+function memberInitial(member) {
+  return String(member.studentName || 'S').trim().slice(0, 1).toUpperCase()
+}
+
 function openProject(project) {
   router.push(`/teacher/workspace/projects/${project.projectCode}`)
 }
@@ -148,22 +178,27 @@ onMounted(fetchWorkspace)
 
 <style scoped>
 .teacher-workspace {
-  --surface: #fffdf9;
-  --surface-soft: #f8f1e8;
-  --surface-quiet: #fcf8f2;
-  --border: #e6dac9;
-  --border-strong: #d7c6b1;
-  --text: #19243e;
-  --muted: #70766f;
-  --soft-text: #9a8876;
-  --primary: #263f66;
-  --primary-hover: #1f3456;
-  --accent: #d75d43;
-  --success: #2f7d62;
-  --warning: #a66715;
-  --shadow: 0 16px 34px rgba(64, 46, 31, 0.08);
+  --surface: #ffffff;
+  --surface-soft: #fafafe;
+  --border: #ebebf2;
+  --border-strong: #dedfeb;
+  --text: #1f2452;
+  --heading: #23306b;
+  --muted: #7d8198;
+  --soft: #9a9db1;
+  --coral: #ff6767;
+  --coral-soft: #fff1f1;
+  --blue: #4a78ff;
+  --blue-soft: #eef4ff;
+  --purple: #8d5cff;
+  --purple-soft: #f4edff;
+  --sage: #4f8a62;
+  --sage-soft: #edf6ef;
+  --warning: #e98a2f;
+  --warning-soft: #fff3e8;
+  --shadow: 0 14px 28px rgba(36, 49, 104, 0.06);
   display: grid;
-  gap: 18px;
+  gap: 22px;
   color: var(--text);
 }
 
@@ -172,46 +207,51 @@ onMounted(fetchWorkspace)
   justify-content: space-between;
   gap: 18px;
   align-items: flex-start;
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--border);
-  border-left: 6px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 22px;
   background:
-    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(248, 241, 232, 0.9)),
-    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.04) 0 1px, transparent 1px 24px);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 244, 255, 0.88)),
+    repeating-linear-gradient(90deg, rgba(74, 120, 255, 0.06) 0 1px, transparent 1px 26px);
   box-shadow: var(--shadow);
 }
 
 .hero-copy,
 .panel-heading {
   display: grid;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
 .eyebrow,
-.record-kicker {
-  color: var(--accent);
+.metric-card span,
+.brief-item span {
+  color: var(--coral);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
 }
 
 .workspace-hero h2,
 .project-card h3,
-.pending-panel h3 {
+.review-panel h3,
+.state-card h3 {
   margin: 0;
-  color: var(--text);
+  color: var(--heading);
 }
 
 .workspace-hero h2 {
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 38px;
+  line-height: 1.08;
   font-weight: 800;
 }
 
-.workspace-hero p {
+.workspace-hero p,
+.metric-card small,
+.card-foot span,
+.action-note p,
+.pending-row span {
   margin: 0;
   color: var(--muted);
   line-height: 1.6;
@@ -220,155 +260,155 @@ onMounted(fetchWorkspace)
 .summary-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .metric-card,
 .project-card,
-.pending-panel,
-.empty-state {
-  background: var(--surface);
+.review-panel,
+.state-card,
+.brief-item,
+.action-note {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--surface);
+  border-radius: 22px;
 }
 
 .metric-card {
-  position: relative;
-  padding: 16px;
   display: grid;
-  gap: 7px;
-  overflow: hidden;
-}
-
-.metric-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--primary);
-}
-
-.metric-card[data-tone="exit"]::before {
-  background: var(--warning);
-}
-
-.metric-card[data-tone="round"]::before {
-  background: var(--accent);
-}
-
-.metric-card[data-tone="complete"]::before {
-  background: var(--success);
+  gap: 10px;
+  min-height: 122px;
+  padding: 20px;
 }
 
 .metric-card strong {
-  color: var(--text);
-  font-size: 26px;
+  color: var(--heading);
+  font-size: 34px;
   line-height: 1;
 }
 
-.metric-card span,
-.metric-card small,
-.card-foot span,
-.pending-row span {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.35;
+.metric-card.tone-purple {
+  background: var(--purple-soft);
 }
 
-.metric-card span {
-  color: var(--soft-text);
-  font-weight: 900;
-  text-transform: uppercase;
+.metric-card.tone-peach {
+  background: #fff1ea;
+}
+
+.metric-card.tone-blue {
+  background: var(--blue-soft);
+}
+
+.metric-card.tone-sage {
+  background: var(--sage-soft);
 }
 
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 18px;
 }
 
 .project-card {
   position: relative;
-  min-height: 210px;
-  padding: 18px;
-  display: grid;
-  gap: 16px;
   overflow: hidden;
+  min-height: 330px;
+  padding: 22px;
+  display: grid;
+  gap: 18px;
   box-shadow: var(--shadow);
-}
-
-.workspace-record {
   background:
-    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
-    repeating-linear-gradient(0deg, rgba(215, 198, 177, 0.18) 0 1px, transparent 1px 34px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(252, 252, 255, 0.98)),
+    repeating-linear-gradient(0deg, rgba(235, 235, 242, 0.62) 0 1px, transparent 1px 34px);
 }
 
-.watermark {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  color: rgba(47, 125, 98, 0.12);
-  font-size: 26px;
-  font-weight: 900;
-  pointer-events: none;
+.project-card.attention {
+  border-color: #ffd4d4;
+  background:
+    linear-gradient(180deg, #fff8f8 0%, #ffffff 100%),
+    repeating-linear-gradient(0deg, rgba(255, 103, 103, 0.1) 0 1px, transparent 1px 34px);
 }
 
-.watermark.muted {
-  color: rgba(215, 93, 67, 0.13);
+.project-card.completed {
+  border-color: #cfe2d5;
 }
 
-.card-head {
+.card-head,
+.card-foot,
+.meter-top,
+.pending-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   align-items: flex-start;
 }
 
 .card-head h3 {
-  margin-top: 4px;
-  font-size: 18px;
-  line-height: 1.35;
+  margin-top: 8px;
+  font-size: 21px;
+  line-height: 1.3;
 }
 
 .status-pill {
-  padding: 6px 10px;
+  flex: 0 0 auto;
   border-radius: 999px;
-  background: #e9eef6;
-  color: var(--primary);
+  padding: 8px 12px;
+  color: var(--blue);
+  background: var(--blue-soft);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .status-pill.completed {
-  background: #e7f5ef;
-  color: var(--success);
+  color: var(--sage);
+  background: var(--sage-soft);
 }
 
 .status-pill.evaluation-open {
-  background: #fff3df;
   color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.project-brief {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.brief-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-soft);
+}
+
+.brief-item strong {
+  color: var(--heading);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.brief-item.hot {
+  background: var(--coral-soft);
+  border-color: #ffd4d4;
 }
 
 .member-meter {
   display: grid;
   gap: 8px;
-  align-self: end;
 }
 
 .meter-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .meter-bar {
-  height: 8px;
+  height: 9px;
   border-radius: 999px;
-  background: #eadfce;
+  background: #ececf3;
   overflow: hidden;
 }
 
@@ -376,27 +416,40 @@ onMounted(fetchWorkspace)
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--primary), var(--accent));
+  background: linear-gradient(90deg, var(--blue), var(--coral));
 }
 
-.card-foot,
-.pending-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.action-note {
+  padding: 14px;
+  border-left: 5px solid var(--coral);
+  background: var(--coral-soft);
+}
+
+.action-note strong {
+  display: block;
+  color: var(--heading);
+  margin-bottom: 4px;
+}
+
+.card-foot {
   align-items: center;
+  margin-top: auto;
 }
 
 .primary-btn,
 .secondary-btn,
 .icon-button {
-  border-radius: 8px;
-  padding: 9px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 16px;
   font: inherit;
   font-weight: 800;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .primary-btn:hover,
@@ -406,72 +459,98 @@ onMounted(fetchWorkspace)
 }
 
 .primary-btn {
-  background: var(--primary);
-  color: white;
-  box-shadow: 0 10px 20px rgba(38, 63, 102, 0.16);
-}
-
-.primary-btn:hover {
-  background: var(--primary-hover);
+  background: var(--coral);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(255, 103, 103, 0.18);
 }
 
 .secondary-btn,
 .icon-button {
-  background: var(--surface-soft);
-  color: var(--primary);
-  border-color: var(--border);
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-color: #ffd4d4;
 }
 
-.warning-text {
-  color: var(--warning);
-}
-
-.pending-panel {
-  padding: 18px;
+.review-panel {
+  padding: 22px;
   display: grid;
-  gap: 12px;
+  gap: 14px;
   box-shadow: var(--shadow);
-}
-
-.review-strip {
-  border-left: 6px solid var(--warning);
   background:
-    linear-gradient(135deg, rgba(255, 253, 249, 0.98), rgba(255, 247, 235, 0.96)),
-    repeating-linear-gradient(90deg, rgba(166, 103, 21, 0.07) 0 1px, transparent 1px 28px);
+    linear-gradient(180deg, #fff8f8 0%, #ffffff 100%),
+    repeating-linear-gradient(90deg, rgba(255, 103, 103, 0.08) 0 1px, transparent 1px 28px);
 }
 
 .pending-list {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .pending-row {
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
 }
 
-.pending-row div {
+.pending-row div:nth-child(2) {
+  flex: 1;
   display: grid;
   gap: 3px;
 }
 
-.empty-state {
-  padding: 22px;
-  color: var(--muted);
-  text-align: center;
+.pending-row strong {
+  color: var(--heading);
 }
 
-.state-panel {
+.avatar-mark {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--coral-soft);
+  color: var(--coral);
+  font-weight: 900;
+}
+
+.state-card {
+  display: grid;
+  gap: 10px;
+  padding: 28px;
   border-style: dashed;
-  background: rgba(255, 253, 249, 0.82);
+}
+
+.stamp-overlay {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  transform: rotate(-12deg);
+}
+
+.stamp-overlay span {
+  display: block;
+  border: 4px solid var(--sage);
+  border-radius: 18px;
+  padding: 9px 18px;
+  color: var(--sage);
+  font-size: 26px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1080px) {
+  .summary-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
-  .summary-row,
-  .project-grid {
-    grid-template-columns: 1fr;
-  }
-
   .workspace-hero,
   .card-foot,
   .pending-row {
@@ -479,8 +558,13 @@ onMounted(fetchWorkspace)
     align-items: stretch;
   }
 
-  .workspace-hero {
-    padding: 18px;
+  .summary-row,
+  .project-brief {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-hero h2 {
+    font-size: 30px;
   }
 }
 </style>

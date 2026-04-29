@@ -1,5 +1,5 @@
 <template>
-  <section class="project-workspace workspace-project">
+  <section class="project-workspace">
     <header class="workspace-hero project-hero">
       <button type="button" class="icon-button" aria-label="Back to teacher workspace" @click="router.push('/teacher/workspace')">
         <el-icon><ArrowLeft /></el-icon>
@@ -7,52 +7,101 @@
       <div class="hero-copy">
         <span class="eyebrow">Project Workspace</span>
         <h2>{{ project.title || 'Project Workspace' }}</h2>
-        <p>{{ project.projectCode }} · {{ project.currentMembers || 0 }} / {{ project.capacity || 0 }} members</p>
+        <p>{{ project.projectCode || projectCode }} / {{ project.currentMembers || 0 }} of {{ project.capacity || 0 }} members</p>
       </div>
       <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh project workspace" @click="fetchProject">
         <el-icon><Refresh /></el-icon>
       </button>
     </header>
 
-    <div v-if="loading" class="empty-state state-panel">Loading project workspace...</div>
+    <div v-if="loading" class="state-card">Loading project workspace...</div>
 
     <template v-else>
       <div class="closure-strip">
-        <article class="metric-card" data-tone="project">
+        <article class="metric-card tone-purple">
           <span>Closure</span>
-          <strong>{{ closure.closureStatus || 'OPEN' }}</strong>
+          <strong>{{ closure.closureStatus || 'Open' }}</strong>
         </article>
-        <article class="metric-card" data-tone="work">
+        <article class="metric-card tone-peach">
           <span>Final Work</span>
           <strong>{{ closure.finalWork ? 'Selected' : 'Pending' }}</strong>
         </article>
-        <article class="metric-card" data-tone="poster">
+        <article class="metric-card tone-blue">
           <span>Poster</span>
           <strong>{{ posterState }}</strong>
         </article>
-        <article class="metric-card" data-tone="complete">
+        <article class="metric-card tone-sage">
           <span>Evaluation</span>
           <strong>{{ closure.studentEvaluationCompletedCount || 0 }} / {{ closure.activeMemberCount || 0 }}</strong>
         </article>
       </div>
 
-      <el-tabs v-model="activeTab" class="workspace-tabs">
-        <el-tab-pane label="Team Members" name="members">
-          <div v-if="!teamMembers.length" class="empty-state">No members are currently attached to this project.</div>
+      <div class="hub-tabs-wrapper">
+        <div class="hub-tabs" role="tablist" aria-label="Project workspace sections">
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'members' }"
+            role="tab"
+            :aria-selected="activeTab === 'members'"
+            @click="activeTab = 'members'"
+          >
+            Team Members
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'closure' }"
+            role="tab"
+            :aria-selected="activeTab === 'closure'"
+            @click="activeTab = 'closure'"
+          >
+            Project Closure
+          </button>
+        </div>
+      </div>
+
+      <transition name="fade-slide" mode="out-in">
+        <section v-if="activeTab === 'members'" key="members" class="tab-content-area">
+          <div v-if="!teamMembers.length" class="state-card">No members are currently attached to this project.</div>
+
           <div v-else class="member-grid">
-            <article v-for="member in teamMembers" :key="member.memberId" class="member-card workspace-record" :class="{ warning: member.status === 'PENDING_TERMINATION' }">
-              <div class="card-head">
-                <div>
-                  <h3>{{ member.studentName }}</h3>
-                  <p>{{ member.studentNo || member.studentId }} · {{ member.major || member.department || 'No major set' }}</p>
+            <article
+              v-for="member in teamMembers"
+              :key="member.memberId"
+              class="member-card"
+              :class="{ warning: member.status === 'PENDING_TERMINATION', completed: member.evaluation?.teacherEvaluated && closure.closureStatus === 'COMPLETED' }"
+            >
+              <div v-if="member.evaluation?.teacherEvaluated && closure.closureStatus === 'COMPLETED'" class="stamp-overlay small">
+                <span>Completed</span>
+              </div>
+
+              <div class="member-head">
+                <div class="member-profile">
+                  <div class="avatar-mark">{{ memberInitial(member) }}</div>
+                  <div>
+                    <h3>{{ member.studentName }}</h3>
+                    <p>{{ member.studentNo || member.studentId || 'Student ID unavailable' }}</p>
+                  </div>
                 </div>
                 <span class="status-pill" :class="statusClass(member.status)">
-                  {{ member.status }}
+                  {{ member.status || 'ACTIVE' }}
                 </span>
               </div>
 
+              <div class="member-facts">
+                <div>
+                  <span>Academic Profile</span>
+                  <strong>{{ [member.department, member.major, member.grade].filter(Boolean).join(' / ') || 'Profile unavailable' }}</strong>
+                </div>
+                <div>
+                  <span>Project Role</span>
+                  <strong>{{ member.role || 'Member' }}</strong>
+                </div>
+              </div>
+
               <div v-if="member.status === 'PENDING_TERMINATION'" class="notice-box">
-                <strong>Exit Request</strong>
+                <span>Exit Request</span>
                 <p>{{ member.terminationReason || 'No reason provided.' }}</p>
                 <button type="button" class="primary-btn" :disabled="!member.canDecideTermination" @click="openTerminationDialog(member)">
                   Review Request
@@ -61,8 +110,8 @@
 
               <div v-if="closure.closureStatus === 'EVALUATION_OPEN'" class="evaluation-box">
                 <div>
-                  <strong>Teacher Evaluation</strong>
-                  <p>{{ member.evaluation?.teacherEvaluated ? 'Submitted' : 'Required' }}</p>
+                  <span>Teacher Evaluation</span>
+                  <strong>{{ member.evaluation?.teacherEvaluated ? 'Submitted' : 'Required' }}</strong>
                 </div>
                 <button
                   type="button"
@@ -75,15 +124,16 @@
               </div>
             </article>
           </div>
-        </el-tab-pane>
+        </section>
 
-        <el-tab-pane label="Project Closure" name="closure">
+        <section v-else key="closure" class="tab-content-area">
           <div class="closure-layout">
-            <section class="panel workspace-panel">
+            <section class="panel artifact-panel">
               <div class="panel-head">
                 <div>
-                  <h3>Artifacts</h3>
-                  <p>Upload candidates and select final work or poster.</p>
+                  <span class="eyebrow">Artifacts</span>
+                  <h3>Final Work and Poster Candidates</h3>
+                  <p>Upload candidates and select the final project material before closure.</p>
                 </div>
                 <div class="action-row">
                   <label class="secondary-btn" :class="{ disabled: !closure.canUpload }">
@@ -98,13 +148,13 @@
               </div>
 
               <div class="artifact-columns">
-                <div>
+                <div class="artifact-column">
                   <h4>Work Files</h4>
                   <div v-if="!(closure.workArtifacts || []).length" class="mini-empty">No work files uploaded.</div>
-                  <div v-for="artifact in closure.workArtifacts || []" :key="artifact.artifactId" class="artifact-row">
+                  <div v-for="artifact in closure.workArtifacts || []" :key="artifact.artifactId" class="artifact-row" :class="{ selected: artifact.finalArtifact }">
                     <div>
                       <strong>{{ artifact.originalFilename || artifact.fileUrl }}</strong>
-                      <span>{{ artifact.status }}</span>
+                      <span>{{ artifact.finalArtifact ? 'Final Work' : artifact.status }}</span>
                     </div>
                     <div class="row-actions">
                       <a :href="artifact.fileUrl" target="_blank" rel="noreferrer">Open</a>
@@ -115,13 +165,13 @@
                   </div>
                 </div>
 
-                <div>
+                <div class="artifact-column">
                   <h4>Poster Files</h4>
                   <div v-if="!(closure.posterArtifacts || []).length" class="mini-empty">No poster files uploaded.</div>
-                  <div v-for="artifact in closure.posterArtifacts || []" :key="artifact.artifactId" class="artifact-row">
+                  <div v-for="artifact in closure.posterArtifacts || []" :key="artifact.artifactId" class="artifact-row" :class="{ selected: artifact.finalArtifact }">
                     <div>
                       <strong>{{ artifact.originalFilename || artifact.fileUrl }}</strong>
-                      <span>{{ artifact.status }}</span>
+                      <span>{{ artifact.finalArtifact ? 'Final Poster' : artifact.status }}</span>
                     </div>
                     <div class="row-actions">
                       <a :href="artifact.fileUrl" target="_blank" rel="noreferrer">Open</a>
@@ -134,51 +184,46 @@
               </div>
             </section>
 
-            <section class="panel workspace-panel">
-              <div class="panel-head">
-                <div>
-                  <h3>Poster Publication</h3>
-                  <p>{{ posterState }}</p>
-                </div>
+            <section class="panel closure-card-grid">
+              <article class="closure-task poster-task">
+                <span class="eyebrow">Poster Publication</span>
+                <h3>{{ posterState }}</h3>
+                <p>The poster is never public until you explicitly publish it.</p>
                 <div class="action-row">
                   <button type="button" class="secondary-btn" :disabled="!closure.canUpload || !closure.finalPoster" @click="decidePoster(true)">
-                    Publish
+                    Publish Poster
                   </button>
-                  <button type="button" class="secondary-btn" :disabled="!closure.canUpload" @click="decidePoster(false)">
-                    No Poster
+                  <button type="button" class="ghost-btn" :disabled="!closure.canUpload" @click="decidePoster(false)">
+                    Keep Private
                   </button>
                 </div>
-              </div>
-            </section>
+              </article>
 
-            <section class="panel workspace-panel">
-              <div class="panel-head">
-                <div>
-                  <h3>Closure Survey</h3>
-                  <p>Optional teacher notes for project closure.</p>
+              <article class="closure-task survey-task">
+                <span class="eyebrow">Closure Survey</span>
+                <h3>Supervisor Notes</h3>
+                <p>Save project-level closure notes before opening final evaluation.</p>
+                <div class="survey-grid">
+                  <el-input v-model="surveyForm.outcomeSummary" type="textarea" :rows="3" placeholder="Outcome summary" />
+                  <el-input v-model="surveyForm.handoverNotes" type="textarea" :rows="3" placeholder="Handover notes" />
                 </div>
                 <button type="button" class="secondary-btn" :disabled="closure.closureStatus === 'COMPLETED'" @click="saveSurvey">
                   Save Survey
                 </button>
-              </div>
-              <div class="survey-grid">
-                <el-input v-model="surveyForm.outcomeSummary" type="textarea" :rows="3" placeholder="Outcome summary" />
-                <el-input v-model="surveyForm.handoverNotes" type="textarea" :rows="3" placeholder="Handover notes" />
-              </div>
-            </section>
+              </article>
 
-            <section class="panel workspace-panel finalize-panel">
-              <div>
+              <article class="closure-task finalize-task">
+                <span class="eyebrow">Final Stage</span>
                 <h3>Open Evaluation Stage</h3>
                 <p>Locks closure prerequisites and asks active members to complete final evaluation.</p>
-              </div>
-              <button type="button" class="primary-btn" :disabled="!closure.canOpenEvaluation" @click="openEvaluationStage">
-                Open Evaluation
-              </button>
+                <button type="button" class="primary-btn" :disabled="!closure.canOpenEvaluation" @click="openEvaluationStage">
+                  Open Evaluation
+                </button>
+              </article>
             </section>
           </div>
-        </el-tab-pane>
-      </el-tabs>
+        </section>
+      </transition>
     </template>
 
     <el-dialog v-model="terminationDialog" width="560px" title="Review Exit Request">
@@ -193,8 +238,8 @@
       </el-form>
       <template #footer>
         <el-button @click="terminationDialog = false">Cancel</el-button>
-        <el-button type="danger" plain :loading="submittingTermination" @click="decideTermination(false)">Reject</el-button>
-        <el-button type="primary" :loading="submittingTermination" @click="decideTermination(true)">Approve</el-button>
+        <el-button type="danger" plain :loading="submittingTermination" @click="decideTermination(false)">Reject Exit</el-button>
+        <el-button type="primary" :loading="submittingTermination" @click="decideTermination(true)">Approve Exit</el-button>
       </template>
     </el-dialog>
 
@@ -263,7 +308,7 @@ const closure = computed(() => workspaceProject.value.closure || {})
 const teamMembers = computed(() => workspaceProject.value.teamMembers || [])
 const posterState = computed(() => {
   if (closure.value.posterPublished) return 'Published'
-  if (closure.value.posterPublishDecision === false) return 'No publication'
+  if (closure.value.posterPublishDecision === false) return 'Private'
   if (closure.value.finalPoster) return 'Selected'
   return 'Pending'
 })
@@ -285,6 +330,10 @@ async function fetchProject() {
 
 function statusClass(status = '') {
   return String(status || '').toLowerCase().replaceAll('_', '-')
+}
+
+function memberInitial(member) {
+  return String(member.studentName || 'S').trim().slice(0, 1).toUpperCase()
 }
 
 async function uploadArtifact(artifactType, event) {
@@ -408,23 +457,29 @@ onMounted(fetchProject)
 
 <style scoped>
 .project-workspace {
-  --surface: #fffdf9;
-  --surface-soft: #f8f1e8;
-  --surface-quiet: #fcf8f2;
-  --border: #e6dac9;
-  --border-strong: #d7c6b1;
-  --text: #19243e;
-  --muted: #70766f;
-  --soft-text: #9a8876;
-  --primary: #263f66;
-  --primary-hover: #1f3456;
-  --accent: #d75d43;
-  --success: #2f7d62;
-  --warning: #a66715;
-  --danger: #b53a32;
-  --shadow: 0 16px 34px rgba(64, 46, 31, 0.08);
+  --surface: #ffffff;
+  --surface-soft: #fafafe;
+  --border: #ebebf2;
+  --border-strong: #dedfeb;
+  --text: #1f2452;
+  --heading: #23306b;
+  --muted: #7d8198;
+  --soft: #9a9db1;
+  --coral: #ff6767;
+  --coral-soft: #fff1f1;
+  --blue: #4a78ff;
+  --blue-soft: #eef4ff;
+  --purple: #8d5cff;
+  --purple-soft: #f4edff;
+  --sage: #4f8a62;
+  --sage-soft: #edf6ef;
+  --warning: #e98a2f;
+  --warning-soft: #fff3e8;
+  --danger: #e05656;
+  --danger-soft: #ffeef0;
+  --shadow: 0 14px 28px rgba(36, 49, 104, 0.06);
   display: grid;
-  gap: 16px;
+  gap: 20px;
   color: var(--text);
 }
 
@@ -433,26 +488,29 @@ onMounted(fetchProject)
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 14px;
   align-items: flex-start;
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--border);
-  border-left: 6px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 22px;
   background:
-    linear-gradient(135deg, rgba(255, 253, 249, 0.96), rgba(248, 241, 232, 0.9)),
-    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.04) 0 1px, transparent 1px 24px);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(255, 241, 241, 0.84)),
+    repeating-linear-gradient(90deg, rgba(255, 103, 103, 0.06) 0 1px, transparent 1px 26px);
   box-shadow: var(--shadow);
 }
 
 .hero-copy {
   display: grid;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
-.eyebrow {
-  color: var(--accent);
+.eyebrow,
+.metric-card span,
+.member-facts span,
+.notice-box span,
+.evaluation-box span {
+  color: var(--coral);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
 }
@@ -461,22 +519,24 @@ onMounted(fetchProject)
 .metric-card strong,
 .member-card h3,
 .panel h3,
-.panel h4,
+.closure-task h3,
 .dialog-copy h3 {
   margin: 0;
-  color: var(--text);
+  color: var(--heading);
 }
 
 .workspace-hero h2 {
-  font-size: 30px;
+  font-size: 34px;
   line-height: 1.1;
   font-weight: 800;
 }
 
 .workspace-hero p,
 .panel p,
+.closure-task p,
 .dialog-copy p,
-.member-card p {
+.member-card p,
+.notice-box p {
   margin: 0;
   color: var(--muted);
   line-height: 1.6;
@@ -485,221 +545,323 @@ onMounted(fetchProject)
 .closure-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .metric-card,
 .member-card,
 .panel,
-.empty-state {
-  background: var(--surface);
+.state-card,
+.closure-task,
+.mini-empty,
+.artifact-row {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--surface);
+  border-radius: 22px;
 }
 
 .metric-card {
-  position: relative;
-  padding: 16px;
   display: grid;
-  gap: 7px;
-  overflow: hidden;
-}
-
-.metric-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--primary);
-}
-
-.metric-card[data-tone="work"]::before {
-  background: var(--accent);
-}
-
-.metric-card[data-tone="poster"]::before {
-  background: var(--warning);
-}
-
-.metric-card[data-tone="complete"]::before {
-  background: var(--success);
+  gap: 10px;
+  min-height: 112px;
+  padding: 20px;
 }
 
 .metric-card strong {
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-.metric-card span,
-.artifact-row span {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+.metric-card.tone-purple {
+  background: var(--purple-soft);
 }
 
-.metric-card span {
-  color: var(--soft-text);
-  font-weight: 900;
-  text-transform: uppercase;
+.metric-card.tone-peach {
+  background: #fff1ea;
 }
 
-.workspace-tabs {
+.metric-card.tone-blue {
+  background: var(--blue-soft);
+}
+
+.metric-card.tone-sage {
+  background: var(--sage-soft);
+}
+
+.hub-tabs-wrapper {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.hub-tabs {
+  display: inline-flex;
+  gap: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #ececf3;
+}
+
+.tab-btn {
+  min-width: 150px;
+  border: none;
+  border-radius: 999px;
   background: transparent;
-}
-
-:deep(.workspace-tabs .el-tabs__header) {
-  margin: 0 0 14px;
-  border-bottom: 1px solid var(--border);
-}
-
-:deep(.workspace-tabs .el-tabs__nav-wrap::after) {
-  display: none;
-}
-
-:deep(.workspace-tabs .el-tabs__item) {
-  color: var(--muted);
+  color: #8c90a8;
+  padding: 10px 22px;
+  font: inherit;
+  font-size: 15px;
   font-weight: 800;
+  cursor: pointer;
+  transition: color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.16s ease;
 }
 
-:deep(.workspace-tabs .el-tabs__item.is-active) {
-  color: var(--accent);
+.tab-btn:hover {
+  color: var(--heading);
 }
 
-:deep(.workspace-tabs .el-tabs__active-bar) {
-  background: var(--accent);
+.tab-btn.active {
+  background: #ffffff;
+  color: var(--coral);
+  box-shadow: 0 4px 12px rgba(36, 49, 104, 0.08);
+}
+
+.tab-content-area {
+  display: grid;
+  gap: 16px;
 }
 
 .member-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
 }
 
 .member-card {
-  padding: 16px;
+  position: relative;
+  overflow: hidden;
   display: grid;
-  gap: 14px;
+  gap: 16px;
+  min-height: 260px;
+  padding: 20px;
   box-shadow: var(--shadow);
-}
-
-.workspace-record {
   background:
-    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
-    repeating-linear-gradient(0deg, rgba(215, 198, 177, 0.18) 0 1px, transparent 1px 34px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(252, 252, 255, 0.98)),
+    repeating-linear-gradient(0deg, rgba(235, 235, 242, 0.62) 0 1px, transparent 1px 34px);
 }
 
 .member-card.warning {
-  border-color: #e8c98d;
+  border-color: #ffd4d4;
   background:
-    linear-gradient(180deg, rgba(255, 250, 242, 0.98), rgba(255, 247, 235, 0.98)),
-    repeating-linear-gradient(0deg, rgba(166, 103, 21, 0.12) 0 1px, transparent 1px 34px);
+    linear-gradient(180deg, #fff8f8 0%, #ffffff 100%),
+    repeating-linear-gradient(0deg, rgba(255, 103, 103, 0.1) 0 1px, transparent 1px 34px);
 }
 
-.card-head,
+.member-head,
+.member-profile,
+.member-facts,
+.evaluation-box,
 .panel-head,
 .artifact-row,
-.evaluation-box,
-.finalize-panel {
+.row-actions,
+.action-row {
   display: flex;
-  justify-content: space-between;
   gap: 12px;
+}
+
+.member-head,
+.panel-head,
+.artifact-row {
+  justify-content: space-between;
   align-items: flex-start;
 }
 
+.member-profile {
+  align-items: center;
+  min-width: 0;
+}
+
+.avatar-mark {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--coral-soft);
+  color: var(--coral);
+  font-weight: 900;
+}
+
 .member-card h3 {
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.member-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.member-facts div,
+.evaluation-box,
+.notice-box {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--surface-soft);
+}
+
+.member-facts strong,
+.evaluation-box strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--heading);
+  overflow-wrap: anywhere;
 }
 
 .status-pill {
-  padding: 6px 10px;
+  flex: 0 0 auto;
   border-radius: 999px;
-  background: #e9eef6;
-  color: var(--primary);
+  padding: 8px 12px;
+  color: var(--blue);
+  background: var(--blue-soft);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .status-pill.pending-termination {
-  background: #fff3df;
   color: var(--warning);
+  background: var(--warning-soft);
 }
 
 .status-pill.active {
-  background: #e7f5ef;
-  color: var(--success);
+  color: var(--sage);
+  background: var(--sage-soft);
 }
 
-.notice-box,
+.notice-box {
+  display: grid;
+  gap: 12px;
+  background: var(--coral-soft);
+  border-color: #ffd4d4;
+}
+
 .evaluation-box {
-  background: rgba(248, 241, 232, 0.76);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px;
-}
-
-.notice-box p {
-  margin-bottom: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .closure-layout {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 
 .panel {
-  padding: 18px;
   display: grid;
-  gap: 14px;
+  gap: 18px;
+  padding: 22px;
   box-shadow: var(--shadow);
 }
 
-.workspace-panel {
+.artifact-panel {
   background:
-    linear-gradient(180deg, rgba(255, 253, 249, 0.98), rgba(252, 248, 242, 0.98)),
-    repeating-linear-gradient(90deg, rgba(38, 63, 102, 0.035) 0 1px, transparent 1px 28px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(252, 252, 255, 0.98)),
+    repeating-linear-gradient(90deg, rgba(74, 120, 255, 0.05) 0 1px, transparent 1px 28px);
 }
 
 .artifact-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
-.artifact-columns > div {
+.artifact-column {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+}
+
+.artifact-column h4 {
+  margin: 0;
+  color: var(--heading);
 }
 
 .artifact-row {
   align-items: center;
-  padding: 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(255, 253, 249, 0.78);
+  padding: 13px;
+  background: var(--surface);
+}
+
+.artifact-row.selected {
+  border-color: #ffd4d4;
+  background: var(--coral-soft);
 }
 
 .artifact-row div:first-child {
   min-width: 0;
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 
 .artifact-row strong {
   min-width: 0;
+  color: var(--heading);
   overflow-wrap: anywhere;
+}
+
+.artifact-row span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.closure-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.closure-task {
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  min-height: 270px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.poster-task {
+  background: #fff8f8;
+}
+
+.survey-task {
+  background: #ffffff;
+}
+
+.finalize-task {
+  background: #eef4ff;
+}
+
+.survey-grid {
+  display: grid;
+  gap: 10px;
 }
 
 .row-actions,
 .action-row {
-  display: flex;
-  gap: 8px;
+  align-items: center;
   flex-wrap: wrap;
 }
 
 .row-actions a,
 .link-button {
-  color: var(--accent);
+  color: var(--coral);
   border: none;
   background: transparent;
   font: inherit;
@@ -710,36 +872,44 @@ onMounted(fetchProject)
 
 .primary-btn,
 .secondary-btn,
+.ghost-btn,
 .icon-button {
-  border-radius: 8px;
-  padding: 9px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 16px;
   font: inherit;
   font-weight: 800;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .primary-btn:hover,
 .secondary-btn:hover,
+.ghost-btn:hover,
 .icon-button:hover {
   transform: translateY(-1px);
 }
 
 .primary-btn {
-  background: var(--primary);
-  color: white;
-  box-shadow: 0 10px 20px rgba(38, 63, 102, 0.16);
-}
-
-.primary-btn:hover {
-  background: var(--primary-hover);
+  background: var(--coral);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(255, 103, 103, 0.18);
 }
 
 .secondary-btn,
 .icon-button {
-  background: var(--surface-soft);
-  color: var(--primary);
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-color: #ffd4d4;
+}
+
+.ghost-btn {
+  background: #f4f5fa;
+  color: #68708f;
   border-color: var(--border);
 }
 
@@ -750,54 +920,96 @@ button:disabled,
   cursor: not-allowed;
 }
 
-.survey-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .mini-empty,
-.empty-state {
-  color: var(--muted);
-}
-
-.mini-empty {
-  padding: 10px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  background: rgba(255, 253, 249, 0.6);
-}
-
-.empty-state {
+.state-card {
   padding: 22px;
-  text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.state-panel {
+  color: var(--muted);
   border-style: dashed;
-  background: rgba(255, 253, 249, 0.82);
+  background: var(--surface);
 }
 
-@media (max-width: 900px) {
+.state-card {
+  text-align: center;
+}
+
+.dialog-copy {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.stamp-overlay {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  transform: rotate(-12deg);
+}
+
+.stamp-overlay span {
+  display: block;
+  border: 4px solid var(--sage);
+  border-radius: 18px;
+  padding: 9px 18px;
+  color: var(--sage);
+  font-size: 24px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.stamp-overlay.small span {
+  font-size: 20px;
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.24s ease-out;
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+@media (max-width: 1080px) {
   .closure-strip,
   .artifact-columns,
-  .survey-grid {
-    grid-template-columns: 1fr;
+  .closure-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 760px) {
   .workspace-hero,
-  .card-head,
   .panel-head,
-  .finalize-panel {
+  .member-head,
+  .evaluation-box,
+  .artifact-row {
     grid-template-columns: 1fr;
     display: grid;
   }
 
-  .workspace-hero {
-    padding: 18px;
+  .closure-strip,
+  .artifact-columns,
+  .closure-card-grid,
+  .member-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .hub-tabs,
+  .tab-btn {
+    width: 100%;
+  }
+
+  .hub-tabs {
+    display: grid;
   }
 }
 </style>

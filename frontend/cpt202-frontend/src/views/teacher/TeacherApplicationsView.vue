@@ -554,18 +554,39 @@ async function executeGroupedProjectAction(actionType, successMessageTemplate) {
       Object.entries(grouped).map(([projectCode, ids]) => {
         const payload = { projectCode }
         payload[actionType] = ids
-        return api.post('/flow/teacher/offers', payload)
+        return api.post('/flow/teacher/offers', payload).then(assertBusinessSuccess)
       })
     )
     ElMessage.success(successMessageTemplate.replace('{count}', String(selectedRows.value.length)))
     selectedIds.value = []
     await fetchDashboard()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Batch action failed.')
+    ElMessage.error(error.response?.data?.message || error.message || 'Batch action failed.')
   }
 }
 
+function assertBusinessSuccess(response) {
+  const body = response?.data
+  if (body?.code && body.code !== 200) {
+    throw new Error(body.message || 'Batch action failed.')
+  }
+  return response
+}
+
+function canIssueOffer(application) {
+  const phase = deriveApplicationPhase(application)
+  if (application?.secondRoundApplication) {
+    return application.status === 'PENDING' && phase === 'SUBMITTED'
+  }
+  return application?.status === 'PENDING' && phase === 'INTERVIEW_CONFIRMED'
+}
+
 async function batchOffer() {
+  const invalidRows = selectedRows.value.filter((application) => !canIssueOffer(application))
+  if (invalidRows.length) {
+    ElMessage.warning('Normal-round offers require a confirmed interview slot. Use Interview first, or select only interview-confirmed candidates.')
+    return
+  }
   await executeGroupedProjectAction('offerApplicationIds', 'Issued offers to {count} candidate(s).')
 }
 
