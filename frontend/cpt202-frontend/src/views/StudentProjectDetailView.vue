@@ -73,42 +73,20 @@
           </div>
         </section>
 
-        <section class="detail-section poster-section">
-          <div class="section-title-row">
-            <h2>Final Poster &amp; Results</h2>
-
-            <a
-              v-if="hasPoster"
-              :href="posterUrl"
-              target="_blank"
-              rel="noopener"
-              class="poster-link"
-            >
-              Open in New Tab
-            </a>
-          </div>
-
-          <div v-if="!hasPoster" class="premium-empty-state">
-            <div class="empty-gradient-box">
-              <div class="empty-icon-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="9" y1="15" x2="15" y2="15"></line>
-                </svg>
-              </div>
-              <h3>{{ posterEmptyTitle }}</h3>
-              <p>{{ posterEmptyText }}</p>
-            </div>
-          </div>
-
-          <div v-else class="poster-viewer">
-            <iframe
-              :src="posterUrl"
-              title="Project Poster"
-              class="poster-frame"
-            ></iframe>
-          </div>
+        <section class="detail-section outcome-section">
+          <ProjectOutcomePanel
+            eyebrow="Project Outcome"
+            title="Final Poster &amp; Results"
+            :description="outcomeDescription"
+            :poster-url="posterUrl"
+            :project-summary="outcomeSummary"
+            :published="!!posterUrl"
+            :publication-decision="posterUrl ? true : null"
+            :poster-empty-title="posterEmptyTitle"
+            :poster-empty-text="posterEmptyText"
+            :summary-empty-text="summaryEmptyText"
+            :editable="false"
+          />
         </section>
       </div>
 
@@ -198,6 +176,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import api from '@/lib/api'
+import ProjectOutcomePanel from '@/components/ProjectOutcomePanel.vue'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
 const route = useRoute()
@@ -224,8 +203,20 @@ const posterEmptyTitle = computed(() => (
 
 const posterEmptyText = computed(() => (
   isChinese.value
-    ? '\u8be5\u9879\u76ee\u6682\u672a\u4e0a\u4f20\u6700\u7ec8\u6d77\u62a5\u6216\u5c55\u793a\u7ed3\u679c\uff0c\u8bf7\u7a0d\u540e\u518d\u56de\u6765\u67e5\u770b\u3002'
-    : "This project has not uploaded a final poster or showcase result yet. Please check again later."
+    ? '\u8be5\u9879\u76ee\u6682\u672a\u53d1\u5e03\u6700\u7ec8\u6d77\u62a5\u6216\u7ed3\u9898\u603b\u7ed3\uff0c\u8bf7\u7a0d\u540e\u518d\u56de\u6765\u67e5\u770b\u3002'
+    : "This project has not published a final poster or outcome summary yet. Please check again later."
+))
+
+const outcomeDescription = computed(() => (
+  isChinese.value
+    ? '\u8fd9\u91cc\u5c55\u793a\u6559\u5e08\u53d1\u5e03\u540e\u7684\u9879\u76ee\u7ed3\u9898\u6210\u679c\u3002'
+    : 'Published project outcomes appear here once the supervisor has approved them.'
+))
+
+const summaryEmptyText = computed(() => (
+  isChinese.value
+    ? '\u8be5\u9879\u76ee\u6682\u672a\u53d1\u5e03\u7ed3\u9898\u603b\u7ed3\u3002'
+    : 'This project has not published a final summary yet.'
 ))
 
 const qaIntroText = computed(() => {
@@ -248,8 +239,8 @@ const pendingAnswerText = computed(() => (
   isChinese.value ? '\u7b49\u5f85\u6559\u5e08\u56de\u590d\u3002' : 'Waiting for teacher reply.'
 ))
 
-const posterUrl = computed(() => project.value?.posterUrl || '')
-const hasPoster = computed(() => !!posterUrl.value)
+const posterUrl = computed(() => project.value?.outcomePosterUrl || project.value?.posterUrl || '')
+const outcomeSummary = computed(() => project.value?.outcomeSummary || '')
 
 function readStoredIdentity() {
   try {
@@ -573,40 +564,6 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-.poster-viewer {
-  width: 100%;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #eceff5;
-}
-
-.poster-link {
-  display: inline-block;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: #fff1f1;
-  color: #ff6767;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.poster-frame {
-  width: 100%;
-  min-height: 720px;
-  border: none;
-  background: #ffffff;
-}
-
-.section-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
 .qa-form,
 .teacher-answer-form {
   display: flex;
@@ -705,55 +662,10 @@ onMounted(async () => {
   font-size: 13px;
 }
 
-.premium-empty-state {
-  padding: 8px 0 0;
-}
-
-.empty-gradient-box {
-  border-radius: 20px;
-  padding: 32px 28px;
-  text-align: center;
-  background: linear-gradient(135deg, #fff8f1 0%, #fff1f2 100%);
-  border: 1px solid #fde3e3;
-}
-
-.empty-icon-wrap {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 16px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #ffffff;
-  color: #ff6767;
-  box-shadow: 0 10px 24px rgba(255, 103, 103, 0.12);
-}
-
-.empty-icon-wrap svg {
-  width: 28px;
-  height: 28px;
-}
-
-.empty-gradient-box h3 {
-  margin: 0 0 10px;
-  color: #1f2937;
-}
-
-.empty-gradient-box p {
-  margin: 0;
-  color: #6b7280;
-}
-
 @media (max-width: 900px) {
   .meta-grid,
   .teacher-grid {
     grid-template-columns: 1fr;
-  }
-
-  .section-title-row {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
 </style>

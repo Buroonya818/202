@@ -19,6 +19,9 @@ public record ProjectDetailResponse(
     List<String> requiredSkills,
     List<String> tags,
     String posterUrl,
+    String outcomePosterUrl,
+    String outcomeSummary,
+    Boolean outcomePublished,
     TeacherDetail teacher
 ) {
     @Builder

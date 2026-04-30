@@ -36,6 +36,7 @@ import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.dto.flow.WorkspaceArtifactResponse;
 import com.cpt202.backend.dto.flow.WorkspaceClosureResponse;
 import com.cpt202.backend.dto.flow.WorkspaceEvaluationResponse;
+import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Evaluation;
@@ -72,6 +73,8 @@ import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -136,6 +139,9 @@ public class SelectionFlowService {
     private final ProjectClosureRepository projectClosureRepository;
     private final ActionRateLimitService actionRateLimitService;
     private final OperationLogService operationLogService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public SelectionFlowService(
         AccountRepository accountRepository,
@@ -452,6 +458,34 @@ public class SelectionFlowService {
     }
 
     @Transactional
+    public Result<Void> uploadStudentWorkspacePoster(
+        Long accountId,
+        String projectCode,
+        MultipartFile file,
+        HttpServletRequest request
+    ) {
+        Account account = getStudentAccount(accountId);
+        ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
+        ProjectClosure closure = findOrCreateProjectClosure(member.getProject());
+        ensureClosureOpenForArtifactChanges(closure);
+        return saveWorkspacePoster(account, member.getProject(), closure, file, request, "STUDENT_WORKSPACE_POSTER_UPLOADED");
+    }
+
+    @Transactional
+    public Result<Void> saveStudentWorkspaceSummary(
+        Long accountId,
+        String projectCode,
+        WorkspaceSummaryRequest body,
+        HttpServletRequest request
+    ) {
+        Account account = getStudentAccount(accountId);
+        ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
+        ProjectClosure closure = findOrCreateProjectClosure(member.getProject());
+        ensureClosureOpenForArtifactChanges(closure);
+        return saveWorkspaceSummary(account, member.getProject(), closure, body, request, "STUDENT_WORKSPACE_SUMMARY_SAVED");
+    }
+
+    @Transactional
     public Result<Void> submitStudentProjectEvaluation(
         Long accountId,
         String projectCode,
@@ -508,7 +542,38 @@ public class SelectionFlowService {
     }
 
     @Transactional
+    public Result<Void> uploadTeacherWorkspacePoster(
+        Long accountId,
+        String projectCode,
+        MultipartFile file,
+        HttpServletRequest request
+    ) {
+        Account account = getAccount(accountId);
+        Teacher teacher = getTeacherByAccount(accountId);
+        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
+        ProjectClosure closure = findOrCreateProjectClosure(project);
+        ensureClosureOpenForArtifactChanges(closure);
+        return saveWorkspacePoster(account, project, closure, file, request, "TEACHER_WORKSPACE_POSTER_UPLOADED");
+    }
+
+    @Transactional
+    public Result<Void> saveTeacherWorkspaceSummary(
+        Long accountId,
+        String projectCode,
+        WorkspaceSummaryRequest body,
+        HttpServletRequest request
+    ) {
+        Account account = getAccount(accountId);
+        Teacher teacher = getTeacherByAccount(accountId);
+        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
+        ProjectClosure closure = findOrCreateProjectClosure(project);
+        ensureClosureOpenForArtifactChanges(closure);
+        return saveWorkspaceSummary(account, project, closure, body, request, "TEACHER_WORKSPACE_SUMMARY_SAVED");
+    }
+
+    @Transactional
     public Result<Void> selectFinalWorkspaceArtifact(Long accountId, String projectCode, Long artifactId, HttpServletRequest request) {
+        Account account = getAccount(accountId);
         Teacher teacher = getTeacherByAccount(accountId);
         Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(project);
@@ -534,7 +599,12 @@ public class SelectionFlowService {
             closure.setFinalWorkArtifact(selectedArtifact);
         } else if (selectedArtifact.getArtifactType() == ProjectArtifactType.POSTER) {
             closure.setFinalPosterArtifact(selectedArtifact);
+            closure.setPosterUrl(selectedArtifact.getFileUrl());
+            closure.setPosterOriginalFilename(selectedArtifact.getOriginalFilename());
+            closure.setPosterUpdatedBy(account);
+            closure.setPosterUpdatedAt(LocalDateTime.now());
             closure.setPosterPublished(false);
+            closure.setPosterPublishDecision(null);
         }
         projectClosureRepository.save(closure);
         operationLogService.log(accountId, "WORKSPACE_FINAL_ARTIFACT_SELECTED", projectCode, "Teacher selected final workspace artifact", true, request);
@@ -557,15 +627,12 @@ public class SelectionFlowService {
         }
 
         if (Boolean.TRUE.equals(body.publish())) {
-            ProjectArtifact finalPoster = closure.getFinalPosterArtifact();
-            if (finalPoster == null) {
-                return Result.failure(400, "A final poster must be selected before publishing");
+            if (isBlank(closure.getPosterUrl())) {
+                return Result.failure(400, "A final poster must be uploaded before publishing");
             }
-            finalPoster.setStatus(ProjectArtifactStatus.PUBLISHED);
-            projectArtifactRepository.save(finalPoster);
             closure.setPosterPublishDecision(true);
             closure.setPosterPublished(true);
-            project.setPosterUrl(finalPoster.getFileUrl());
+            project.setPosterUrl(closure.getPosterUrl());
         } else {
             ProjectArtifact finalPoster = closure.getFinalPosterArtifact();
             if (finalPoster != null && finalPoster.getStatus() == ProjectArtifactStatus.PUBLISHED) {
@@ -883,6 +950,12 @@ public class SelectionFlowService {
             .orElseThrow(() -> new IllegalArgumentException("Project not found: " + projectCode));
 
         boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), false);
+        ProjectClosure closure = findProjectClosure(projectCode).orElse(null);
+        boolean outcomePublished = closure != null
+            && Boolean.TRUE.equals(closure.getPosterPublished())
+            && !isBlank(closure.getPosterUrl());
+        String outcomePosterUrl = outcomePublished ? closure.getPosterUrl() : project.getPosterUrl();
+        String outcomeSummary = outcomePublished ? closure.getProjectSummary() : null;
 
         ProjectDetailResponse response = ProjectDetailResponse.builder()
             .projectCode(project.getProjectCode())
@@ -893,7 +966,10 @@ public class SelectionFlowService {
             .raPositions(project.getRaPositions())
             .requiredSkills(project.getRequiredSkills())
             .tags(project.getTags())
-            .posterUrl(project.getPosterUrl())
+            .posterUrl(outcomePosterUrl)
+            .outcomePosterUrl(outcomePosterUrl)
+            .outcomeSummary(outcomeSummary)
+            .outcomePublished(outcomePublished || !isBlank(project.getPosterUrl()))
             .teacher(
                 ProjectDetailResponse.TeacherDetail.builder()
                     .teacherId(project.getTeacher().getTeacherId())
@@ -1348,9 +1424,11 @@ public class SelectionFlowService {
         Account account = getAccount(accountId);
         Set<String> likedProjectCodes = projectLikeRepository.findProjectCodesByAccountId(accountId).stream()
             .collect(Collectors.toSet());
+        Map<String, ProjectClosure> closureByProjectCode = projectClosureRepository.findAll().stream()
+            .collect(Collectors.toMap(ProjectClosure::getProjectCode, closure -> closure));
         List<Project> allProjects = projectRepository.findAll().stream()
             .filter(p -> p.getStatus() == ProjectStatus.COMPLETED)
-            .filter(p -> p.getPosterUrl() != null && !p.getPosterUrl().isBlank())
+            .filter(p -> !isBlank(showcasePosterUrl(p, closureByProjectCode.get(p.getProjectCode()))))
             .toList();
 
         List<Integer> availableYears = allProjects.stream()
@@ -1372,6 +1450,7 @@ public class SelectionFlowService {
             .filter(p -> year == null || Objects.equals(p.getAcademicYear(), year))
             .sorted(Comparator.comparing(Project::getLikesCount, Comparator.nullsLast(Comparator.reverseOrder())))
             .map(p -> {
+                ProjectClosure closure = closureByProjectCode.get(p.getProjectCode());
                 List<String> teamNames = projectMemberRepository.findByProjectProjectCode(p.getProjectCode()).stream()
                     .map(member -> member.getStudent().getName())
                     .filter(Objects::nonNull)
@@ -1384,7 +1463,7 @@ public class SelectionFlowService {
                 return ShowcaseDashboardResponse.ProjectCard.builder()
                     .projectCode(p.getProjectCode())
                     .title(p.getTitle())
-                    .summary(p.getDescription())
+                    .summary(showcaseSummary(p, closure))
                     .department(p.getTeacher().getDepartment())
                     .supervisor("Prof. " + p.getTeacher().getName())
                     .tags(p.getTags() != null ? p.getTags() : List.of())
@@ -1393,7 +1472,7 @@ public class SelectionFlowService {
                     .likes(p.getLikesCount() != null ? p.getLikesCount() : 0)
                     .liked(liked)
                     .isExcellent(isExcellent)
-                    .cover(p.getPosterUrl())
+                    .cover(showcasePosterUrl(p, closure))
                     .build();
             })
             .toList();
@@ -1947,8 +2026,15 @@ public class SelectionFlowService {
             .closureStatus(status)
             .finalWork(closure == null ? null : toWorkspaceArtifactResponse(closure.getFinalWorkArtifact(), closure))
             .finalPoster(closure == null ? null : toWorkspaceArtifactResponse(closure.getFinalPosterArtifact(), closure))
+            .posterUrl(closure == null ? null : closure.getPosterUrl())
+            .posterOriginalFilename(closure == null ? null : closure.getPosterOriginalFilename())
+            .posterUpdatedByName(closure == null || closure.getPosterUpdatedBy() == null ? null : resolveActorName(closure.getPosterUpdatedBy()))
+            .posterUpdatedAt(closure == null ? null : closure.getPosterUpdatedAt())
             .posterPublishDecision(closure == null ? null : closure.getPosterPublishDecision())
             .posterPublished(closure != null && Boolean.TRUE.equals(closure.getPosterPublished()))
+            .projectSummary(closure == null ? null : closure.getProjectSummary())
+            .summaryUpdatedByName(closure == null || closure.getSummaryUpdatedBy() == null ? null : resolveActorName(closure.getSummaryUpdatedBy()))
+            .summaryUpdatedAt(closure == null ? null : closure.getSummaryUpdatedAt())
             .teacherSurvey(closure == null ? null : closure.getTeacherSurvey())
             .evaluationOpenedAt(closure == null ? null : closure.getEvaluationOpenedAt())
             .finalizedAt(closure == null ? null : closure.getFinalizedAt())
@@ -2467,6 +2553,70 @@ public class SelectionFlowService {
         }
     }
 
+    private Result<Void> saveWorkspacePoster(
+        Account account,
+        Project project,
+        ProjectClosure closure,
+        MultipartFile file,
+        HttpServletRequest request,
+        String actionType
+    ) {
+        if (file == null || file.isEmpty()) {
+            return Result.failure(400, "Please select a file");
+        }
+        if (file.getSize() > 5L * 1024 * 1024) {
+            return Result.failure(400, "File size exceeds 5MB limit");
+        }
+
+        String originalName = sanitizeOriginalFilename(file.getOriginalFilename());
+        String safeProjectCode = sanitizePathSegment(project.getProjectCode());
+        String safeName = "poster_"
+            + account.getAccountId()
+            + "_"
+            + UUID.randomUUID()
+            + resolveUploadExtension(originalName);
+
+        try {
+            Path uploadDir = Paths.get("uploads", "workspace", safeProjectCode);
+            Files.createDirectories(uploadDir);
+            Path targetPath = uploadDir.resolve(safeName);
+            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+
+            closure.setPosterUrl("/uploads/workspace/" + safeProjectCode + "/" + safeName);
+            closure.setPosterOriginalFilename(originalName);
+            closure.setFinalPosterArtifact(null);
+            closure.setPosterUpdatedBy(account);
+            closure.setPosterUpdatedAt(LocalDateTime.now());
+            closure.setPosterPublished(false);
+            closure.setPosterPublishDecision(null);
+            projectClosureRepository.save(closure);
+            operationLogService.log(account.getAccountId(), actionType, project.getProjectCode(), "Workspace poster uploaded", true, request);
+            return Result.success("Workspace poster uploaded", null);
+        } catch (IOException exception) {
+            return Result.failure(500, "Workspace poster upload failed");
+        }
+    }
+
+    private Result<Void> saveWorkspaceSummary(
+        Account account,
+        Project project,
+        ProjectClosure closure,
+        WorkspaceSummaryRequest body,
+        HttpServletRequest request,
+        String actionType
+    ) {
+        String summary = body == null ? null : normalizeNullableText(body.summary());
+        if (summary != null && summary.length() > 300) {
+            return Result.failure(400, "Project summary must be at most 300 characters");
+        }
+        closure.setProjectSummary(summary);
+        closure.setSummaryUpdatedBy(account);
+        closure.setSummaryUpdatedAt(LocalDateTime.now());
+        projectClosureRepository.save(closure);
+        operationLogService.log(account.getAccountId(), actionType, project.getProjectCode(), "Workspace project summary saved", true, request);
+        return Result.success("Workspace project summary saved", null);
+    }
+
     private Project getTeacherOwnedProject(Long teacherId, String projectCode) {
         Project project = projectRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
@@ -2495,16 +2645,16 @@ public class SelectionFlowService {
     }
 
     private ProjectClosure findOrCreateProjectClosure(Project project) {
-        return projectClosureRepository.findById(project.getProjectCode()).orElseGet(() ->
-            projectClosureRepository.save(
-                ProjectClosure.builder()
-                    .project(project)
-                    .projectCode(project.getProjectCode())
-                    .closureStatus(ProjectClosureStatus.OPEN)
-                    .posterPublished(false)
-                    .build()
-            )
-        );
+        return projectClosureRepository.findById(project.getProjectCode()).orElseGet(() -> {
+            ProjectClosure closure = ProjectClosure.builder()
+                .project(project)
+                .projectCode(project.getProjectCode())
+                .closureStatus(ProjectClosureStatus.OPEN)
+                .posterPublished(false)
+                .build();
+            entityManager.persist(closure);
+            return closure;
+        });
     }
 
     private ProjectClosureStatus closureStatus(ProjectClosure closure) {
@@ -2582,8 +2732,8 @@ public class SelectionFlowService {
         if (closure == null || closure.getFinalWorkArtifact() == null) {
             return "A final work artifact must be selected before evaluation can open";
         }
-        if (closure.getFinalPosterArtifact() == null && !Boolean.FALSE.equals(closure.getPosterPublishDecision())) {
-            return "Select a final poster or choose not to publish a poster before evaluation can open";
+        if (isBlank(closure.getPosterUrl()) && !Boolean.FALSE.equals(closure.getPosterPublishDecision())) {
+            return "Upload a final poster or choose not to publish a poster before evaluation can open";
         }
         return null;
     }
@@ -2920,10 +3070,25 @@ public class SelectionFlowService {
     private Project getCompletedShowcaseProject(String projectCode) {
         Project project = projectRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
-        if (project.getStatus() != ProjectStatus.COMPLETED || isBlank(project.getPosterUrl())) {
+        ProjectClosure closure = findProjectClosure(projectCode).orElse(null);
+        if (project.getStatus() != ProjectStatus.COMPLETED || isBlank(showcasePosterUrl(project, closure))) {
             throw new IllegalArgumentException("Showcase project not found");
         }
         return project;
+    }
+
+    private String showcasePosterUrl(Project project, ProjectClosure closure) {
+        if (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl())) {
+            return closure.getPosterUrl();
+        }
+        return project == null ? null : project.getPosterUrl();
+    }
+
+    private String showcaseSummary(Project project, ProjectClosure closure) {
+        if (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getProjectSummary())) {
+            return closure.getProjectSummary();
+        }
+        return project == null ? null : project.getDescription();
     }
 
     private boolean isBlank(String value) {

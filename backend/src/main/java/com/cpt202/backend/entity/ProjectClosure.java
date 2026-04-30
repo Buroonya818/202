@@ -49,12 +49,37 @@ public class ProjectClosure {
     @JoinColumn(name = "final_poster_artifact_id")
     private ProjectArtifact finalPosterArtifact;
 
+    // Current outcome model: one shared poster plus one 300-character summary lives here.
+    // ProjectArtifact remains for final work and old generic uploads, not for the poster outcome.
+    @Column(name = "poster_url", length = 500)
+    private String posterUrl;
+
+    @Column(name = "poster_original_filename", length = 255)
+    private String posterOriginalFilename;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "poster_updated_by_account_id")
+    private Account posterUpdatedBy;
+
+    @Column(name = "poster_updated_at")
+    private LocalDateTime posterUpdatedAt;
+
     @Column(name = "poster_publish_decision")
     private Boolean posterPublishDecision;
 
     @Builder.Default
     @Column(name = "poster_published", nullable = false)
     private Boolean posterPublished = false;
+
+    @Column(name = "project_summary", length = 300)
+    private String projectSummary;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "summary_updated_by_account_id")
+    private Account summaryUpdatedBy;
+
+    @Column(name = "summary_updated_at")
+    private LocalDateTime summaryUpdatedAt;
 
     @Lob
     @Convert(converter = JpaConverterJson.class)

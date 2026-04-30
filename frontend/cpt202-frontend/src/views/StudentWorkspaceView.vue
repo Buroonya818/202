@@ -4,31 +4,12 @@
       <div class="hero-copy">
         <span class="eyebrow">Student Workspace</span>
         <h2>Project Studio</h2>
-        <p>Your active project, supervisor feedback, final submissions, poster candidates, and exit requests live here.</p>
+        <p>Your active project, supervisor feedback, final work, shared outcome poster, summary, and exit requests live here.</p>
       </div>
       <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
         <el-icon><Refresh /></el-icon>
       </button>
     </header>
-
-    <div class="status-ribbon">
-      <article class="ribbon-item tone-blue">
-        <span>Project</span>
-        <strong>{{ workspace.summary?.activeProjectCount ? 'Active' : 'None' }}</strong>
-      </article>
-      <article class="ribbon-item tone-peach">
-        <span>Submission</span>
-        <strong>{{ submissionSummary }}</strong>
-      </article>
-      <article class="ribbon-item tone-purple">
-        <span>Poster</span>
-        <strong>{{ posterSummary }}</strong>
-      </article>
-      <article class="ribbon-item tone-sage">
-        <span>Exit</span>
-        <strong>{{ workspace.summary?.pendingTerminationCount ? 'Pending' : 'Clear' }}</strong>
-      </article>
-    </div>
 
     <div v-if="loading" class="state-card">Loading workspace...</div>
 
@@ -94,6 +75,32 @@
           </div>
         </div>
 
+        <ProjectOutcomePanel
+          eyebrow="Shared Outcome"
+          title="Final Showcase"
+          description="This poster and 300-character summary are shared with your supervisor and can later appear on the project detail page."
+          :poster-url="project.closure?.posterUrl || ''"
+          :poster-filename="project.closure?.posterOriginalFilename || ''"
+          :poster-updated-by="project.closure?.posterUpdatedByName || ''"
+          :poster-updated-at="project.closure?.posterUpdatedAt || ''"
+          :project-summary="project.closure?.projectSummary || ''"
+          :summary-updated-by="project.closure?.summaryUpdatedByName || ''"
+          :summary-updated-at="project.closure?.summaryUpdatedAt || ''"
+          :published="!!project.closure?.posterPublished"
+          :publication-decision="project.closure?.posterPublishDecision"
+          :editable="true"
+          :compact="true"
+          :upload-disabled="!canUploadProject(project)"
+          :uploading-poster="uploadingPosterProjectCode === project.projectCode"
+          :saving-summary="savingSummaryProjectCode === project.projectCode"
+          poster-empty-title="No poster uploaded yet"
+          poster-empty-text="Upload the shared final poster when your project outcome is ready."
+          summary-empty-text="No project summary has been added yet."
+          summary-placeholder="Describe the final result in 300 characters or fewer."
+          @upload-poster="uploadPoster(project, $event)"
+          @save-summary="saveProjectSummary(project, $event)"
+        />
+
         <div class="workspace-grid">
           <section class="tool-card">
             <div>
@@ -108,23 +115,6 @@
               </label>
               <a v-if="project.closure?.finalWork?.fileUrl" class="text-link" :href="project.closure.finalWork.fileUrl" target="_blank" rel="noreferrer">
                 Open File
-              </a>
-            </div>
-          </section>
-
-          <section class="tool-card">
-            <div>
-              <span class="tool-label">Poster Candidate</span>
-              <h4>{{ posterText(project) }}</h4>
-              <p>{{ posterHelpText(project) }}</p>
-            </div>
-            <div class="action-row">
-              <label class="secondary-btn" :class="{ disabled: !canUploadProject(project) }">
-                Upload Poster
-                <input type="file" hidden :disabled="!canUploadProject(project)" @change="uploadArtifact(project, 'POSTER', $event)" />
-              </label>
-              <a v-if="project.closure?.finalPoster?.fileUrl" class="text-link" :href="project.closure.finalPoster.fileUrl" target="_blank" rel="noreferrer">
-                Open Poster
               </a>
             </div>
           </section>
@@ -224,6 +214,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Lock, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import ProjectOutcomePanel from '@/components/ProjectOutcomePanel.vue'
 import api from '@/lib/api'
 
 const loading = ref(false)
@@ -238,6 +229,8 @@ const submittingTermination = ref(false)
 const evaluationDialog = ref(false)
 const evaluationError = ref(false)
 const submittingEvaluation = ref(false)
+const uploadingPosterProjectCode = ref('')
+const savingSummaryProjectCode = ref('')
 const selectedProject = ref(null)
 const evaluationForm = reactive({
   rating: 0,
@@ -246,19 +239,6 @@ const evaluationForm = reactive({
     workflow: '',
     suggestions: ''
   }
-})
-
-const submissionSummary = computed(() => {
-  if (!activeProjects.value.length) return 'None'
-  if (activeProjects.value.some((project) => project.closure?.finalWork)) return 'Submitted'
-  return 'Pending'
-})
-
-const posterSummary = computed(() => {
-  if (!activeProjects.value.length) return 'None'
-  if (activeProjects.value.some((project) => project.closure?.posterPublished)) return 'Published'
-  if (activeProjects.value.some((project) => project.closure?.finalPoster)) return 'Selected'
-  return 'Pending'
 })
 
 async function fetchWorkspace() {
@@ -292,21 +272,6 @@ function canUploadProject(project) {
 
 function artifactName(artifact) {
   return artifact?.originalFilename || artifact?.fileUrl || 'No file selected'
-}
-
-function posterText(project) {
-  const closure = project.closure || {}
-  if (closure.posterPublished) return artifactName(closure.finalPoster)
-  if (closure.posterPublishDecision === false) return 'Teacher chose not to publish a poster.'
-  return artifactName(closure.finalPoster)
-}
-
-function posterHelpText(project) {
-  const closure = project.closure || {}
-  if (closure.posterPublished) return 'This poster is published by your supervisor.'
-  if (closure.posterPublishDecision === false) return 'The poster will remain private for this project.'
-  if (closure.finalPoster) return 'A poster candidate is selected for supervisor review.'
-  return 'Upload a poster candidate for supervisor selection.'
 }
 
 function exitTitle(project) {
@@ -345,8 +310,13 @@ function projectSteps(project) {
     { label: 'Work', text: closure.finalWork ? 'Submitted' : 'Pending', done: !!closure.finalWork },
     {
       label: 'Poster',
-      text: closure.posterPublished ? 'Published' : closure.finalPoster ? 'Selected' : closure.posterPublishDecision === false ? 'Private' : 'Pending',
-      done: !!closure.finalPoster || closure.posterPublishDecision === false
+      text: closure.posterPublished ? 'Published' : closure.posterUrl ? 'Uploaded' : closure.posterPublishDecision === false ? 'Private' : 'Pending',
+      done: !!closure.posterUrl || closure.posterPublishDecision === false
+    },
+    {
+      label: 'Summary',
+      text: closure.projectSummary ? 'Added' : 'Pending',
+      done: !!closure.projectSummary
     },
     {
       label: 'Exit',
@@ -383,6 +353,39 @@ async function uploadArtifact(project, artifactType, event) {
     await fetchWorkspace()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Artifact upload failed.')
+  }
+}
+
+async function uploadPoster(project, file) {
+  if (!file) return
+  const formData = new FormData()
+  formData.append('file', file)
+  uploadingPosterProjectCode.value = project.projectCode
+  try {
+    await api.post(`/flow/student/workspace/projects/${project.projectCode}/poster`, formData)
+    ElMessage.success('Outcome poster uploaded.')
+    await fetchWorkspace()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Poster upload failed.')
+  } finally {
+    uploadingPosterProjectCode.value = ''
+  }
+}
+
+async function saveProjectSummary(project, summary) {
+  if (summary.length > 300) {
+    ElMessage.warning('Project summary must be at most 300 characters.')
+    return
+  }
+  savingSummaryProjectCode.value = project.projectCode
+  try {
+    await api.put(`/flow/student/workspace/projects/${project.projectCode}/summary`, { summary })
+    ElMessage.success('Project summary saved.')
+    await fetchWorkspace()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Project summary save failed.')
+  } finally {
+    savingSummaryProjectCode.value = ''
   }
 }
 
@@ -500,7 +503,6 @@ onMounted(fetchWorkspace)
 
 .eyebrow,
 .tool-label,
-.ribbon-item span,
 .feedback-card span {
   color: var(--coral);
   font-size: 12px;
@@ -536,13 +538,6 @@ onMounted(fetchWorkspace)
   line-height: 1.6;
 }
 
-.status-ribbon {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.ribbon-item,
 .workspace-card,
 .state-card,
 .tool-card,
@@ -551,35 +546,6 @@ onMounted(fetchWorkspace)
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 22px;
-}
-
-.ribbon-item {
-  display: grid;
-  gap: 10px;
-  min-height: 112px;
-  padding: 20px;
-}
-
-.ribbon-item strong {
-  color: var(--heading);
-  font-size: 26px;
-  line-height: 1;
-}
-
-.ribbon-item.tone-blue {
-  background: var(--blue-soft);
-}
-
-.ribbon-item.tone-peach {
-  background: #fff1ea;
-}
-
-.ribbon-item.tone-purple {
-  background: var(--purple-soft);
-}
-
-.ribbon-item.tone-sage {
-  background: var(--sage-soft);
 }
 
 .project-stack {
@@ -698,7 +664,7 @@ onMounted(fetchWorkspace)
 
 .mini-status-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
 }
 
@@ -741,16 +707,20 @@ onMounted(fetchWorkspace)
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
 .tool-card {
-  display: grid;
-  align-content: space-between;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 18px;
-  min-height: 190px;
   padding: 18px;
+}
+
+.tool-card > div:first-child {
+  min-width: 0;
 }
 
 .tool-card h4 {
@@ -917,11 +887,6 @@ button:disabled {
 }
 
 @media (max-width: 1180px) {
-  .workspace-grid,
-  .status-ribbon {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .mini-status-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -938,9 +903,12 @@ button:disabled {
   }
 
   .workspace-grid,
-  .status-ribbon,
   .mini-status-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tool-card {
+    display: grid;
   }
 
   .workspace-card {

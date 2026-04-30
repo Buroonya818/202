@@ -34,6 +34,7 @@ import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
 import com.cpt202.backend.dto.flow.TerminationRequest;
 import com.cpt202.backend.dto.flow.WorkspaceArtifactResponse;
+import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
 import com.cpt202.backend.enums.ProjectArtifactType;
 import java.util.List;
 import com.cpt202.backend.service.SelectionFlowService;
@@ -44,6 +45,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -136,6 +138,24 @@ public class SelectionFlowController {
         @RequestParam("file") MultipartFile file
     ) {
         return selectionFlowService.uploadStudentWorkspaceArtifact(getCurrentAccountId(request), projectCode, artifactType, file, request);
+    }
+
+    @PostMapping(path = "/student/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<Void> uploadStudentWorkspacePoster(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @RequestParam("file") MultipartFile file
+    ) {
+        return selectionFlowService.uploadStudentWorkspacePoster(getCurrentAccountId(request), projectCode, file, request);
+    }
+
+    @PutMapping("/student/workspace/projects/{projectCode}/summary")
+    public Result<Void> saveStudentWorkspaceSummary(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @RequestBody WorkspaceSummaryRequest body
+    ) {
+        return selectionFlowService.saveStudentWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
     }
 
     @PostMapping("/student/workspace/projects/{projectCode}/evaluation")
@@ -301,6 +321,24 @@ public class SelectionFlowController {
         @RequestParam("file") MultipartFile file
     ) {
         return selectionFlowService.uploadTeacherWorkspaceArtifact(getCurrentAccountId(request), projectCode, artifactType, file, request);
+    }
+
+    @PostMapping(path = "/teacher/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<Void> uploadTeacherWorkspacePoster(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @RequestParam("file") MultipartFile file
+    ) {
+        return selectionFlowService.uploadTeacherWorkspacePoster(getCurrentAccountId(request), projectCode, file, request);
+    }
+
+    @PutMapping("/teacher/workspace/projects/{projectCode}/summary")
+    public Result<Void> saveTeacherWorkspaceSummary(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @RequestBody WorkspaceSummaryRequest body
+    ) {
+        return selectionFlowService.saveTeacherWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
     }
 
     @PostMapping("/teacher/workspace/projects/{projectCode}/artifacts/{artifactId}/final")
