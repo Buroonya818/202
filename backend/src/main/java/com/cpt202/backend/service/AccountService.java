@@ -337,14 +337,23 @@ public class AccountService {
         }
 
         Account account = accountOptional.get();
+        String avatarFolder;
+        if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
+            avatarFolder = "students";
+        } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
+            avatarFolder = "teachers";
+        } else {
+            return Result.failure(400, "Only student and teacher accounts can upload avatars");
+        }
+
         try {
-            Path uploadDir = Paths.get("uploads", "avatars");
+            Path uploadDir = Paths.get("uploads", "avatars", avatarFolder);
             Files.createDirectories(uploadDir);
             String extension = originalName.substring(originalName.lastIndexOf("."));
             String safeName = accountId + "_" + UUID.randomUUID() + extension;
             Path targetPath = uploadDir.resolve(safeName);
             Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-            String publicUrl = "/uploads/avatars/" + safeName;
+            String publicUrl = "/uploads/avatars/" + avatarFolder + "/" + safeName;
 
             if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
                 account.getStudent().setAvatarUrl(publicUrl);

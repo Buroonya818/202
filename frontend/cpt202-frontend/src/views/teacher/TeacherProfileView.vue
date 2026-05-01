@@ -53,7 +53,7 @@
     <el-dialog v-model="cropDialogVisible" width="520px" title="Crop Avatar">
       <div class="crop-dialog-body">
         <img v-if="cropPreview" :src="cropPreview" alt="crop preview" class="crop-preview-image">
-        <p class="muted">The image will be cropped to a square and stored in the database.</p>
+        <p class="muted">The image will be cropped to a square and uploaded as your profile photo.</p>
       </div>
       <template #footer>
         <el-button @click="cancelCrop">Cancel</el-button>
@@ -118,12 +118,25 @@ function cancelCrop() {
 
 async function confirmCrop() {
   try {
-    profile.avatarUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
+    const croppedDataUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
+    const responseBlob = await fetch(croppedDataUrl)
+    const blob = await responseBlob.blob()
+    const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' })
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await api.post('/auth/profile/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    const info = response.data?.data || {}
+    userStore.setUserInfo(info)
+    localStorage.setItem('user-info', JSON.stringify(info))
+    profile.avatarUrl = info.avatarUrl || ''
     profile.removeAvatar = false
     cropDialogVisible.value = false
-    ElMessage.info('Photo selected. Click Save Profile to apply changes.')
+    ElMessage.success('Profile photo uploaded.')
   } catch {
-    ElMessage.error('Avatar crop failed.')
+    ElMessage.error('Avatar upload failed.')
   }
 }
 
