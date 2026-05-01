@@ -23,6 +23,8 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Recent Changes
 
+- 2026-05-01: Deleted a single unused teacher settings duplicate: `frontend/cpt202-frontend/src/views/teacher/TeacherSettingsView.vue`. Pre-delete checks confirmed `/teacher/settings` routes to active root `frontend/cpt202-frontend/src/views/TeacherSettingsView.vue`; teacher dashboard/settings navigation only points to `/teacher/settings`; no active source imports `views/teacher/TeacherSettingsView.vue`; workflow references list the root settings view as the current route implementation. The duplicate used the same `/auth/me` and `/auth/profile` APIs as the active page, with no seed/test/runtime dependency. Classification: `A_SAFE_DELETE`. Verification: `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning. Keep active routed root `TeacherSettingsView.vue`.
+
 - 2026-05-01: Deleted a single old root teacher applications duplicate: `frontend/cpt202-frontend/src/views/TeacherApplicationsView.vue`. Pre-delete checks confirmed the active `/teacher/applications` route imports `frontend/cpt202-frontend/src/views/teacher/TeacherApplicationsView.vue`; no active source imports the root duplicate; backend API/tests/seed references are endpoint-level only and do not reference the old view; memory says older root teacher files must be verified before deletion while current cleanup notes list this file as a candidate. Workflow history also records `views/TeacherApplicationsView.vue` as the old duplicate planned for physical deletion, with active work continuing in `views/teacher/TeacherApplicationsView.vue`. Classification: `A_SAFE_DELETE`. Verification: `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning. Keep the active routed `frontend/cpt202-frontend/src/views/teacher/TeacherApplicationsView.vue`.
 
 - 2026-05-01: Formalized the autonomous cleanup process in `ai_memory/development_workflow.md`. Added the `Autonomous Cleanup Loop` section covering rule-only cleanup, preferred read-only audit automation, the ban on source-code auto-delete scripts, evidence-matrix expectations, focused verification/commit behavior, and session sealing when context grows long. No source code changed.
@@ -105,5 +107,5 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Next Recommended Step
 
-Continue with one small cleanup pass at a time. Good next candidates are read-only audits of remaining teacher duplicates, such as `frontend/cpt202-frontend/src/views/teacher/TeacherSettingsView.vue` or `frontend/cpt202-frontend/src/views/teacher/TeacherWorkspaceView.vue`; do not delete active routed root `TeacherSettingsView.vue` / `TeacherWorkspaceView.vue`.
+Continue with one small cleanup pass at a time. A good next candidate is a read-only audit of `frontend/cpt202-frontend/src/views/teacher/TeacherWorkspaceView.vue`; do not delete active routed root `TeacherWorkspaceView.vue`.
 
