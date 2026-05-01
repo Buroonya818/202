@@ -1,6 +1,6 @@
 # Development Workflow For AI Agents
 
-Last updated: 2026-05-01
+Last updated: 2026-05-02
 
 This file explains how AI agents should be used in this project.
 
@@ -43,6 +43,24 @@ When implementing:
 - Prefer existing project patterns over new abstractions.
 - Do not move active paths unless the task explicitly requires it.
 - Do not revert unrelated dirty changes.
+
+## Module Ownership Refactor Loop
+
+When the user asks to split work by teammate/PBI module, treat it as a scoped refactor and product-boundary discussion, not as ordinary cleanup. The goal is to make each person's area easy to find while preserving running behavior.
+
+Use this loop before any formal module split:
+
+1. Discuss the module boundary with the user before moving files. List the features included in this module, the features explicitly excluded, and any ambiguous features that need a decision.
+2. During that discussion, identify code or behavior that may be discarded, simplified, or completed later. Do not delete or rewrite it automatically unless it is separately classified as safe under the cleanup rules.
+3. Map the current implementation: frontend routes/views/components/API helpers/stores, backend controllers/services/DTOs/entities/repositories/tests, and any seed/runtime/database dependencies.
+4. Prefer a visible per-module frontend folder such as `frontend/cpt202-frontend/src/views/moduleX/` for that module's pages, dialogs, and local API helpers when they are owned by one module.
+5. Prefer a visible per-module backend package such as `backend/src/main/java/com/cpt202/backend/moduleX/`, with subpackages like `controller/` and `service/`, for that module's owned backend entry points and logic.
+6. Keep shared entities, repositories, DTOs, utilities, policies, and cross-module services in shared locations unless there is a clear ownership reason and verification plan for moving them.
+7. Keep role boundaries clear. Student, teacher, and admin behavior should use role-specific controllers/services when their workflows differ; shared helpers are acceptable only when they remove real duplication without hiding role-specific rules.
+8. Move one module at a time. Do not combine module splitting with unrelated frontend cleanup, backend cleanup, database redesign, or runtime-data changes.
+9. Preserve public API paths and business behavior by default. Changing endpoints, database structure, or workflow rules requires explicit user approval for that pass.
+10. Verify with the business flow affected by the module. For docs-only module planning, run a diff/status sanity check; for code movement, run build/compile plus focused tests or smoke tests where available.
+11. Update memory after the pass with the module boundary, new folder/package paths, verification, deferred cleanup candidates, and remaining risks.
 
 ## Incremental Cleanup Guardrails
 

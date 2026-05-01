@@ -35,6 +35,10 @@ Active AI workflow files:
 - `工作流指挥文件/fixbug.md`
 - `工作流指挥文件/开发AI任务单模板.md`
 
+Stable module refactor convention:
+
+- When splitting teammate/PBI-owned modules, discuss and agree the module's included/excluded features before moving code. Prefer one visible frontend folder such as `frontend/cpt202-frontend/src/views/moduleX/` and one visible backend package such as `backend/src/main/java/com/cpt202/backend/moduleX/` for code owned by that module. Keep shared entities/repositories/utilities in shared locations unless a separate refactor is approved.
+
 ## Tech Stack
 
 Backend:
