@@ -80,6 +80,7 @@ Other important areas:
 - `AuthController.java` and `AccountService.java`: login, registration, profile, uploads.
 - `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
 - `Module4StudentController.java` and `Module4StudentService.java`: module 4 read-only project search/detail behavior; retired request/create/withdraw endpoints were removed on 2026-05-01.
+- `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path.
 - `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
 - Avatar uploads use the backend `uploads/avatars/` root with role subfolders: `students/` and `teachers/`. The database stores the resulting `/uploads/avatars/{students|teachers}/...` URL string in `Student.avatarUrl` or `Teacher.avatarUrl`.
 - Database structure is entity-led with H2 `ddl-auto=update`. `ProjectClosure` currently owns the single shared Workspace outcome poster and 300-character summary; `ProjectArtifact` remains for final work/generic uploaded files.

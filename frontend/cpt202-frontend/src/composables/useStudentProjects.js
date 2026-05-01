@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import api from '@/lib/api'
 import { createStudentFlowHelpers } from '@/composables/studentFlowShared'
 
-export function useStudentProjects(endpoint = '/flow/student/projects') {
+export function useStudentProjects(endpoint = '/browse-projects/student/projects') {
   const projectsData = ref({})
 
   async function fetchProjects(params = {}) {

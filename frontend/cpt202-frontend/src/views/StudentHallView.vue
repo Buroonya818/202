@@ -317,7 +317,7 @@ async function submitApplication() {
 
   submitting.value = true
   try {
-    const response = await api.post('/flow/student/applications', {
+    const response = await api.post('/browse-projects/student/applications', {
       projectCode: selectedProject.value.projectCode,
       selectedResumeUrl: applicationForm.selectedResumeUrl,
       motivation: applicationForm.motivation,
@@ -336,10 +336,10 @@ async function submitApplication() {
 async function toggleFavorite(project) {
   try {
     if (project.favorited) {
-      const response = await api.delete(`/flow/student/favorites/${project.projectCode}`)
+      const response = await api.delete(`/browse-projects/student/favorites/${project.projectCode}`)
       ElMessage.success(response.data?.message || '已取消收藏。')
     } else {
-      const response = await api.post(`/flow/student/favorites/${project.projectCode}`)
+      const response = await api.post(`/browse-projects/student/favorites/${project.projectCode}`)
       ElMessage.success(response.data?.message || '已加入收藏。')
     }
     await fetchDashboard(apiFilters.value)

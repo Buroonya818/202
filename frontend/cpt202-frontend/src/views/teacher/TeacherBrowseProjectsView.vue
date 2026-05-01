@@ -144,7 +144,7 @@ const {
   displayList,
   teacherLine,
   formatDate
-} = useStudentProjects('/flow/teacher/projects/browse')
+} = useStudentProjects('/browse-projects/teacher/projects')
 
 const apiFilters = computed(() => ({
   keyword: filters.keyword || undefined,
