@@ -121,5 +121,5 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Next Recommended Step
 
-Seal point after the root generated-dependency cleanup commit. Next session should start by rereading `AGENTS.md` and `ai_memory/*`, running `git status --short`, then choosing one fresh topic only. Good next audits: old root agent docs via `ai_memory/legacy_docs.md`, tracked workflow `.log` artifacts as possible `B_ARCHIVE_OR_DELETE_LATER`, or remaining generated folders if they are actually tracked. Do not touch `vue/`, `新版PBI/`, database/runtime/uploads/H2 files, or backend Module4 without explicit discussion.
+Seal point after generated/tooling cleanup commits. Next session should start by rereading `AGENTS.md` and `ai_memory/*`, running `git status --short`, then choosing one fresh topic only. Current automatic `A_SAFE_DELETE` candidates look mostly exhausted. Remaining likely topics need user confirmation first: old root agent docs via `ai_memory/legacy_docs.md` are `B_ARCHIVE_OR_DELETE_LATER`, and tracked `backend/data` / `backend/uploads` are `D_DATABASE_OR_RUNTIME_RISK`. Do not touch `vue/`, `新版PBI/`, database/runtime/uploads/H2 files, active tests, or backend Module4 without explicit discussion.
 
