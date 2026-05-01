@@ -1,7 +1,5 @@
 package com.cpt202.backend.service;
 
-import com.cpt202.backend.dto.module4.CreateProjectRequestRequest;
-import com.cpt202.backend.dto.module4.ProjectRequestResponse;
 import com.cpt202.backend.dto.module4.ProjectSearchCriteria;
 import com.cpt202.backend.dto.module4.ProjectSearchCriteriaResponse;
 import com.cpt202.backend.dto.module4.ProjectSearchFacetsResponse;
@@ -9,20 +7,14 @@ import com.cpt202.backend.dto.module4.ProjectTopicDetailResponse;
 import com.cpt202.backend.dto.module4.ProjectTopicSearchResponse;
 import com.cpt202.backend.dto.module4.ProjectTopicSummaryResponse;
 import com.cpt202.backend.entity.Account;
-import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
-import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.enums.AccountIdentity;
-import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.exception.Module4ApiException;
-import com.cpt202.backend.policy.ProjectRequestStatePolicy;
 import com.cpt202.backend.policy.ProjectTopicStatePolicy;
 import com.cpt202.backend.repository.AccountRepository;
-import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -30,10 +22,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.TreeSet;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,27 +41,18 @@ public class Module4StudentService {
     );
 
     private final ProjectRepository projectRepository;
-    private final ApplicationRepository applicationRepository;
     private final AccountRepository accountRepository;
-    private final int maxActiveRequests;
     private final int defaultPageSize;
     private final int maxPageSize;
-    private final ActionRateLimitService actionRateLimitService;
 
     public Module4StudentService(
         ProjectRepository projectRepository,
-        ApplicationRepository applicationRepository,
         AccountRepository accountRepository,
-        ActionRateLimitService actionRateLimitService,
-        @Value("${app.module4.max-active-requests:5}") int maxActiveRequests,
         @Value("${app.module4.default-page-size:10}") int defaultPageSize,
         @Value("${app.module4.max-page-size:50}") int maxPageSize
     ) {
         this.projectRepository = projectRepository;
-        this.applicationRepository = applicationRepository;
         this.accountRepository = accountRepository;
-        this.actionRateLimitService = actionRateLimitService;
-        this.maxActiveRequests = maxActiveRequests;
         this.defaultPageSize = defaultPageSize;
         this.maxPageSize = maxPageSize;
     }
@@ -131,35 +112,6 @@ public class Module4StudentService {
         return toDetailResponse(project);
     }
 
-    @Transactional
-    public ProjectRequestResponse createRequest(CreateProjectRequestRequest requestPayload, HttpServletRequest request) {
-        throw Module4ApiException.gone(
-            "module4_request_entry_retired",
-            "This request endpoint has been retired.",
-            List.of("path=/api/module4/student/requests"),
-            "Submit new applications through /api/flow/student/applications instead."
-        );
-    }
-
-    public List<ProjectRequestResponse> getMyRequests(HttpServletRequest request) {
-        throw Module4ApiException.gone(
-            "module4_request_entry_retired",
-            "This request history endpoint has been retired.",
-            List.of("path=/api/module4/student/requests/me"),
-            "Read application history through /api/flow/student/dashboard instead."
-        );
-    }
-
-    @Transactional
-    public ProjectRequestResponse withdrawRequest(Long requestId, HttpServletRequest request) {
-        throw Module4ApiException.gone(
-            "module4_request_entry_retired",
-            "This withdraw endpoint has been retired.",
-            List.of("path=/api/module4/student/requests/" + requestId + "/withdraw"),
-            "Withdraw applications through /api/flow/student/applications/{applicationId}/withdraw instead."
-        );
-    }
-
     private Account requireStudent(HttpServletRequest request) {
         Object rawAccountId = request.getAttribute("currentAccountId");
         if (!(rawAccountId instanceof Number number)) {
@@ -188,18 +140,6 @@ public class Module4StudentService {
             );
         }
         return account;
-    }
-
-    private Student requireStudentProfile(Account account) {
-        if (account.getStudent() == null) {
-            throw Module4ApiException.forbidden(
-                "access_denied",
-                "The current student account is missing its linked student profile.",
-                List.of("accountId=" + account.getAccountId()),
-                "Repair the student account linkage before using Module 4."
-            );
-        }
-        return account.getStudent();
     }
 
     private ResolvedCriteria resolve(ProjectSearchCriteria criteria) {
@@ -277,39 +217,6 @@ public class Module4StudentService {
         return new ArrayList<>(sorted);
     }
 
-    private void validateResumeRef(String selectedResumeRef) {
-        if (selectedResumeRef == null || !selectedResumeRef.startsWith("resume://")) {
-            throw Module4ApiException.badRequest(
-                "resume_ref_invalid",
-                "Resume reference must use the placeholder format resume://{owner}/{label}.",
-                List.of("selectedResumeRef=" + selectedResumeRef),
-                "Choose a valid resume reference before submitting the request."
-            );
-        }
-        String remainder = selectedResumeRef.substring("resume://".length());
-        int index = remainder.indexOf('/');
-        if (index <= 0 || index == remainder.length() - 1) {
-            throw Module4ApiException.badRequest(
-                "resume_ref_invalid",
-                "Resume reference format is incomplete.",
-                List.of("selectedResumeRef=" + selectedResumeRef),
-                "Use a reference like resume://your-username/default."
-            );
-        }
-    }
-
-    private void validateResumeOwnership(Account account, Student student, String selectedResumeRef) {
-        String owner = selectedResumeRef.substring("resume://".length(), selectedResumeRef.indexOf('/', "resume://".length()));
-        if (!owner.equalsIgnoreCase(account.getUsername()) && !owner.equals(String.valueOf(student.getStudentId()))) {
-            throw Module4ApiException.forbidden(
-                "resume_not_owned_by_student",
-                "The selected resume reference does not belong to the current student.",
-                List.of("resumeOwner=" + owner, "currentStudent=" + account.getUsername()),
-                "Choose one of your own resume references and submit again."
-            );
-        }
-    }
-
     private void validateProjectAvailability(Project project) {
         if (!ProjectTopicStatePolicy.canStudentApply(project.getStatus())) {
             throw Module4ApiException.conflict(
@@ -317,44 +224,6 @@ public class Module4StudentService {
                 "This project is no longer open for application.",
                 List.of("projectStatus=" + project.getStatus().name()),
                 "Return to the search results and choose another available topic."
-            );
-        }
-    }
-
-    private void validateStudentEligibility(Student student, Project project) {
-        if (applicationRepository.existsByStudentStudentIdAndStatusIn(
-            student.getStudentId(),
-            List.of(ApplicationStatus.ACCEPTED, ApplicationStatus.PROVISIONAL_ACCEPTED)
-        )) {
-            throw Module4ApiException.conflict(
-                "accepted_project_exists",
-                "You already have an accepted project request.",
-                List.of("studentId=" + student.getStudentId()),
-                "Review your accepted topic before creating a new request."
-            );
-        }
-        if (applicationRepository.existsByStudentStudentIdAndProjectProjectCode(student.getStudentId(), project.getProjectCode())) {
-            throw Module4ApiException.conflict(
-                "duplicate_request",
-                "You already have a request for this topic.",
-                List.of("projectId=" + project.getProjectCode()),
-                "Review your request history or choose another available topic."
-            );
-        }
-        long activeRequests = applicationRepository.countByStudentStudentIdAndStatusIn(
-            student.getStudentId(),
-            List.of(
-                ApplicationStatus.PENDING,
-                ApplicationStatus.PROVISIONAL_ACCEPTED,
-                ApplicationStatus.ACCEPTED
-            )
-        );
-        if (activeRequests >= maxActiveRequests) {
-            throw Module4ApiException.conflict(
-                "request_limit_exceeded",
-                "You have reached the maximum number of active requests.",
-                List.of("activeRequests=" + activeRequests, "limit=" + maxActiveRequests),
-                "Withdraw a pending request or wait for a decision before applying again."
             );
         }
     }
@@ -395,27 +264,6 @@ public class Module4StudentService {
             .allowedStudentActions(ProjectTopicStatePolicy.allowedStudentActions(project.getStatus()))
             .createdAt(project.getCreatedAt())
             .updatedAt(project.getUpdatedAt())
-            .build();
-    }
-
-    private ProjectRequestResponse toRequestResponse(Application application) {
-        return ProjectRequestResponse.builder()
-            .id(application.getApplicationId())
-            .projectId(application.getProject().getProjectCode())
-            .projectTitle(application.getProject().getTitle())
-            .cycleCode(getCycleCode(application.getProject()))
-            .status(application.getStatus())
-            .selectedResumeRef(application.getSelectedResumeRef())
-            .selectedResumeLabel(application.getSelectedResumeLabel())
-            .motivation(application.getMotivation())
-            .note(application.getNote())
-            .createdAt(application.getCreatedAt())
-            .updatedAt(application.getUpdatedAt())
-            .withdrawnAt(application.getWithdrawnAt())
-            .canWithdraw(ProjectRequestStatePolicy.canWithdraw(application.getStatus()))
-            .statusMessage(ProjectRequestStatePolicy.statusMessage(application.getStatus()))
-            .statusBadgeTone(ProjectRequestStatePolicy.badgeTone(application.getStatus()))
-            .allowedStudentActions(ProjectRequestStatePolicy.allowedStudentActions(application.getStatus()))
             .build();
     }
 
@@ -559,20 +407,6 @@ public class Module4StudentService {
         return resolved;
     }
 
-    private NormalizedRequest normalizeRequestPayload(CreateProjectRequestRequest request) {
-        return new NormalizedRequest(
-            normalize(request.getProjectId()),
-            normalize(request.getSelectedResumeRef()),
-            normalize(request.getSelectedResumeLabel()),
-            normalize(request.getMotivation()),
-            normalize(request.getNote())
-        );
-    }
-
-    private String truncate(String value, int maxLength) {
-        return value == null || value.length() <= maxLength ? value : value.substring(0, maxLength);
-    }
-
     private record ResolvedCriteria(
         String keyword,
         String topicArea,
@@ -582,15 +416,6 @@ public class Module4StudentService {
         String sortDirection,
         int page,
         int pageSize
-    ) {
-    }
-
-    private record NormalizedRequest(
-        String projectId,
-        String selectedResumeRef,
-        String selectedResumeLabel,
-        String motivation,
-        String note
     ) {
     }
 }

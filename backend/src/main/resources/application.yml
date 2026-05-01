@@ -25,6 +25,5 @@ app:
   seed:
     reset-on-startup: true
   module4:
-    max-active-requests: 5
     default-page-size: 10
     max-page-size: 50
