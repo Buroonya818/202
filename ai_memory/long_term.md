@@ -77,7 +77,7 @@ Main flow files:
 
 Other important areas:
 
-- `modules/module1auth/`: Module 1 authentication/account-entry boundary. It owns registration, login/logout, `/auth/me`, password hint behavior, security-question password recovery, and role-routing data returned from login. Public paths still use `/api/auth/...`.
+- `module1/`: Module 1 authentication/account-entry boundary. It owns registration, login/logout, `/auth/me`, password hint behavior, security-question password recovery, and role-routing data returned from login. Public paths still use `/api/auth/...`.
 - `AccountProfileController.java` and `AccountService.java`: logged-in account profile/update/upload behavior. This is not part of Module 1 ownership even though the public path still starts with `/api/auth/profile...`.
 - `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
 - `Module4StudentController.java` and `Module4StudentService.java`: module 4 read-only project search/detail behavior; retired request/create/withdraw endpoints were removed on 2026-05-01.
@@ -94,7 +94,7 @@ Student side:
 - `StudentHomeView.vue`, `StudentHallView.vue`, `StudentFavoritesView.vue`, `StudentTrackerView.vue`, `StudentOfferView.vue`: main student flow pages.
 - `StudentProjectDetailView.vue`: shared project detail page.
 - student composables under `frontend/cpt202-frontend/src/composables/`.
-- `frontend/cpt202-frontend/src/modules/module1-auth/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
+- `frontend/cpt202-frontend/src/views/module1/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
 
 Teacher side:
 

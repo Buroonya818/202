@@ -1,9 +1,9 @@
-package com.cpt202.backend.modules.module1auth.controller;
+package com.cpt202.backend.module1.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.RegisterRequestDTO;
 import com.cpt202.backend.dto.auth.RegisterResponseDTO;
-import com.cpt202.backend.modules.module1auth.service.RegistrationService;
+import com.cpt202.backend.module1.service.RegistrationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;

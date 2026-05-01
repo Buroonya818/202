@@ -102,7 +102,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Edit, Iphone, Lock, Message, User } from '@element-plus/icons-vue'
-import { register } from '../api/authApi'
+import { register } from './authApi'
 
 const router = useRouter()
 const registerFormRef = ref(null)

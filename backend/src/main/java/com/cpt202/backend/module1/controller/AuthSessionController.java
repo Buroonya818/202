@@ -1,10 +1,10 @@
-package com.cpt202.backend.modules.module1auth.controller;
+package com.cpt202.backend.module1.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.LoginRequestDTO;
 import com.cpt202.backend.dto.auth.LoginResponseDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
-import com.cpt202.backend.modules.module1auth.service.AuthenticationService;
+import com.cpt202.backend.module1.service.AuthenticationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;

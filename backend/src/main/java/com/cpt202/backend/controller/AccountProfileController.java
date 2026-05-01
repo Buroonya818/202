@@ -3,7 +3,7 @@ package com.cpt202.backend.controller;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.ProfileUpdateRequestDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
-import com.cpt202.backend.modules.module1auth.service.AuthenticationService;
+import com.cpt202.backend.module1.service.AuthenticationService;
 import com.cpt202.backend.service.AccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

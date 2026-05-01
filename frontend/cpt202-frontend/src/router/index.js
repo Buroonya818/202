@@ -8,13 +8,13 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/modules/module1-auth/pages/LoginView.vue'),
+      component: () => import('@/views/module1/LoginView.vue'),
       meta: { guestOnly: true }
     },
     {
       path: '/register',
       name: 'register',
-      component: () => import('@/modules/module1-auth/pages/RegisterView.vue'),
+      component: () => import('@/views/module1/RegisterView.vue'),
       meta: { guestOnly: true }
     },
     {

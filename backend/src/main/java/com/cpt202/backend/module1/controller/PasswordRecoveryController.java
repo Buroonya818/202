@@ -1,10 +1,10 @@
-package com.cpt202.backend.modules.module1auth.controller;
+package com.cpt202.backend.module1.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.ResetPasswordRequestDTO;
 import com.cpt202.backend.dto.auth.SecurityQuestionsRequestDTO;
-import com.cpt202.backend.modules.module1auth.service.AuthenticationService;
-import com.cpt202.backend.modules.module1auth.service.PasswordRecoveryService;
+import com.cpt202.backend.module1.service.AuthenticationService;
+import com.cpt202.backend.module1.service.PasswordRecoveryService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;

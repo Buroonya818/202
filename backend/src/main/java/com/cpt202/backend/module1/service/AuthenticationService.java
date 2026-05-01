@@ -1,4 +1,4 @@
-package com.cpt202.backend.modules.module1auth.service;
+package com.cpt202.backend.module1.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.LoginRequestDTO;

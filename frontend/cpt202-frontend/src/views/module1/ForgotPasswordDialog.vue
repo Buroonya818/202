@@ -49,7 +49,7 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { fetchSecurityQuestions, resetPassword } from '../api/authApi'
+import { fetchSecurityQuestions, resetPassword } from './authApi'
 
 const props = defineProps({
   modelValue: {

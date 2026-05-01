@@ -61,9 +61,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import ForgotPasswordDialog from '../components/ForgotPasswordDialog.vue'
-import { fetchCurrentUser, login } from '../api/authApi'
-import { resolveIdentityRoute } from '../utils/authRouting'
+import ForgotPasswordDialog from './ForgotPasswordDialog.vue'
+import { fetchCurrentUser, login } from './authApi'
+import { resolveIdentityRoute } from './authRouting'
 
 const router = useRouter()
 const userStore = useUserStore()
