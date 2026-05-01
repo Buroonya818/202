@@ -1,6 +1,6 @@
 # Development Workflow For AI Agents
 
-Last updated: 2026-04-28
+Last updated: 2026-05-01
 
 This file explains how AI agents should be used in this project.
 
@@ -43,6 +43,29 @@ When implementing:
 - Prefer existing project patterns over new abstractions.
 - Do not move active paths unless the task explicitly requires it.
 - Do not revert unrelated dirty changes.
+
+## Incremental Cleanup Guardrails
+
+When reducing project weight or deleting old code, work in small reversible passes. Plans are allowed to change as new evidence appears; these guardrails are more important than any single cleanup plan.
+
+- Delete one topic per pass, such as unused frontend views, retired backend endpoints, old mock data, or generated artifacts. Do not mix unrelated frontend, backend, database, and document cleanup in one pass.
+- Prove a file is unused before deleting it. Check routes, imports, API calls, tests, seed data, database/entity references, and `ai_memory/long_term.md` cautions.
+- Prefer archive or delay over deletion when there is meaningful uncertainty. If the evidence is not strong enough, mark the item as `DEFER` in the cleanup notes instead of guessing.
+- Delete runtime entry points before database structures. Pages, routes, controllers, services, DTOs, and tests can be retired before considering entity/table removal.
+- Treat database files, uploads, seed data, and current H2 schema as high-risk. Do not delete `backend/data/appdb.mv.db`, `backend/uploads/`, or active entities unless the user explicitly approves the exact change.
+- Keep every cleanup pass independently verifiable. Frontend cleanup should run `npm.cmd run build`; backend cleanup should run `mvn -DskipTests compile`; flow changes should also run the relevant focused integration or smoke tests.
+- Keep git rollback simple. Before each pass, inspect `git status --short`; after each successful pass, the user may create a commit as a recovery point before the next pass.
+- If a cleanup assumption changes, update the handoff note with what was originally believed, what was found, and whether the item is now deleted, archived, preserved, or deferred.
+- Do not optimize for a perfectly clean repository at the cost of the final demo. Running, explainable behavior is more important than aggressive deletion.
+- Multiple AIs may execute cleanup sequentially. Each AI must reread the memory files, current cleanup notes, and `git status --short`; previous cleanup plans are suggestions, not binding truth.
+
+Cleanup candidates should be classified before action:
+
+- `A_SAFE_DELETE`: clearly unused and low risk after checks.
+- `B_ARCHIVE_OR_DELETE_LATER`: inactive but potentially useful as reference.
+- `C_KEEP_REFACTOR`: active code that is too large or tangled, such as a long service or view.
+- `D_DATABASE_OR_RUNTIME_RISK`: database/runtime/seed/upload material; audit only until explicitly approved.
+- `E_UNKNOWN`: not enough evidence; keep and investigate later.
 
 ## Required Source Reading
 

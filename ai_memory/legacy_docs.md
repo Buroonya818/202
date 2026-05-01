@@ -26,7 +26,7 @@ This file explains how to treat older Markdown documents in the root directory.
 
 ## Reference Only
 
-- `_archive_candidates/`: cleanup archive. Do not treat its contents as active implementation.
+- `_archive_candidates/`: removed on 2026-05-01. If restored later, treat it as cleanup archive only and do not treat its contents as active implementation.
 - historical workflow folders or restored documents unless the user explicitly points to them.
 
 ## Future Cleanup Suggestion

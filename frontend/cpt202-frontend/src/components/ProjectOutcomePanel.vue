@@ -46,12 +46,29 @@
           </div>
         </div>
 
-        <iframe
-          v-if="hasPoster"
-          :src="posterUrl"
-          title="Project outcome poster"
-          class="poster-frame"
-        ></iframe>
+        <template v-if="hasPoster">
+          <img
+            v-if="posterPreviewKind === 'image'"
+            :src="posterUrl"
+            :alt="posterDisplayName"
+            class="poster-image"
+          />
+
+          <iframe
+            v-else-if="posterPreviewKind === 'pdf'"
+            :src="posterPreviewUrl"
+            title="Project outcome poster"
+            class="poster-frame"
+          ></iframe>
+
+          <div v-else class="poster-unavailable">
+            <div class="empty-icon">
+              <el-icon><Document /></el-icon>
+            </div>
+            <h4>Preview unavailable</h4>
+            <p>This poster file type cannot be previewed inline. Use Open to view it in a new tab.</p>
+          </div>
+        </template>
 
         <div v-else class="poster-empty">
           <div class="empty-icon">
@@ -162,6 +179,17 @@ const posterDisplayName = computed(() => {
 
 const posterMeta = computed(() => buildMeta(props.posterUpdatedBy, props.posterUpdatedAt))
 const summaryMeta = computed(() => buildMeta(props.summaryUpdatedBy, props.summaryUpdatedAt))
+const posterPreviewKind = computed(() => {
+  const extension = fileExtension(props.posterFilename) || fileExtension(props.posterUrl)
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(extension)) return 'image'
+  if (extension === 'pdf') return 'pdf'
+  return 'file'
+})
+const posterPreviewUrl = computed(() => {
+  if (posterPreviewKind.value !== 'pdf' || !props.posterUrl) return props.posterUrl
+  if (props.posterUrl.includes('#')) return props.posterUrl
+  return `${props.posterUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`
+})
 
 const publicationText = computed(() => {
   if (props.published) return 'Published'
@@ -193,6 +221,13 @@ function formatDateTime(value) {
     hour: '2-digit',
     minute: '2-digit'
   })
+}
+
+function fileExtension(value) {
+  const cleanPath = String(value || '').split(/[?#]/)[0].trim().toLowerCase()
+  const filename = cleanPath.substring(cleanPath.lastIndexOf('/') + 1)
+  const dotIndex = filename.lastIndexOf('.')
+  return dotIndex === -1 ? '' : filename.substring(dotIndex + 1)
 }
 
 function handlePosterChange(event) {
@@ -379,11 +414,43 @@ function saveSummary() {
   font-size: 12px;
 }
 
-.poster-frame {
+.poster-frame,
+.poster-image,
+.poster-unavailable {
   width: 100%;
   min-height: 720px;
-  border: none;
   background: #ffffff;
+}
+
+.poster-frame {
+  border: none;
+}
+
+.poster-image {
+  height: 720px;
+  display: block;
+  padding: 16px;
+  object-fit: contain;
+  box-sizing: border-box;
+}
+
+.poster-unavailable {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 34px;
+  text-align: center;
+}
+
+.poster-unavailable h4 {
+  margin: 0;
+  color: var(--outcome-heading);
+  font-size: 21px;
+}
+
+.poster-unavailable p {
+  max-width: 420px;
 }
 
 .poster-empty {
@@ -471,8 +538,11 @@ function saveSummary() {
   min-height: 430px;
 }
 
-.compact .poster-frame {
+.compact .poster-frame,
+.compact .poster-image,
+.compact .poster-unavailable {
   min-height: 560px;
+  height: 560px;
 }
 
 @media (max-width: 980px) {
@@ -497,8 +567,11 @@ function saveSummary() {
   }
 
   .poster-frame,
+  .poster-image,
+  .poster-unavailable,
   .compact .poster-frame {
     min-height: 460px;
+    height: 460px;
   }
 
   .poster-meta {

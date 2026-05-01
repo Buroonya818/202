@@ -6,7 +6,8 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Current State
 
-- First cleanup pass has moved low-risk inactive material into `_archive_candidates/2026-04-28-safe-pass/`.
+- The previous `_archive_candidates/2026-04-28-safe-pass/` cleanup archive was deleted on 2026-05-01 after the user confirmed root `新版PBI/` preserves the wanted PBI/reference material.
+- Incremental cleanup guardrails are now recorded in `ai_memory/development_workflow.md`: one topic per pass, prove unused before deleting, database/runtime last, uncertain items deferred, each pass independently verified, and every AI must reread current memory plus `git status --short`.
 - Active source paths were preserved.
 - Frontend build passed after cleanup.
 - Backend compile passed after cleanup using cached Maven outside the sandbox.
@@ -22,6 +23,9 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Recent Changes
 
+- 2026-05-01: Added stable incremental cleanup principles to `ai_memory/development_workflow.md` for future multi-AI cleanup passes. Updated `ai_memory/long_term.md` to clarify that `_archive_candidates/` is reference-only and can be removed only after wanted reference/PBI material is copied elsewhere or explicitly accepted as disposable. Read-only archive check found active source does not depend on `_archive_candidates/`, but git status shows several tracked PBI/reference files already deleted from `_archive_candidates/` and a new untracked root `新版PBI/` folder containing copied PBI files. No code or archive files were deleted in this step.
+- 2026-05-01: Deleted `_archive_candidates/` as a single-topic cleanup pass after the user confirmed root `新版PBI/` contains the PBI/reference material to keep. No active source code was intentionally changed in this pass. Updated `ai_memory/long_term.md`, `ai_memory/legacy_docs.md`, and this file so future agents do not rely on the removed archive path.
+- 2026-05-01: Fixed Workspace outcome poster preview after the user reported uploaded posters appearing black/not displayed. Root cause: uploaded Workspace posters are served by the backend as `/uploads/workspace/...`, but Vite dev proxy only forwarded `/api`; `ProjectOutcomePanel.vue` also rendered every uploaded poster in an iframe regardless of file type. Updated `ProjectOutcomePanel.vue` to preview image posters (`png/jpg/jpeg/webp`) with an `<img>` contain view, keep PDFs in an iframe with PDF viewer hints, and show a clear fallback for unsupported file types. Updated `frontend/cpt202-frontend/vite.config.js` to proxy `/uploads` to `http://127.0.0.1:8080`. Verification: one-off poster preview regression check failed before the fix and passed after; `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning; `git diff --check` passed for touched frontend files with CRLF warnings only. Residual risk: no authenticated browser smoke was run with a real uploaded poster.
 - 2026-05-01: Implemented `workflow/WorkspaceRedesign/workspace_page_design_execution_plan.md` across active Workspace code. Backend changes in `SelectionFlowService.java` make `Publish` / `Keep Private` require a poster, move `ProjectClosure` to `EVALUATION_OPEN`, lock outcome editing, expose published outcomes to Project Detail and Showcase without adding new tables, keep private outcomes internal, hide student anonymous evaluation details/status from teacher Workspace JSON, hide submitted anonymous content from student Workspace JSON, and exempt rejected-exit members from both student/teacher evaluations. Expanded `WorkspaceOutcomeIntegrationTest` for publish/private, no-final-work dependency, public/private display, privacy, and exemption behavior. Frontend changes in `StudentWorkspaceView.vue`, `TeacherWorkspaceView.vue`, `TeacherWorkspaceProjectView.vue`, `ProjectOutcomePanel.vue`, and `StudentProjectDetailView.vue` turn student Workspace into a vertical Project Outcome flow, lock pending-exit student pages, simplify teacher cards, keep only `Team Members` / `Project Closure` as primary teacher detail sections, and remove visible `Final Work` / `Artifacts` / `Closure Survey` / standalone `Open Evaluation` entries. Verification: `backend .\mvnw.cmd -Dtest=WorkspaceOutcomeIntegrationTest test` passed with 5 tests; `backend .\mvnw.cmd -DskipTests compile` passed; `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning; `git diff --check` passed for touched source files with CRLF warnings only. Residual risk: no authenticated browser smoke was run, and backend test/local H2 activity modified runtime database/uploads state.
 - 2026-05-01: Added `workflow/WorkspaceRedesign/workspace_page_design_execution_plan.md` as the detailed Chinese implementation task card for the Workspace page redesign. It converts the latest product discussion into an executable handoff with scope boundaries, active file map, backend/frontend tasks, acceptance markers (`[AC-*]`), test markers (`[TEST-*]`), and explicit non-scope rules: no new `ProjectOutcome`/`PastShowcase` tables, no admin completed trigger, and no `workflow/SecondRoundCollectionFlow/` UI reference except the accepted-exit boundary. No business source code changed yet.
 - 2026-05-01: Added `workflow/WorkspaceRedesign/workspace_page_design_discussion_record.md` as a detailed Chinese report-material record of the Workspace page design discussion. It documents the reasoning and tradeoffs behind choosing the "closure task workspace" direction, student vertical flow, teacher card + detail structure, pending-exit locking, Project Outcome publish/private semantics, anonymous evaluation visibility, hidden existing features, and why admin `Completed` control was left out for now due to state-machine complexity and development-time limits. No frontend/backend/source behavior changed. Verification: Markdown scans confirmed no TODO placeholders and no new database-table recommendation; whitespace checks reported only the existing LF/CRLF warning.
@@ -70,11 +74,10 @@ This file is the current handoff board. Update it after meaningful work.
 - 2026-04-28: Confirmed `工作流指挥文件/fixbug.md` and `工作流指挥文件/开发AI任务单模板.md` are active workflow documents.
 - 2026-04-28: User moved the active workflow files into `工作流指挥文件/`; memory paths were updated to match.
 - 2026-04-28: Confirmed `CURRENT_TASK.md` is stale for Student Dashboard Decoupling; split endpoints and composables already exist.
-- 2026-04-28: Moved archive candidates into `_archive_candidates/2026-04-28-safe-pass/`.
+- 2026-04-28: Moved archive candidates into `_archive_candidates/2026-04-28-safe-pass/`. This archive was later deleted on 2026-05-01 after wanted PBI/reference material was preserved in root `新版PBI/`.
 
 ## Open Work
 
-- Decide whether to keep or delete `_archive_candidates/2026-04-28-safe-pass/`.
 - Decide whether old root agent files should be moved to an archive folder after the new memory system is accepted.
 - Decide whether to remove tracked `node_modules/`, `dist/`, and `target/` in a second cleanup pass.
 - Review remaining usage of `useStudentDashboard.js` before shrinking or deleting the old dashboard aggregate endpoint.
@@ -83,10 +86,10 @@ This file is the current handoff board. Update it after meaningful work.
 
 - `backend/data/appdb.mv.db` and `backend/data/appdb.lock.db` may be modified by local backend runs.
 - `backend/uploads/workspace/` can be generated by Workspace outcome poster upload tests or local demos.
-- Git status currently includes many deletions from cleanup and new files under `_archive_candidates/`.
+- Git status currently includes archive deletion under `_archive_candidates/` and root `新版PBI/` is untracked. The user confirmed `新版PBI/` is intended to keep PBI/reference material.
 - The user manually moved some files after cleanup; always re-check actual paths before editing.
 
 ## Next Recommended Step
 
-Do a browser/manual smoke of the active Workspace routes after starting backend + frontend, then review the large dirty/untracked working tree before commit or handoff.
+Continue with one small cleanup pass at a time. A good next candidate is a read-only audit of unused routed/unrouted frontend pages before deleting any active-code files.
 

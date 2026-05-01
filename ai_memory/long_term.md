@@ -21,7 +21,7 @@ Active runtime code:
 
 Do not treat these as active runtime code:
 
-- `_archive_candidates/`: moved-out archive candidates.
+- `_archive_candidates/`: deleted on 2026-05-01 after the user confirmed root `新版PBI/` keeps the wanted PBI/reference material. If this path reappears, treat it as reference-only, not active runtime code.
 - `node_modules/`: dependencies.
 - `frontend/cpt202-frontend/dist/`: generated frontend build output.
 - `backend/target/`: generated backend build output.
@@ -104,7 +104,7 @@ Showcase:
 - Do not move or delete `backend/data/appdb.mv.db` or `backend/uploads/` unless the user explicitly approves. They are runtime data, not source code, but may affect local demos.
 - Root `database.md` and `database_schema.md` are historical references. For current database behavior, read `ai_memory/database_structure_current.md` and active entities.
 - `CURRENT_TASK.md` is stale for Student Dashboard Decoupling. Verify current code instead.
-- `_archive_candidates/2026-04-28-safe-pass/` contains files moved out during cleanup; it is reference-only.
+- `_archive_candidates/2026-04-28-safe-pass/` was removed on 2026-05-01. Do not reference it in new plans; use active code, `workflow/`, `project_introduction_for_teammates/`, `ai_memory/`, or root `新版PBI/` when explicitly discussing preserved PBI/reference material.
 
 ## Verification Commands
 
