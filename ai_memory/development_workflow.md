@@ -67,6 +67,38 @@ Cleanup candidates should be classified before action:
 - `D_DATABASE_OR_RUNTIME_RISK`: database/runtime/seed/upload material; audit only until explicitly approved.
 - `E_UNKNOWN`: not enough evidence; keep and investigate later.
 
+## Autonomous Cleanup Loop
+
+Cleanup automation in this repository means automating the process and evidence gathering, not blindly trusting deletion decisions. Agents may continue small cleanup passes without asking for approval each time when the candidate is `A_SAFE_DELETE`; they must stop and ask when a candidate is reference-like, runtime/database-related, or uncertain.
+
+Use this loop for each autonomous cleanup pass:
+
+1. Observe: read current memory and run `git status --short`.
+2. Pick one topic only: for example one unused view family, one old mock-data family, one reference folder, or one generated-artifact group.
+3. Prove unused: check router entries, imports, API calls, tests, seed data, text references, and memory cautions.
+4. Classify: mark the candidate as `A_SAFE_DELETE`, `B_ARCHIVE_OR_DELETE_LATER`, `C_KEEP_REFACTOR`, `D_DATABASE_OR_RUNTIME_RISK`, or `E_UNKNOWN`.
+5. Act only on `A_SAFE_DELETE`: delete the scoped files and do not mix unrelated user changes.
+6. Verify: run the matching verification command. Frontend cleanup requires `frontend/cpt202-frontend npm.cmd run build`; backend cleanup requires compile or focused tests; docs-only cleanup requires at least a diff/status sanity check.
+7. Record: update `ai_memory/short_term.md` with the topic, files changed, evidence, verification, residual risk, and next candidate.
+8. Commit: stage only the current pass and commit with a focused message such as `cleanup(frontend): remove unused ...`.
+9. Re-check: run `git status --short` after commit. If dirty changes remain, identify whether they are user-owned, generated, or part of a deferred topic.
+
+Automation levels:
+
+- Level 1, rule-only automation: agents execute the loop manually with shell searches and judgment. This is the default minimum.
+- Level 2, read-only audit automation: scripts may generate evidence matrices for candidate files or folders, but scripts must not delete source files. This is the preferred future improvement.
+- Level 3, delete automation: do not use for source code. It may only be considered for clearly generated artifacts after separate user approval.
+
+Evidence should be summarized as a small matrix before deletion when risk is non-trivial:
+
+- `router`: active route target or not.
+- `imports`: imported by active source or not.
+- `api/tests/seed`: referenced by backend endpoints, tests, or seed/runtime setup or not.
+- `memory caution`: mentioned as active, reference-only, keep, defer, or risky.
+- `classification`: final cleanup class and reason.
+
+When context is getting long, after several cleanup commits, or before switching to a riskier cleanup class, agents should seal the session: ensure memory is updated, run `git status --short`, commit any completed pass, and write a concise next-session handoff prompt instead of starting another deletion.
+
 ## Required Source Reading
 
 For backend work, inspect at least:
