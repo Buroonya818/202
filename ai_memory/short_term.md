@@ -8,6 +8,7 @@ This file is the current handoff board. Update it after meaningful work.
 
 - The previous `_archive_candidates/2026-04-28-safe-pass/` cleanup archive was deleted on 2026-05-01 after the user confirmed root `新版PBI/` preserves the wanted PBI/reference material.
 - Incremental cleanup guardrails are now recorded in `ai_memory/development_workflow.md`: one topic per pass, prove unused before deleting, database/runtime last, uncertain items deferred, each pass independently verified, and every AI must reread current memory plus `git status --short`.
+- Smoke-test selection rules are now recorded in `ai_memory/development_workflow.md`: agents must choose verification by impacted business flow, not default to build/compile only; application, second-round, Workspace, admin, and database-impacting changes need targeted flow smoke when possible.
 - Active source paths were preserved.
 - Frontend build passed after cleanup.
 - Backend compile passed after cleanup using cached Maven outside the sandbox.
@@ -22,6 +23,8 @@ This file is the current handoff board. Update it after meaningful work.
 - Current database structure is now summarized in `ai_memory/database_structure_current.md`; use it instead of stale root `database.md` / `database_schema.md` when planning backend database work.
 
 ## Recent Changes
+
+- 2026-05-01: Added explicit smoke-test selection rules to `ai_memory/development_workflow.md`. Future agents must name the impacted business flow, choose matching verification, report results, and call out unrun smoke risk. The mapping now covers docs-only updates, frontend cleanup, Project Hall/Detail/Favorites, normal Application flow, Application state-machine/teacher application work, Second Round supplementary recruitment, Workspace/closure/Showcase, admin actions, and entity/enum/seed/database-impacting changes. No source code changed. Verification: `git diff --check -- ai_memory/development_workflow.md ai_memory/short_term.md` passed with existing LF-to-CRLF warnings only.
 
 - 2026-05-01: Removed root VS Code local settings from Git tracking as a single IDE-state cleanup pass. The scoped file was `.vscode/settings.json`, which only contained local Java extension settings (`java.configuration.updateBuildConfiguration` and `java.compile.nullAnalysis.mode`). Pre-delete checks confirmed no active project source references it. Root `.gitignore` now ignores only `/.vscode/`; the tracked frontend `frontend/cpt202-frontend/.vscode/extensions.json` was intentionally preserved as a Volar extension recommendation. Classification: `A_SAFE_DELETE`. Verification: `git ls-files .vscode` returned 0 root files; `git ls-files frontend/cpt202-frontend/.vscode/extensions.json` still returns the frontend recommendation file; `git status --ignored --short .vscode` shows root `.vscode/` ignored; `Test-Path` confirmed both local files still exist; `git diff --check` passed with existing CRLF warnings only.
 

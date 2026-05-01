@@ -100,6 +100,29 @@ Evidence should be summarized as a small matrix before deletion when risk is non
 
 When context is getting long, after several cleanup commits, or before switching to a riskier cleanup class, agents should seal the session: ensure memory is updated, run `git status --short`, commit any completed pass, and write a concise next-session handoff prompt instead of starting another deletion.
 
+## Smoke Test Selection Rules
+
+Do not treat build or compile as the only verification for every change. Build and compile prove that code still connects syntactically; complex business flows need a focused smoke test that exercises the affected state and role boundaries.
+
+Before the final summary, state:
+
+- impacted business flow or page group;
+- verification chosen and why it matches the risk;
+- verification result;
+- any business smoke that was not run and the remaining risk.
+
+Use this default mapping unless the current task card gives a better one:
+
+- Docs, memory, and workflow-only changes: run a diff/status sanity check such as `git diff --check` for touched docs; no business smoke is required.
+- Unrouted frontend or starter-file cleanup: run `frontend/cpt202-frontend npm.cmd run build`.
+- Project Hall, Project Detail, and Favorites: run frontend build plus a focused hall smoke covering list load, search/filter, favorite/unfavorite, detail entry, and application entry visibility.
+- Normal Application flow: run frontend build plus backend compile or focused tests, then smoke student apply -> teacher sees applicant -> teacher schedules interview -> student confirms/chooses slot -> teacher sends offer -> student accepts or rejects -> membership/withdrawal behavior is correct.
+- Application state machine, Teacher Applications, or `SelectionFlowService` changes: run focused backend tests or API smoke for valid and invalid transitions across `PENDING`, interview-related statuses, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, and `WITHDRAWN`.
+- Second Round / supplementary recruitment: smoke admin opens global collection -> teacher opens an underfilled project -> student submits second-round preference -> teacher directly accepts/rejects -> `ProjectMember` and ordinary unfinished applications are updated correctly; accepted students must not be able to join another project.
+- Workspace, exit requests, closure, and Showcase: smoke accepted-student Workspace entry, teacher Workspace entry, exit request approve/reject, poster/summary save, publish/private decision, evaluation opening, project detail visibility, and Showcase visibility.
+- Admin changes: smoke the affected admin page/action and at least one downstream student or teacher effect. Admin UI-only checks are not enough when the action changes flow state.
+- Entity, enum, seed data, or database-impacting changes: do not rely on build alone. Identify affected tables/status values/pages and run at least one focused backend or API smoke, or stop and explain why it cannot be safely run.
+
 ## Required Source Reading
 
 For backend work, inspect at least:
