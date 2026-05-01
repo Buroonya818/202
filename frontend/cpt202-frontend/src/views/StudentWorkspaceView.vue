@@ -3,8 +3,8 @@
     <header class="workspace-hero">
       <div class="hero-copy">
         <span class="eyebrow">Student Workspace</span>
-        <h2>Project Studio</h2>
-        <p>Your active project, supervisor feedback, final work, shared outcome poster, summary, and exit requests live here.</p>
+        <h2>Closure Workspace</h2>
+        <p>Prepare the shared project outcome, wait for the supervisor decision, and complete final evaluation when it opens.</p>
       </div>
       <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
         <el-icon><Refresh /></el-icon>
@@ -34,92 +34,90 @@
           <span>Completed</span>
         </div>
 
-        <div v-if="project.memberStatus === 'PENDING_TERMINATION'" class="pending-overlay">
-          <el-icon><Lock /></el-icon>
-          <strong>Waiting for supervisor review</strong>
-          <span>Your exit request is locked until a decision is made.</span>
-        </div>
-
-        <div class="card-top">
-          <div class="project-title-block">
+        <template v-if="project.memberStatus === 'PENDING_TERMINATION'">
+          <div class="locked-state">
+            <el-icon><Lock /></el-icon>
             <span class="eyebrow">{{ project.projectCode || 'Active Project' }}</span>
-            <h3>{{ project.title }}</h3>
-            <p>{{ project.description || 'No project description has been provided.' }}</p>
+            <h3>Workspace temporarily locked</h3>
+            <p>Your exit request is waiting for supervisor approval. The current project workspace is not available until a decision is made.</p>
           </div>
-          <span class="status-pill" :class="statusClass(project.closure?.closureStatus || project.memberStatus)">
-            {{ project.closure?.closureStatus || project.memberStatus || 'ACTIVE' }}
-          </span>
-        </div>
+        </template>
 
-        <div class="supervisor-strip">
-          <div class="avatar-mark">{{ supervisorInitial(project) }}</div>
-          <div>
-            <span>Supervisor</span>
-            <strong>{{ project.teacherName || project.teacher || 'Unassigned' }}</strong>
-            <p>{{ [project.teacherDepartment, project.teacherEmail].filter(Boolean).join(' / ') || 'Contact details unavailable' }}</p>
+        <template v-else>
+          <div class="card-top">
+            <div class="project-title-block">
+              <span class="eyebrow">{{ project.projectCode || 'Active Project' }}</span>
+              <h3>{{ project.title }}</h3>
+              <p>{{ currentActionText(project) }}</p>
+            </div>
+            <span class="status-pill" :class="statusClass(project.closure?.closureStatus || project.memberStatus)">
+              {{ project.closure?.closureStatus || project.memberStatus || 'ACTIVE' }}
+            </span>
           </div>
-        </div>
 
-        <div v-if="project.teacherFeedback" class="feedback-card">
-          <span>Supervisor Feedback</span>
-          <p>{{ project.teacherFeedback }}</p>
-        </div>
-
-        <div class="mini-status-grid">
-          <div v-for="step in projectSteps(project)" :key="step.label" class="mini-status" :class="{ done: step.done, warn: step.warn }">
-            <span class="status-dot"></span>
+          <div class="supervisor-strip">
+            <div class="avatar-mark">{{ supervisorInitial(project) }}</div>
             <div>
-              <strong>{{ step.label }}</strong>
-              <p>{{ step.text }}</p>
+              <span>Supervisor</span>
+              <strong>{{ project.teacherName || project.teacher || 'Unassigned' }}</strong>
+              <p>{{ [project.teacherDepartment, project.teacherEmail].filter(Boolean).join(' / ') || 'Contact details unavailable' }}</p>
             </div>
           </div>
-        </div>
 
-        <ProjectOutcomePanel
-          eyebrow="Shared Outcome"
-          title="Final Showcase"
-          description="This poster and 300-character summary are shared with your supervisor and can later appear on the project detail page."
-          :poster-url="project.closure?.posterUrl || ''"
-          :poster-filename="project.closure?.posterOriginalFilename || ''"
-          :poster-updated-by="project.closure?.posterUpdatedByName || ''"
-          :poster-updated-at="project.closure?.posterUpdatedAt || ''"
-          :project-summary="project.closure?.projectSummary || ''"
-          :summary-updated-by="project.closure?.summaryUpdatedByName || ''"
-          :summary-updated-at="project.closure?.summaryUpdatedAt || ''"
-          :published="!!project.closure?.posterPublished"
-          :publication-decision="project.closure?.posterPublishDecision"
-          :editable="true"
-          :compact="true"
-          :upload-disabled="!canUploadProject(project)"
-          :uploading-poster="uploadingPosterProjectCode === project.projectCode"
-          :saving-summary="savingSummaryProjectCode === project.projectCode"
-          poster-empty-title="No poster uploaded yet"
-          poster-empty-text="Upload the shared final poster when your project outcome is ready."
-          summary-empty-text="No project summary has been added yet."
-          summary-placeholder="Describe the final result in 300 characters or fewer."
-          @upload-poster="uploadPoster(project, $event)"
-          @save-summary="saveProjectSummary(project, $event)"
-        />
+          <ProjectOutcomePanel
+            eyebrow="Closure Task"
+            title="Project Outcome"
+            description="The final poster is required for the supervisor decision. The 300-character summary is optional and can stay empty."
+            :poster-url="project.closure?.posterUrl || ''"
+            :poster-filename="project.closure?.posterOriginalFilename || ''"
+            :poster-updated-by="project.closure?.posterUpdatedByName || ''"
+            :poster-updated-at="project.closure?.posterUpdatedAt || ''"
+            :project-summary="project.closure?.projectSummary || ''"
+            :summary-updated-by="project.closure?.summaryUpdatedByName || ''"
+            :summary-updated-at="project.closure?.summaryUpdatedAt || ''"
+            :published="!!project.closure?.posterPublished"
+            :publication-decision="project.closure?.posterPublishDecision"
+            :editable="true"
+            :upload-disabled="!canUploadProject(project)"
+            :uploading-poster="uploadingPosterProjectCode === project.projectCode"
+            :saving-summary="savingSummaryProjectCode === project.projectCode"
+            poster-empty-title="No final poster uploaded"
+            poster-empty-text="Upload the final poster before the supervisor can publish or keep the outcome private."
+            summary-empty-text="No project summary has been added yet."
+            summary-placeholder="Describe the final result in 300 characters or fewer."
+            @upload-poster="uploadPoster(project, $event)"
+            @save-summary="saveProjectSummary(project, $event)"
+          />
 
-        <div class="workspace-grid">
-          <section class="tool-card">
+          <section v-if="shouldShowEvaluation(project)" class="flow-section evaluation-section">
             <div>
-              <span class="tool-label">Final Work</span>
-              <h4>{{ artifactName(project.closure?.finalWork) }}</h4>
-              <p>{{ project.closure?.canUpload ? 'Upload or replace the project work before closure.' : 'This section is read-only for the current stage.' }}</p>
+              <span class="tool-label">Evaluation</span>
+              <h4>{{ evaluationTitle(project) }}</h4>
+              <p>{{ evaluationText(project) }}</p>
             </div>
-            <div class="action-row">
-              <label class="secondary-btn" :class="{ disabled: !canUploadProject(project) }">
-                Upload Work
-                <input type="file" hidden :disabled="!canUploadProject(project)" @change="uploadArtifact(project, 'WORK', $event)" />
-              </label>
-              <a v-if="project.closure?.finalWork?.fileUrl" class="text-link" :href="project.closure.finalWork.fileUrl" target="_blank" rel="noreferrer">
-                Open File
-              </a>
+            <button
+              v-if="project.closure?.closureStatus === 'EVALUATION_OPEN' && !project.evaluation?.studentEvaluated"
+              type="button"
+              class="primary-btn"
+              @click="openEvaluationDialog(project)"
+            >
+              Submit Evaluation
+            </button>
+            <div v-if="project.evaluation?.teacherEvaluated" class="teacher-evaluation-note">
+              <strong>Supervisor Advice</strong>
+              <p>{{ project.evaluation?.teacherAdvice || 'Advice submitted.' }}</p>
             </div>
           </section>
 
-          <section class="tool-card exit-card">
+          <section v-else-if="isEvaluationExempt(project)" class="flow-section evaluation-section muted-section">
+            <div>
+              <span class="tool-label">Evaluation</span>
+              <h4>Exempt</h4>
+              <p>This project remains available, but evaluation is not required after the rejected exit request.</p>
+            </div>
+          </section>
+
+          <section class="flow-section exit-card">
             <div>
               <span class="tool-label">Exit Request</span>
               <h4>{{ exitTitle(project) }}</h4>
@@ -135,23 +133,11 @@
             </button>
           </section>
 
-          <section class="tool-card evaluation-card">
-            <div>
-              <span class="tool-label">Evaluation</span>
-              <h4>{{ evaluationTitle(project) }}</h4>
-              <p>{{ evaluationText(project) }}</p>
-            </div>
-            <button
-              v-if="project.closure?.closureStatus === 'EVALUATION_OPEN'"
-              type="button"
-              class="primary-btn"
-              :disabled="project.evaluation?.studentEvaluated"
-              @click="openEvaluationDialog(project)"
-            >
-              {{ project.evaluation?.studentEvaluated ? 'Submitted' : 'Submit Evaluation' }}
-            </button>
-          </section>
-        </div>
+          <div v-if="project.teacherFeedback" class="feedback-card bottom-feedback">
+            <span>Latest Supervisor Feedback</span>
+            <p>{{ project.teacherFeedback }}</p>
+          </div>
+        </template>
       </article>
     </section>
 
@@ -266,12 +252,22 @@ function isCompleted(project) {
   return project?.closure?.closureStatus === 'COMPLETED' || project?.projectStatus === 'COMPLETED'
 }
 
+function isEvaluationExempt(project) {
+  return project?.memberStatus === 'ACTIVE' && !!project?.teacherFeedback
+}
+
 function canUploadProject(project) {
   return !!project?.closure?.canUpload && project.memberStatus !== 'PENDING_TERMINATION' && !isCompleted(project)
 }
 
-function artifactName(artifact) {
-  return artifact?.originalFilename || artifact?.fileUrl || 'No file selected'
+function currentActionText(project) {
+  const status = project?.closure?.closureStatus
+  if (isCompleted(project)) return 'This project has been archived. You can review the final outcome.'
+  if (status === 'EVALUATION_OPEN') return isEvaluationExempt(project)
+    ? 'The outcome decision is complete. Evaluation is not required for your membership.'
+    : 'The outcome is locked. Complete the final evaluation when ready.'
+  if (project?.closure?.posterUrl) return 'The final poster is ready. Your supervisor can publish or keep the outcome private.'
+  return 'Prepare the final poster first. The summary can be added now or left empty.'
 }
 
 function exitTitle(project) {
@@ -302,58 +298,14 @@ function evaluationText(project) {
   return 'Evaluation opens after the supervisor starts the closure stage.'
 }
 
-function projectSteps(project) {
-  const closure = project.closure || {}
-  const status = closure.closureStatus
-  return [
-    { label: 'Project', text: project.projectStatus || 'Active', done: project.memberStatus === 'ACTIVE' },
-    { label: 'Work', text: closure.finalWork ? 'Submitted' : 'Pending', done: !!closure.finalWork },
-    {
-      label: 'Poster',
-      text: closure.posterPublished ? 'Published' : closure.posterUrl ? 'Uploaded' : closure.posterPublishDecision === false ? 'Private' : 'Pending',
-      done: !!closure.posterUrl || closure.posterPublishDecision === false
-    },
-    {
-      label: 'Summary',
-      text: closure.projectSummary ? 'Added' : 'Pending',
-      done: !!closure.projectSummary
-    },
-    {
-      label: 'Exit',
-      text: project.memberStatus === 'PENDING_TERMINATION' ? 'Pending' : 'Clear',
-      done: project.memberStatus !== 'PENDING_TERMINATION',
-      warn: project.memberStatus === 'PENDING_TERMINATION'
-    },
-    {
-      label: 'Evaluation',
-      text: status === 'EVALUATION_OPEN' ? 'Open' : status === 'COMPLETED' ? 'Completed' : 'Locked',
-      done: status === 'COMPLETED',
-      warn: status === 'EVALUATION_OPEN' && !project.evaluation?.studentEvaluated
-    }
-  ]
+function shouldShowEvaluation(project) {
+  return project?.closure?.closureStatus === 'EVALUATION_OPEN' && !isEvaluationExempt(project)
 }
 
 function canRequestTermination(project) {
   return project?.memberStatus === 'ACTIVE'
     && project?.canRequestTermination
     && !policy.value.secondRoundEnabled
-}
-
-async function uploadArtifact(project, artifactType, event) {
-  const file = event.target.files?.[0]
-  event.target.value = ''
-  if (!file) return
-
-  const formData = new FormData()
-  formData.append('artifactType', artifactType)
-  formData.append('file', file)
-  try {
-    await api.post(`/flow/student/workspace/projects/${project.projectCode}/artifacts`, formData)
-    ElMessage.success('Artifact uploaded.')
-    await fetchWorkspace()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Artifact upload failed.')
-  }
 }
 
 async function uploadPoster(project, file) {
@@ -418,10 +370,10 @@ async function submitTermination() {
 
 function openEvaluationDialog(project) {
   selectedProject.value = project
-  evaluationForm.rating = project.evaluation?.studentRating || 0
-  evaluationForm.review = project.evaluation?.studentReview || ''
-  evaluationForm.survey.workflow = project.evaluation?.studentSurvey?.workflow || ''
-  evaluationForm.survey.suggestions = project.evaluation?.studentSurvey?.suggestions || ''
+  evaluationForm.rating = 0
+  evaluationForm.review = ''
+  evaluationForm.survey.workflow = ''
+  evaluationForm.survey.suggestions = ''
   evaluationError.value = false
   evaluationDialog.value = true
 }
@@ -514,7 +466,7 @@ onMounted(fetchWorkspace)
 .workspace-hero h2,
 .project-title-block h3,
 .state-card h3,
-.tool-card h4,
+.flow-section h4,
 .supervisor-strip strong {
   margin: 0;
   color: var(--heading);
@@ -529,7 +481,7 @@ onMounted(fetchWorkspace)
 .workspace-hero p,
 .project-title-block p,
 .state-card p,
-.tool-card p,
+.flow-section p,
 .supervisor-strip p,
 .mini-status p,
 .feedback-card p {
@@ -540,9 +492,10 @@ onMounted(fetchWorkspace)
 
 .workspace-card,
 .state-card,
-.tool-card,
+.flow-section,
 .feedback-card,
-.mini-status {
+.mini-status,
+.locked-state {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 22px;
@@ -662,6 +615,41 @@ onMounted(fetchWorkspace)
   margin-bottom: 8px;
 }
 
+.bottom-feedback {
+  margin-top: 2px;
+}
+
+.locked-state {
+  min-height: 360px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 30px;
+  text-align: center;
+  background:
+    linear-gradient(135deg, #fffafa 0%, #f8fbff 100%),
+    repeating-linear-gradient(90deg, rgba(233, 138, 47, 0.08) 0 1px, transparent 1px 30px);
+}
+
+.locked-state .el-icon {
+  color: var(--warning);
+  font-size: 46px;
+}
+
+.locked-state h3 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 26px;
+}
+
+.locked-state p {
+  max-width: 520px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
 .mini-status-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -705,13 +693,7 @@ onMounted(fetchWorkspace)
   overflow-wrap: anywhere;
 }
 
-.workspace-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-.tool-card {
+.flow-section {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -719,11 +701,11 @@ onMounted(fetchWorkspace)
   padding: 18px;
 }
 
-.tool-card > div:first-child {
+.flow-section > div:first-child {
   min-width: 0;
 }
 
-.tool-card h4 {
+.flow-section h4 {
   margin-top: 8px;
   font-size: 18px;
   line-height: 1.3;
@@ -736,6 +718,34 @@ onMounted(fetchWorkspace)
 
 .evaluation-card {
   background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.evaluation-section {
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.muted-section {
+  background: #f7f7fb;
+}
+
+.teacher-evaluation-note {
+  min-width: min(100%, 320px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  background: var(--surface);
+}
+
+.teacher-evaluation-note strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--heading);
+}
+
+.teacher-evaluation-note p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
 }
 
 .primary-btn,
@@ -902,12 +912,11 @@ button:disabled {
     font-size: 30px;
   }
 
-  .workspace-grid,
   .mini-status-grid {
     grid-template-columns: 1fr;
   }
 
-  .tool-card {
+  .flow-section {
     display: grid;
   }
 

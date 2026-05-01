@@ -1,6 +1,6 @@
 # Long-Term Memory
 
-Last updated: 2026-04-28
+Last updated: 2026-05-01
 
 This file stores stable project knowledge. It should not become a daily log.
 
@@ -59,6 +59,7 @@ Frontend:
 - Backend dependencies: `backend/pom.xml`
 - Backend config: `backend/src/main/resources/application.yml`
 - Backend seed data: `backend/src/main/resources/init-data.json`
+- Current backend database map: `ai_memory/database_structure_current.md`
 - Frontend dependencies: `frontend/cpt202-frontend/package.json`
 - Frontend router: `frontend/cpt202-frontend/src/router/index.js`
 
@@ -77,6 +78,7 @@ Other important areas:
 - `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
 - `Module4StudentController.java` and `Module4StudentService.java`: module 4 project request/search behavior.
 - `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
+- Database structure is entity-led with H2 `ddl-auto=update`. `ProjectClosure` currently owns the single shared Workspace outcome poster and 300-character summary; `ProjectArtifact` remains for final work/generic uploaded files.
 
 ## Frontend Map
 
@@ -100,6 +102,7 @@ Showcase:
 
 - Do not move `frontend/cpt202-frontend/website_template/student_web/*.css` or `image.png` until imports are migrated and frontend build passes.
 - Do not move or delete `backend/data/appdb.mv.db` or `backend/uploads/` unless the user explicitly approves. They are runtime data, not source code, but may affect local demos.
+- Root `database.md` and `database_schema.md` are historical references. For current database behavior, read `ai_memory/database_structure_current.md` and active entities.
 - `CURRENT_TASK.md` is stale for Student Dashboard Decoupling. Verify current code instead.
 - `_archive_candidates/2026-04-28-safe-pass/` contains files moved out during cleanup; it is reference-only.
 

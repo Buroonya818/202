@@ -79,10 +79,28 @@ class WorkspaceOutcomeIntegrationTest {
         );
         assertBusinessSuccess(publishResult);
 
+        JsonNode lockedWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode lockedProject = findWorkspaceProjectByProjectCode(lockedWorkspace.path("data").path("activeProjects"), projectCode);
+        JsonNode lockedClosure = lockedProject.path("closure");
+        assertThat(lockedClosure.path("closureStatus").asText()).isEqualTo("EVALUATION_OPEN");
+        assertThat(lockedClosure.path("canUpload").asBoolean()).isFalse();
+        assertThat(lockedClosure.path("canSubmitStudentEvaluation").asBoolean()).isTrue();
+
+        JsonNode editAfterDecision = putJson(
+            "/api/flow/student/workspace/projects/" + projectCode + "/summary",
+            studentToken,
+            Map.of("summary", "This edit should be locked after the publication decision.")
+        );
+        assertBusinessFailure(editAfterDecision, 400);
+
         JsonNode projectDetail = getJson("/api/flow/student/projects/" + projectCode, studentToken);
         assertThat(projectDetail.path("data").path("outcomePublished").asBoolean()).isTrue();
         assertThat(projectDetail.path("data").path("outcomePosterUrl").asText()).isEqualTo(studentClosure.path("posterUrl").asText());
         assertThat(projectDetail.path("data").path("outcomeSummary").asText()).isEqualTo("A concise outcome summary written once and shared by the whole project team.");
+
+        JsonNode showcase = getJson("/api/flow/showcase", studentToken);
+        JsonNode showcaseProject = findShowcaseProjectByProjectCode(showcase.path("data").path("projects"), projectCode);
+        assertThat(showcaseProject.path("cover").asText()).isEqualTo(studentClosure.path("posterUrl").asText());
     }
 
     @Test
@@ -101,6 +119,153 @@ class WorkspaceOutcomeIntegrationTest {
 
         assertThat(result.path("code").asInt()).isEqualTo(400);
         assertThat(result.path("message").asText()).isEqualTo("Project summary must be at most 300 characters");
+    }
+
+    @Test
+    @DisplayName("Keeping outcome private should require a poster, allow empty summary, lock outcome, and stay out of public surfaces")
+    void shouldKeepWorkspaceOutcomePrivateAfterPosterDecision() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(studentToken, projectCode);
+        acceptApplication(studentToken, teacherToken, applicationId, projectCode);
+
+        JsonNode privateWithoutPoster = postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/poster-publication",
+            teacherToken,
+            Map.of("publish", false)
+        );
+        assertBusinessFailure(privateWithoutPoster, 400);
+
+        uploadStudentPoster(studentToken, projectCode, "private-outcome.pdf");
+        JsonNode privateDecision = postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/poster-publication",
+            teacherToken,
+            Map.of("publish", false)
+        );
+        assertBusinessSuccess(privateDecision);
+
+        JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode project = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
+        JsonNode closure = project.path("closure");
+        assertThat(closure.path("closureStatus").asText()).isEqualTo("EVALUATION_OPEN");
+        assertThat(closure.path("posterPublishDecision").asBoolean()).isFalse();
+        assertThat(closure.path("posterPublished").asBoolean()).isFalse();
+        assertThat(closure.path("posterUrl").asText()).contains("/uploads/workspace/" + projectCode);
+        assertThat(closure.path("projectSummary").isMissingNode() || closure.path("projectSummary").isNull()).isTrue();
+        assertThat(closure.path("canUpload").asBoolean()).isFalse();
+
+        JsonNode projectDetail = getJson("/api/flow/student/projects/" + projectCode, studentToken);
+        assertThat(projectDetail.path("data").path("outcomePublished").asBoolean()).isFalse();
+        assertThat(projectDetail.path("data").path("outcomePosterUrl").isMissingNode() || projectDetail.path("data").path("outcomePosterUrl").isNull()).isTrue();
+        assertThat(projectDetail.path("data").path("outcomeSummary").isMissingNode() || projectDetail.path("data").path("outcomeSummary").isNull()).isTrue();
+
+        JsonNode showcase = getJson("/api/flow/showcase", studentToken);
+        assertThat(containsShowcaseProject(showcase.path("data").path("projects"), projectCode)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Anonymous student evaluation should expose only submitted state to student and no student signal to teacher")
+    void shouldProtectAnonymousStudentEvaluationInWorkspaceResponses() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(studentToken, projectCode);
+        acceptApplication(studentToken, teacherToken, applicationId, projectCode);
+
+        uploadStudentPoster(studentToken, projectCode, "anonymous-evaluation.pdf");
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/poster-publication",
+            teacherToken,
+            Map.of("publish", true)
+        ));
+        assertBusinessSuccess(postJson(
+            "/api/flow/student/workspace/projects/" + projectCode + "/evaluation",
+            studentToken,
+            Map.of(
+                "rating", 5,
+                "review", "This anonymous feedback should not leak through workspace JSON.",
+                "survey", Map.of("clarity", "excellent")
+            )
+        ));
+
+        JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode studentProject = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
+        JsonNode studentEvaluation = studentProject.path("evaluation");
+        assertThat(studentEvaluation.path("studentEvaluated").asBoolean()).isTrue();
+        assertThat(studentEvaluation.path("studentRating").isMissingNode() || studentEvaluation.path("studentRating").isNull()).isTrue();
+        assertThat(studentEvaluation.path("studentReview").isMissingNode() || studentEvaluation.path("studentReview").isNull()).isTrue();
+        assertThat(studentEvaluation.path("studentSurvey").isMissingNode() || studentEvaluation.path("studentSurvey").isNull()).isTrue();
+
+        JsonNode teacherProject = getJson("/api/flow/teacher/workspace/projects/" + projectCode, teacherToken);
+        JsonNode teacherClosure = teacherProject.path("data").path("closure");
+        assertThat(teacherClosure.path("studentEvaluationCompletedCount").asInt()).isZero();
+        JsonNode teacherMember = teacherProject.path("data").path("teamMembers").get(0);
+        JsonNode teacherEvaluation = teacherMember.path("evaluation");
+        assertThat(teacherEvaluation.path("studentEvaluated").asBoolean()).isFalse();
+        assertThat(teacherEvaluation.path("studentRating").isMissingNode() || teacherEvaluation.path("studentRating").isNull()).isTrue();
+        assertThat(teacherEvaluation.path("studentReview").isMissingNode() || teacherEvaluation.path("studentReview").isNull()).isTrue();
+        assertThat(teacherEvaluation.path("studentSurvey").isMissingNode() || teacherEvaluation.path("studentSurvey").isNull()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Rejected exit members should be exempt from both sides of workspace evaluation")
+    void shouldExemptRejectedExitMemberFromWorkspaceEvaluation() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(studentToken, projectCode);
+        acceptApplication(studentToken, teacherToken, applicationId, projectCode);
+
+        JsonNode initialWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode initialProject = findWorkspaceProjectByProjectCode(initialWorkspace.path("data").path("activeProjects"), projectCode);
+        long memberId = initialProject.path("memberId").asLong();
+        assertBusinessSuccess(postJson(
+            "/api/flow/student/members/" + memberId + "/termination-request",
+            studentToken,
+            Map.of("reason", "I want to leave before closure.")
+        ));
+        assertBusinessFailure(postJson(
+            "/api/flow/teacher/members/" + memberId + "/termination-decision",
+            teacherToken,
+            Map.of("approved", false, "feedback", "")
+        ), 400);
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/members/" + memberId + "/termination-decision",
+            teacherToken,
+            Map.of("approved", false, "feedback", "Please stay on the project and finish the poster.")
+        ));
+
+        uploadStudentPoster(studentToken, projectCode, "rejected-exit-exempt.pdf");
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/poster-publication",
+            teacherToken,
+            Map.of("publish", true)
+        ));
+
+        JsonNode studentEvaluationAttempt = postJson(
+            "/api/flow/student/workspace/projects/" + projectCode + "/evaluation",
+            studentToken,
+            Map.of("rating", 4, "review", "Should be exempt", "survey", Map.of())
+        );
+        assertBusinessFailure(studentEvaluationAttempt, 400);
+
+        JsonNode teacherEvaluationAttempt = postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/members/" + memberId + "/evaluation",
+            teacherToken,
+            Map.of("teacherAdvice", "Should be exempt", "survey", Map.of())
+        );
+        assertBusinessFailure(teacherEvaluationAttempt, 400);
+
+        JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode studentProject = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
+        assertThat(studentProject.path("teacherFeedback").asText()).isEqualTo("Please stay on the project and finish the poster.");
+
+        JsonNode teacherProject = getJson("/api/flow/teacher/workspace/projects/" + projectCode, teacherToken);
+        JsonNode teacherMember = findTeacherWorkspaceMemberById(teacherProject.path("data").path("teamMembers"), memberId);
+        assertThat(teacherMember.path("teacherFeedback").asText()).isEqualTo("Please stay on the project and finish the poster.");
+        assertThat(teacherProject.path("data").path("closure").path("studentEvaluationCompletedCount").asInt()).isZero();
+        assertThat(teacherProject.path("data").path("closure").path("teacherEvaluationCompletedCount").asInt()).isZero();
     }
 
     private void uploadStudentPoster(String token, String projectCode, String filename) throws Exception {
@@ -200,6 +365,10 @@ class WorkspaceOutcomeIntegrationTest {
         assertThat(response.path("code").asInt()).isEqualTo(200);
     }
 
+    private void assertBusinessFailure(JsonNode response, int expectedCode) {
+        assertThat(response.path("code").asInt()).isEqualTo(expectedCode);
+    }
+
     private JsonNode findApplicationByProjectCode(JsonNode applications, String projectCode) {
         for (JsonNode application : applications) {
             if (projectCode.equals(application.path("projectCode").asText())) {
@@ -216,6 +385,33 @@ class WorkspaceOutcomeIntegrationTest {
             }
         }
         throw new IllegalStateException("Workspace project not found: " + projectCode);
+    }
+
+    private JsonNode findTeacherWorkspaceMemberById(JsonNode members, long memberId) {
+        for (JsonNode member : members) {
+            if (memberId == member.path("memberId").asLong()) {
+                return member;
+            }
+        }
+        throw new IllegalStateException("Workspace member not found: " + memberId);
+    }
+
+    private JsonNode findShowcaseProjectByProjectCode(JsonNode projects, String projectCode) {
+        for (JsonNode project : projects) {
+            if (projectCode.equals(project.path("projectCode").asText())) {
+                return project;
+            }
+        }
+        throw new IllegalStateException("Showcase project not found: " + projectCode);
+    }
+
+    private boolean containsShowcaseProject(JsonNode projects, String projectCode) {
+        for (JsonNode project : projects) {
+            if (projectCode.equals(project.path("projectCode").asText())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String findFirstAvailableProjectCodeForTeacher(String teacherUsername) {

@@ -1,4 +1,7 @@
 # Spring Boot 数据库开发规范
+
+> 当前状态提示（2026-05-01）：本文是历史开发规范/早期设计说明，不是当前数据库结构的权威来源。当前后端数据库结构请优先阅读 `ai_memory/database_structure_current.md`，并以 `backend/src/main/java/com/cpt202/backend/entity/` 中的实体和本地 H2 元数据为准。
+
 **注意：本项目使用 Java 21 + Spring Boot 3.5.11 + H2 数据库，请严格遵守以下规范：**
 
 1. **版本禁令**：

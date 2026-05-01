@@ -1,5 +1,7 @@
 # CPT202 项目数据库架构与实体细节
 
+> 当前状态提示（2026-05-01）：本文是历史 schema 参考，部分字段、约束和 Workspace/outcome 表述已落后于当前代码。当前数据库结构请优先阅读 `ai_memory/database_structure_current.md`，并以 active JPA entities 与本地 H2 metadata 为准。
+
 本文件详细说明了后端数据库中各个实体（Entity/Table）的字段定义、填写要求以及它们之间的关联关系。
 
 ## 1. 实体字段索引

@@ -76,7 +76,7 @@
         <section class="detail-section outcome-section">
           <ProjectOutcomePanel
             eyebrow="Project Outcome"
-            title="Final Poster &amp; Results"
+            title="Project Outcome"
             :description="outcomeDescription"
             :poster-url="posterUrl"
             :project-summary="outcomeSummary"

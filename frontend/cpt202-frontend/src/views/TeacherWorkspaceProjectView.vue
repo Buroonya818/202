@@ -23,16 +23,16 @@
           <strong>{{ closure.closureStatus || 'Open' }}</strong>
         </article>
         <article class="metric-card tone-peach">
-          <span>Final Work</span>
-          <strong>{{ closure.finalWork ? 'Selected' : 'Pending' }}</strong>
+          <span>Members</span>
+          <strong>{{ project.currentMembers || 0 }} / {{ project.capacity || 0 }}</strong>
         </article>
         <article class="metric-card tone-blue">
           <span>Poster</span>
           <strong>{{ posterState }}</strong>
         </article>
         <article class="metric-card tone-sage">
-          <span>Evaluation</span>
-          <strong>{{ closure.studentEvaluationCompletedCount || 0 }} / {{ closure.activeMemberCount || 0 }}</strong>
+          <span>Pending Exits</span>
+          <strong>{{ closure.pendingTerminationCount || 0 }}</strong>
         </article>
       </div>
 
@@ -108,7 +108,15 @@
                 </button>
               </div>
 
-              <div v-if="closure.closureStatus === 'EVALUATION_OPEN'" class="evaluation-box">
+              <div v-if="closure.closureStatus === 'EVALUATION_OPEN' && isEvaluationExempt(member)" class="evaluation-box muted-box">
+                <div>
+                  <span>Teacher Evaluation</span>
+                  <strong>Exempt</strong>
+                </div>
+                <p>Rejected exit feedback exempts this member from final evaluation.</p>
+              </div>
+
+              <div v-else-if="closure.closureStatus === 'EVALUATION_OPEN'" class="evaluation-box">
                 <div>
                   <span>Teacher Evaluation</span>
                   <strong>{{ member.evaluation?.teacherEvaluated ? 'Submitted' : 'Required' }}</strong>
@@ -129,9 +137,9 @@
         <section v-else key="closure" class="tab-content-area">
           <div class="closure-layout">
             <ProjectOutcomePanel
-              eyebrow="Shared Outcome"
-              title="Final Showcase"
-              description="This single poster and 300-character summary are shared with students and can be published to the project detail page."
+              eyebrow="Project Closure"
+              title="Project Outcome"
+              description="This shared final poster and optional 300-character summary are locked after you publish or keep the outcome private."
               :poster-url="closure.posterUrl || ''"
               :poster-filename="closure.posterOriginalFilename || ''"
               :poster-updated-by="closure.posterUpdatedByName || ''"
@@ -153,75 +161,19 @@
               @save-summary="saveProjectSummary"
             />
 
-            <section class="panel artifact-panel">
-              <div class="panel-head">
-                <div>
-                  <span class="eyebrow">Artifacts</span>
-                  <h3>Final Work</h3>
-                  <p>Upload and select the final project work before closure.</p>
-                </div>
-                <div class="action-row">
-                  <label class="secondary-btn" :class="{ disabled: !closure.canUpload }">
-                    Upload Work
-                    <input type="file" hidden :disabled="!closure.canUpload" @change="uploadArtifact('WORK', $event)" />
-                  </label>
-                </div>
-              </div>
-
-              <div class="artifact-columns">
-                <div class="artifact-column">
-                  <h4>Work Files</h4>
-                  <div v-if="!(closure.workArtifacts || []).length" class="mini-empty">No work files uploaded.</div>
-                  <div v-for="artifact in closure.workArtifacts || []" :key="artifact.artifactId" class="artifact-row" :class="{ selected: artifact.finalArtifact }">
-                    <div>
-                      <strong>{{ artifact.originalFilename || artifact.fileUrl }}</strong>
-                      <span>{{ artifact.finalArtifact ? 'Final Work' : artifact.status }}</span>
-                    </div>
-                    <div class="row-actions">
-                      <a :href="artifact.fileUrl" target="_blank" rel="noreferrer">Open</a>
-                      <button type="button" class="link-button" :disabled="artifact.finalArtifact || !closure.canUpload" @click="selectFinalArtifact(artifact)">
-                        Select
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel closure-card-grid">
+            <section class="panel closure-decision-panel">
               <article class="closure-task poster-task">
-                <span class="eyebrow">Poster Publication</span>
+                <span class="eyebrow">Outcome Decision</span>
                 <h3>{{ posterState }}</h3>
-                <p>The shared outcome poster is private until you explicitly publish it.</p>
+                <p>Publish sends the outcome to public project surfaces. Keep Private still ends closure preparation and unlocks evaluation.</p>
                 <div class="action-row">
-                  <button type="button" class="secondary-btn" :disabled="!closure.canUpload || !closure.posterUrl" @click="decidePoster(true)">
-                    Publish Outcome
+                  <button type="button" class="secondary-btn" :disabled="!canDecideOutcome" @click="decidePoster(true)">
+                    Publish
                   </button>
-                  <button type="button" class="ghost-btn" :disabled="!closure.canUpload" @click="decidePoster(false)">
+                  <button type="button" class="ghost-btn" :disabled="!canDecideOutcome" @click="decidePoster(false)">
                     Keep Private
                   </button>
                 </div>
-              </article>
-
-              <article class="closure-task survey-task">
-                <span class="eyebrow">Closure Survey</span>
-                <h3>Internal Handover Notes</h3>
-                <p>Keep supervisor-only notes separate from the public outcome summary.</p>
-                <div class="survey-grid">
-                  <el-input v-model="surveyForm.handoverNotes" type="textarea" :rows="4" placeholder="Handover notes" />
-                </div>
-                <button type="button" class="secondary-btn" :disabled="closure.closureStatus === 'COMPLETED'" @click="saveSurvey">
-                  Save Survey
-                </button>
-              </article>
-
-              <article class="closure-task finalize-task">
-                <span class="eyebrow">Final Stage</span>
-                <h3>Open Evaluation Stage</h3>
-                <p>Locks closure prerequisites and asks active members to complete final evaluation.</p>
-                <button type="button" class="primary-btn" :disabled="!closure.canOpenEvaluation" @click="openEvaluationStage">
-                  Open Evaluation
-                </button>
               </article>
             </section>
           </div>
@@ -278,7 +230,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import ProjectOutcomePanel from '@/components/ProjectOutcomePanel.vue'
 import api from '@/lib/api'
 
@@ -296,9 +248,6 @@ const evaluationError = ref(false)
 const submittingEvaluation = ref(false)
 const uploadingPoster = ref(false)
 const savingSummary = ref(false)
-const surveyForm = reactive({
-  handoverNotes: ''
-})
 const teacherEvaluationForm = reactive({
   teacherAdvice: '',
   survey: {
@@ -317,13 +266,13 @@ const posterState = computed(() => {
   if (closure.value.posterUrl) return 'Uploaded'
   return 'Pending'
 })
+const canDecideOutcome = computed(() => closure.value.closureStatus === 'OPEN' && !!closure.value.posterUrl)
 
 async function fetchProject() {
   loading.value = true
   try {
     const response = await api.get(`/flow/teacher/workspace/projects/${projectCode.value}`)
     workspaceProject.value = response.data?.data || {}
-    surveyForm.handoverNotes = closure.value.teacherSurvey?.handoverNotes || ''
   } catch (error) {
     workspaceProject.value = {}
     ElMessage.error(error.response?.data?.message || 'Failed to load project workspace.')
@@ -340,20 +289,8 @@ function memberInitial(member) {
   return String(member.studentName || 'S').trim().slice(0, 1).toUpperCase()
 }
 
-async function uploadArtifact(artifactType, event) {
-  const file = event.target.files?.[0]
-  event.target.value = ''
-  if (!file) return
-  const formData = new FormData()
-  formData.append('artifactType', artifactType)
-  formData.append('file', file)
-  try {
-    await api.post(`/flow/teacher/workspace/projects/${projectCode.value}/artifacts`, formData)
-    ElMessage.success('Artifact uploaded.')
-    await fetchProject()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Artifact upload failed.')
-  }
+function isEvaluationExempt(member) {
+  return member?.status === 'ACTIVE' && !!member?.teacherFeedback
 }
 
 async function uploadPoster(file) {
@@ -389,45 +326,31 @@ async function saveProjectSummary(summary) {
   }
 }
 
-async function selectFinalArtifact(artifact) {
-  try {
-    await api.post(`/flow/teacher/workspace/projects/${projectCode.value}/artifacts/${artifact.artifactId}/final`)
-    ElMessage.success('Final artifact selected.')
-    await fetchProject()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Final selection failed.')
-  }
-}
-
 async function decidePoster(publish) {
+  if (!closure.value.posterUrl) {
+    ElMessage.warning('Upload the final poster before making the outcome decision.')
+    return
+  }
+  const summaryNote = closure.value.projectSummary ? '' : ' The summary is empty; you can continue, but only the poster will appear where public display is enabled.'
+  try {
+    await ElMessageBox.confirm(
+      `This decision ends closure preparation, locks the Project Outcome, and unlocks evaluation. The page will stay here after saving.${summaryNote}`,
+      publish ? 'Publish Project Outcome' : 'Keep Project Outcome Private',
+      {
+        confirmButtonText: publish ? 'Publish' : 'Keep Private',
+        cancelButtonText: 'Cancel',
+        type: publish ? 'success' : 'warning'
+      }
+    )
+  } catch {
+    return
+  }
   try {
     await api.post(`/flow/teacher/workspace/projects/${projectCode.value}/poster-publication`, { publish })
-    ElMessage.success('Poster decision saved.')
+    ElMessage.success(publish ? 'Project outcome published.' : 'Project outcome kept private.')
     await fetchProject()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Poster decision failed.')
-  }
-}
-
-async function saveSurvey() {
-  try {
-    await api.post(`/flow/teacher/workspace/projects/${projectCode.value}/closure-survey`, {
-      survey: { handoverNotes: surveyForm.handoverNotes }
-    })
-    ElMessage.success('Closure survey saved.')
-    await fetchProject()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Closure survey save failed.')
-  }
-}
-
-async function openEvaluationStage() {
-  try {
-    await api.post(`/flow/teacher/workspace/projects/${projectCode.value}/finalize`)
-    ElMessage.success('Evaluation stage opened.')
-    await fetchProject()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Cannot open evaluation stage.')
   }
 }
 
@@ -791,6 +714,12 @@ onMounted(fetchProject)
   justify-content: space-between;
 }
 
+.evaluation-box.muted-box {
+  display: grid;
+  color: var(--muted);
+  background: #f7f7fb;
+}
+
 .closure-layout {
   display: grid;
   gap: 16px;
@@ -854,7 +783,8 @@ onMounted(fetchProject)
   font-weight: 800;
 }
 
-.closure-card-grid {
+.closure-card-grid,
+.closure-decision-panel {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -862,6 +792,10 @@ onMounted(fetchProject)
   border: none;
   background: transparent;
   box-shadow: none;
+}
+
+.closure-decision-panel {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .closure-task {
@@ -1017,7 +951,8 @@ button:disabled,
 
 @media (max-width: 1080px) {
   .closure-strip,
-  .closure-card-grid {
+  .closure-card-grid,
+  .closure-decision-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1035,6 +970,7 @@ button:disabled,
   .closure-strip,
   .artifact-columns,
   .closure-card-grid,
+  .closure-decision-panel,
   .member-facts {
     grid-template-columns: 1fr;
   }

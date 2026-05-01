@@ -4,35 +4,12 @@
       <div class="hero-copy">
         <span class="eyebrow">Teacher Workspace</span>
         <h2>Project Control Room</h2>
-        <p>Review project rosters, exit requests, closure tasks, artifacts, and final evaluation status from one project-led view.</p>
+        <p>Scan your accepted projects, then open a project to handle members, exit requests, and the closure decision.</p>
       </div>
       <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
         <el-icon><Refresh /></el-icon>
       </button>
     </header>
-
-    <div class="summary-row">
-      <article class="metric-card tone-purple">
-        <span>Projects</span>
-        <strong>{{ summary.projectCount || 0 }}</strong>
-        <small>Attached to your workspace</small>
-      </article>
-      <article class="metric-card tone-peach">
-        <span>Pending Exits</span>
-        <strong>{{ summary.pendingTerminationCount || 0 }}</strong>
-        <small>Need a supervisor decision</small>
-      </article>
-      <article class="metric-card tone-blue">
-        <span>Evaluation Open</span>
-        <strong>{{ summary.evaluationOpenCount || 0 }}</strong>
-        <small>Projects collecting final reviews</small>
-      </article>
-      <article class="metric-card tone-sage">
-        <span>Completed</span>
-        <strong>{{ summary.completedProjectCount || 0 }}</strong>
-        <small>Closed project records</small>
-      </article>
-    </div>
 
     <div v-if="loading" class="state-card">Loading workspace...</div>
     <div v-else-if="!projects.length" class="state-card">
@@ -99,25 +76,6 @@
         </div>
       </article>
     </div>
-
-    <section v-if="pendingMembers.length" class="review-panel">
-      <div class="panel-heading">
-        <span class="eyebrow">Action Required</span>
-        <h3>Pending Exit Requests</h3>
-      </div>
-      <div class="pending-list">
-        <div v-for="member in pendingMembers" :key="member.memberId" class="pending-row">
-          <div class="avatar-mark">{{ memberInitial(member) }}</div>
-          <div>
-            <strong>{{ member.studentName }}</strong>
-            <span>{{ member.projectTitle }}</span>
-          </div>
-          <button type="button" class="secondary-btn" @click="openMemberProject(member)">
-            Review
-          </button>
-        </div>
-      </div>
-    </section>
   </section>
 </template>
 
@@ -132,11 +90,7 @@ const router = useRouter()
 const loading = ref(false)
 const workspace = ref({})
 
-const summary = computed(() => workspace.value.summary || {})
 const projects = computed(() => workspace.value.projects || [])
-const pendingMembers = computed(() =>
-  (workspace.value.activeMembers || []).filter((member) => member.status === 'PENDING_TERMINATION')
-)
 
 async function fetchWorkspace() {
   loading.value = true
@@ -161,16 +115,8 @@ function memberPercent(project) {
   return Math.min(100, Math.round((Number(project.currentMembers || 0) / capacity) * 100))
 }
 
-function memberInitial(member) {
-  return String(member.studentName || 'S').trim().slice(0, 1).toUpperCase()
-}
-
 function openProject(project) {
   router.push(`/teacher/workspace/projects/${project.projectCode}`)
-}
-
-function openMemberProject(member) {
-  router.push(`/teacher/workspace/projects/${member.projectCode}`)
 }
 
 onMounted(fetchWorkspace)

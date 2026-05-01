@@ -1,6 +1,6 @@
 # Legacy And Root Document Status
 
-Last updated: 2026-04-28
+Last updated: 2026-05-01
 
 This file explains how to treat older Markdown documents in the root directory.
 
@@ -14,8 +14,8 @@ This file explains how to treat older Markdown documents in the root directory.
 ## Useful But Not Authoritative
 
 - `PROJECT_OVERVIEW.md`: useful overview, may be stale. Verify current pages, routes, and backend behavior in code.
-- `database.md`: useful historical database design notes. Verify against entities and `schema.sql`.
-- `database_schema.md`: useful schema reference. Verify against actual entities and migrations/startup patches.
+- `database.md`: historical database design notes. Do not use as authoritative; current database structure is summarized in `ai_memory/database_structure_current.md` and active entities.
+- `database_schema.md`: historical schema reference. Do not use as authoritative; it is behind current Workspace/outcome tables, constraints, and status semantics.
 - `AGENT_QUICKSTART.md`: useful older source-read summary, but superseded by `ai_memory/long_term.md` for startup order.
 
 ## Superseded By ai_memory

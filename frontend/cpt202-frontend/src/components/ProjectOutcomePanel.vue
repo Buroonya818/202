@@ -108,7 +108,7 @@ import { Check, Document, UploadFilled, View } from '@element-plus/icons-vue'
 // while Project Detail renders the same data read-only after teacher publication.
 const props = defineProps({
   eyebrow: { type: String, default: 'Project Outcome' },
-  title: { type: String, default: 'Final Showcase' },
+  title: { type: String, default: 'Project Outcome' },
   description: { type: String, default: 'Poster and summary are shared by the whole project team.' },
   posterUrl: { type: String, default: '' },
   posterFilename: { type: String, default: '' },
@@ -336,7 +336,7 @@ function saveSummary() {
 
 .outcome-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: stretch;
 }

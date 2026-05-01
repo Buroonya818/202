@@ -499,6 +499,9 @@ public class SelectionFlowService {
         if (closure.getClosureStatus() != ProjectClosureStatus.EVALUATION_OPEN) {
             return Result.failure(400, "Project evaluation is not open");
         }
+        if (isEvaluationExempt(member)) {
+            return Result.failure(400, "This member is exempt from project evaluation");
+        }
         if (body == null || body.rating() == null || body.rating() < 1 || body.rating() > 5) {
             return Result.failure(400, "Teacher rating must be between 1 and 5");
         }
@@ -626,10 +629,11 @@ public class SelectionFlowService {
             return Result.failure(400, "Poster publication decision is required");
         }
 
+        if (isBlank(closure.getPosterUrl())) {
+            return Result.failure(400, "A final poster must be uploaded before completing the project outcome decision");
+        }
+
         if (Boolean.TRUE.equals(body.publish())) {
-            if (isBlank(closure.getPosterUrl())) {
-                return Result.failure(400, "A final poster must be uploaded before publishing");
-            }
             closure.setPosterPublishDecision(true);
             closure.setPosterPublished(true);
             project.setPosterUrl(closure.getPosterUrl());
@@ -642,6 +646,10 @@ public class SelectionFlowService {
             closure.setPosterPublishDecision(false);
             closure.setPosterPublished(false);
             project.setPosterUrl(null);
+        }
+        closure.setClosureStatus(ProjectClosureStatus.EVALUATION_OPEN);
+        if (closure.getEvaluationOpenedAt() == null) {
+            closure.setEvaluationOpenedAt(LocalDateTime.now());
         }
         projectRepository.save(project);
         projectClosureRepository.save(closure);
@@ -713,6 +721,9 @@ public class SelectionFlowService {
             .orElseThrow(() -> new IllegalArgumentException("Project closure has not been started"));
         if (closure.getClosureStatus() != ProjectClosureStatus.EVALUATION_OPEN) {
             return Result.failure(400, "Project evaluation is not open");
+        }
+        if (isEvaluationExempt(member)) {
+            return Result.failure(400, "This member is exempt from project evaluation");
         }
 
         String advice = body == null ? null : normalizeNullableText(body.teacherAdvice());
@@ -1427,8 +1438,7 @@ public class SelectionFlowService {
         Map<String, ProjectClosure> closureByProjectCode = projectClosureRepository.findAll().stream()
             .collect(Collectors.toMap(ProjectClosure::getProjectCode, closure -> closure));
         List<Project> allProjects = projectRepository.findAll().stream()
-            .filter(p -> p.getStatus() == ProjectStatus.COMPLETED)
-            .filter(p -> !isBlank(showcasePosterUrl(p, closureByProjectCode.get(p.getProjectCode()))))
+            .filter(p -> isShowcaseVisibleProject(p, closureByProjectCode.get(p.getProjectCode())))
             .toList();
 
         List<Integer> availableYears = allProjects.stream()
@@ -1884,8 +1894,8 @@ public class SelectionFlowService {
             .terminationReason(member.getTerminationReason())
             .teacherFeedback(member.getTeacherFeedback())
             .canRequestTermination(member.getStatus() == ProjectMemberStatus.ACTIVE && closureStatus == ProjectClosureStatus.OPEN && !Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
-            .closure(toWorkspaceClosureResponse(project, closure))
-            .evaluation(toWorkspaceEvaluationResponse(member))
+            .closure(toWorkspaceClosureResponse(project, closure, true))
+            .evaluation(toStudentWorkspaceEvaluationResponse(member))
             .build();
     }
 
@@ -1909,7 +1919,7 @@ public class SelectionFlowService {
             .terminationReason(member.getTerminationReason())
             .teacherFeedback(member.getTeacherFeedback())
             .canDecideTermination(member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION && !Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
-            .evaluation(toWorkspaceEvaluationResponse(member))
+            .evaluation(toTeacherWorkspaceEvaluationResponse(member))
             .build();
     }
 
@@ -1953,7 +1963,7 @@ public class SelectionFlowService {
                     .teacherName(project.getTeacher() == null ? null : project.getTeacher().getName())
                     .build()
             )
-            .closure(toWorkspaceClosureResponse(project, findProjectClosure(project.getProjectCode()).orElse(null)))
+            .closure(toWorkspaceClosureResponse(project, findProjectClosure(project.getProjectCode()).orElse(null), false))
             .teamMembers(teamMembers)
             .build();
     }
@@ -1990,10 +2000,14 @@ public class SelectionFlowService {
         if (closure == null) {
             return null;
         }
-        return toWorkspaceClosureResponse(closure.getProject(), closure);
+        return toWorkspaceClosureResponse(closure.getProject(), closure, true);
     }
 
     private WorkspaceClosureResponse toWorkspaceClosureResponse(Project project, ProjectClosure closure) {
+        return toWorkspaceClosureResponse(project, closure, true);
+    }
+
+    private WorkspaceClosureResponse toWorkspaceClosureResponse(Project project, ProjectClosure closure, boolean includeStudentEvaluationStats) {
         if (project == null && closure != null) {
             project = closure.getProject();
         }
@@ -2005,6 +2019,7 @@ public class SelectionFlowService {
         List<ProjectMember> members = projectMemberRepository.findByProjectProjectCode(project.getProjectCode());
         Set<Long> activeMemberIds = members.stream()
             .filter(member -> member.getStatus() == ProjectMemberStatus.ACTIVE)
+            .filter(member -> !isEvaluationExempt(member))
             .map(ProjectMember::getMemberId)
             .collect(Collectors.toSet());
         List<Evaluation> evaluations = evaluationRepository.findByProjectMemberProjectProjectCode(project.getProjectCode());
@@ -2049,7 +2064,7 @@ public class SelectionFlowService {
                 .toList())
             .activeMemberCount(activeMemberIds.size())
             .pendingTerminationCount(pendingTerminationCount)
-            .studentEvaluationCompletedCount(studentEvaluationCompletedCount)
+            .studentEvaluationCompletedCount(includeStudentEvaluationStats ? studentEvaluationCompletedCount : 0)
             .teacherEvaluationCompletedCount(teacherEvaluationCompletedCount)
             .canUpload(status == ProjectClosureStatus.OPEN)
             .canOpenEvaluation(canOpenEvaluation)
@@ -2059,13 +2074,26 @@ public class SelectionFlowService {
             .build();
     }
 
-    private WorkspaceEvaluationResponse toWorkspaceEvaluationResponse(ProjectMember member) {
+    private WorkspaceEvaluationResponse toStudentWorkspaceEvaluationResponse(ProjectMember member) {
         Evaluation evaluation = evaluationRepository.findByProjectMemberMemberId(member.getMemberId()).orElse(null);
         return WorkspaceEvaluationResponse.builder()
             .studentEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsStudentEvaluated()))
-            .studentRating(evaluation == null ? null : evaluation.getStudentRating())
-            .studentReview(evaluation == null ? null : evaluation.getStudentReview())
-            .studentSurvey(evaluation == null ? null : evaluation.getStudentSurvey())
+            .studentRating(null)
+            .studentReview(null)
+            .studentSurvey(null)
+            .teacherEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsTeacherEvaluated()))
+            .teacherAdvice(evaluation == null ? null : evaluation.getTeacherAdvice())
+            .teacherSurvey(evaluation == null ? null : evaluation.getTeacherSurvey())
+            .build();
+    }
+
+    private WorkspaceEvaluationResponse toTeacherWorkspaceEvaluationResponse(ProjectMember member) {
+        Evaluation evaluation = evaluationRepository.findByProjectMemberMemberId(member.getMemberId()).orElse(null);
+        return WorkspaceEvaluationResponse.builder()
+            .studentEvaluated(false)
+            .studentRating(null)
+            .studentReview(null)
+            .studentSurvey(null)
             .teacherEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsTeacherEvaluated()))
             .teacherAdvice(evaluation == null ? null : evaluation.getTeacherAdvice())
             .teacherSurvey(evaluation == null ? null : evaluation.getTeacherSurvey())
@@ -2688,7 +2716,9 @@ public class SelectionFlowService {
             return;
         }
         Project project = closure.getProject();
-        List<ProjectMember> activeMembers = activeProjectMembers(project);
+        List<ProjectMember> activeMembers = activeProjectMembers(project).stream()
+            .filter(member -> !isEvaluationExempt(member))
+            .toList();
         if (activeMembers.isEmpty()) {
             return;
         }
@@ -2729,11 +2759,8 @@ public class SelectionFlowService {
         if (hasPendingTermination) {
             return "Pending exit requests must be resolved before evaluation can open";
         }
-        if (closure == null || closure.getFinalWorkArtifact() == null) {
-            return "A final work artifact must be selected before evaluation can open";
-        }
-        if (isBlank(closure.getPosterUrl()) && !Boolean.FALSE.equals(closure.getPosterPublishDecision())) {
-            return "Upload a final poster or choose not to publish a poster before evaluation can open";
+        if (closure == null || isBlank(closure.getPosterUrl())) {
+            return "A final poster must be uploaded before evaluation can open";
         }
         return null;
     }
@@ -2743,6 +2770,12 @@ public class SelectionFlowService {
             .filter(member -> member.getStatus() == ProjectMemberStatus.ACTIVE)
             .sorted(Comparator.comparing(ProjectMember::getJoinTime, Comparator.nullsLast(Comparator.reverseOrder())))
             .toList();
+    }
+
+    private boolean isEvaluationExempt(ProjectMember member) {
+        return member != null
+            && member.getStatus() == ProjectMemberStatus.ACTIVE
+            && !isBlank(member.getTeacherFeedback());
     }
 
     private boolean isFinalWorkspaceArtifact(ProjectArtifact artifact, ProjectClosure closure) {
@@ -3071,10 +3104,18 @@ public class SelectionFlowService {
         Project project = projectRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
         ProjectClosure closure = findProjectClosure(projectCode).orElse(null);
-        if (project.getStatus() != ProjectStatus.COMPLETED || isBlank(showcasePosterUrl(project, closure))) {
+        if (!isShowcaseVisibleProject(project, closure)) {
             throw new IllegalArgumentException("Showcase project not found");
         }
         return project;
+    }
+
+    private boolean isShowcaseVisibleProject(Project project, ProjectClosure closure) {
+        if (project == null || isBlank(showcasePosterUrl(project, closure))) {
+            return false;
+        }
+        return project.getStatus() == ProjectStatus.COMPLETED
+            || (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl()));
     }
 
     private String showcasePosterUrl(Project project, ProjectClosure closure) {
