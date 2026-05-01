@@ -22,7 +22,7 @@ Active runtime code:
 Do not treat these as active runtime code:
 
 - `_archive_candidates/`: deleted on 2026-05-01 after the user confirmed root `新版PBI/` keeps the wanted PBI/reference material. If this path reappears, treat it as reference-only, not active runtime code.
-- `node_modules/`: dependencies.
+- `node_modules/`: generated dependencies; root `node_modules/` was removed from Git tracking on 2026-05-01 and is ignored by root `.gitignore`.
 - `frontend/cpt202-frontend/dist/`: generated frontend build output.
 - `backend/target/`: generated backend build output.
 - historical workflow folders unless the user explicitly points to them.
