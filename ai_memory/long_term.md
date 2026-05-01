@@ -25,6 +25,7 @@ Do not treat these as active runtime code:
 - `node_modules/`: generated dependencies; root `node_modules/` was removed from Git tracking on 2026-05-01 and is ignored by root `.gitignore`.
 - `_local_artifacts/`: local-only ignored preservation area for generated logs, smoke outputs, screenshots, and temporary experiment artifacts. Do not put active source, active tests, runtime databases, or uploads there as a cleanup shortcut.
 - `.claude/`: local agent/tool state; removed from Git tracking on 2026-05-01 and ignored. Do not rely on it as project documentation.
+- Root `.vscode/`: local editor settings; removed from Git tracking on 2026-05-01 and ignored. `frontend/cpt202-frontend/.vscode/extensions.json` remains tracked as a frontend extension recommendation.
 - `frontend/cpt202-frontend/dist/`: generated frontend build output.
 - `backend/target/`: generated backend build output.
 - historical workflow folders unless the user explicitly points to them.
