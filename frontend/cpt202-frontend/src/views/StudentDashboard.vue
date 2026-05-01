@@ -48,7 +48,6 @@
       <router-view />
     </main>
 
-    <ProfileCompletionDialog />
     <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
     <FlowNotificationDrawer v-model="drawerVisible" :items="studentNotifications" title="学生通知中心" />
   </div>
@@ -71,7 +70,6 @@ import {
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import api from '@/lib/api'
-import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
 import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
 import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
 import { useEmergencyNotice } from '@/composables/useEmergencyNotice'

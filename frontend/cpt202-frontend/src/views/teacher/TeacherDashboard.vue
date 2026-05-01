@@ -71,7 +71,6 @@
 
       <router-view />
 
-      <ProfileCompletionDialog />
       <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
       <FlowNotificationDrawer v-model="drawerVisible" :items="teacherNotifications" :title="isChinese ? '教师通知中心' : 'Teacher Notification Center'" />
     </main>
@@ -93,7 +92,6 @@
       User
     } from '@element-plus/icons-vue'
     import { useUserStore } from '@/stores/user'
-    import ProfileCompletionDialog from '@/components/ProfileCompletionDialog.vue'
     import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
     import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
     import { useEmergencyNotice } from '@/composables/useEmergencyNotice'

@@ -9,6 +9,6 @@ import lombok.Data;
 public class SecurityQuestionsRequestDTO {
 
     @NotNull(message = "Security questions are required")
-    @Size(min = 3, max = 3, message = "Exactly 3 security questions are required")
+    @Size(min = 2, max = 2, message = "Exactly 2 security questions are required")
     private Map<String, String> securityQuestions;
 }

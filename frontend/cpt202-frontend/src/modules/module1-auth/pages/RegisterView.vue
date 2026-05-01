@@ -2,12 +2,15 @@
   <div class="auth-page">
     <div class="auth-card wide-card">
       <div class="brand-block">
-        <p class="eyebrow">Projex Portal</p>
+        <p class="eyebrow">Module 1 · Account Entry</p>
         <h1>Create Account</h1>
-        <p class="subtitle">
-          Registration still uses the existing `/api/auth/register` endpoint and returns to the JWT login flow after success. The visuals now match the student dashboard system.
-        </p>
+        <p class="subtitle">Create your login first. Profile details can be completed later from your workspace.</p>
       </div>
+
+      <el-steps :active="activeStep" finish-status="success" class="register-steps" simple>
+        <el-step title="Account" />
+        <el-step title="Security" />
+      </el-steps>
 
       <el-form
         ref="registerFormRef"
@@ -15,11 +18,18 @@
         :rules="rules"
         class="auth-form"
         label-position="top"
-        @submit.prevent="handleRegister"
+        @submit.prevent="handlePrimaryAction"
       >
-        <div class="form-grid">
+        <div v-show="activeStep === 0" class="form-grid">
           <el-form-item label="Username" prop="username">
             <el-input v-model="form.username" placeholder="Use pinyin or English name" :prefix-icon="User" />
+          </el-form-item>
+
+          <el-form-item label="Identity" prop="identity">
+            <el-radio-group v-model="form.identity" class="identity-group">
+              <el-radio-button label="STUDENT">Student</el-radio-button>
+              <el-radio-button label="TEACHER">Teacher</el-radio-button>
+            </el-radio-group>
           </el-form-item>
 
           <el-form-item label="Email (Optional)" prop="email">
@@ -44,37 +54,37 @@
             />
           </el-form-item>
 
-          <el-form-item label="Password Hint Keyword" prop="passwordHintKeyword">
+          <el-form-item label="Password Hint Keyword" prop="passwordHintKeyword" class="full-row">
             <el-input
               v-model="form.passwordHintKeyword"
-              placeholder="Required hint shown after 3 failed attempts"
+              placeholder="Shown after 3 failed login attempts"
               :prefix-icon="Edit"
             />
           </el-form-item>
+        </div>
 
-          <el-form-item label="Identity" prop="identity">
-            <el-radio-group v-model="form.identity" class="identity-group">
-              <el-radio-button label="STUDENT">Student</el-radio-button>
-              <el-radio-button label="TEACHER">Teacher</el-radio-button>
-            </el-radio-group>
+        <div v-show="activeStep === 1" class="security-grid">
+          <el-form-item label="Security Question 1" prop="securityQuestionOne">
+            <el-input v-model="form.securityQuestionOne" placeholder="e.g. What was your first programming language?" />
           </el-form-item>
 
-          <el-form-item label="Real Name" prop="name">
-            <el-input v-model="form.name" placeholder="Your actual name" :prefix-icon="Edit" />
+          <el-form-item label="Answer 1" prop="securityAnswerOne">
+            <el-input v-model="form.securityAnswerOne" placeholder="Answer" />
           </el-form-item>
 
-          <el-form-item label="Department" prop="department">
-            <el-input v-model="form.department" placeholder="e.g. Computer Science" :prefix-icon="OfficeBuilding" />
+          <el-form-item label="Security Question 2" prop="securityQuestionTwo">
+            <el-input v-model="form.securityQuestionTwo" placeholder="e.g. What city did you first study in?" />
           </el-form-item>
 
-          <el-form-item v-if="form.identity === 'STUDENT'" label="Major" prop="major">
-            <el-input v-model="form.major" placeholder="e.g. Software Engineering" />
+          <el-form-item label="Answer 2" prop="securityAnswerTwo">
+            <el-input v-model="form.securityAnswerTwo" placeholder="Answer" />
           </el-form-item>
         </div>
 
         <div class="actions">
-          <el-button class="primary-action" type="primary" size="large" :loading="loading" @click="handleRegister">
-            Create Account
+          <el-button v-if="activeStep === 1" size="large" @click="activeStep = 0">Back</el-button>
+          <el-button class="primary-action" type="primary" size="large" :loading="loading" @click="handlePrimaryAction">
+            {{ activeStep === 0 ? 'Continue' : 'Create Account' }}
           </el-button>
 
           <div class="secondary-line">
@@ -91,12 +101,13 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Edit, Iphone, Lock, Message, OfficeBuilding, User } from '@element-plus/icons-vue'
-import api from '@/lib/api'
+import { Edit, Iphone, Lock, Message, User } from '@element-plus/icons-vue'
+import { register } from '../api/authApi'
 
 const router = useRouter()
 const registerFormRef = ref(null)
 const loading = ref(false)
+const activeStep = ref(0)
 
 const form = reactive({
   username: '',
@@ -106,10 +117,13 @@ const form = reactive({
   email: '',
   phone: '',
   identity: 'STUDENT',
-  name: '',
-  department: '',
-  major: ''
+  securityQuestionOne: '',
+  securityAnswerOne: '',
+  securityQuestionTwo: '',
+  securityAnswerTwo: ''
 })
+
+const accountFields = ['username', 'identity', 'email', 'phone', 'password', 'confirmPassword', 'passwordHintKeyword']
 
 const validateConfirmPassword = (_rule, value, callback) => {
   if (!value) {
@@ -135,9 +149,13 @@ const validateOptionalPhone = (_rule, value, callback) => {
   callback()
 }
 
-const validateMajor = (_rule, value, callback) => {
-  if (form.identity === 'STUDENT' && !value?.trim()) {
-    callback(new Error('Please enter your major'))
+const validateQuestionTwo = (_rule, value, callback) => {
+  if (!value?.trim()) {
+    callback(new Error('Please enter your second security question'))
+    return
+  }
+  if (value.trim() === form.securityQuestionOne.trim()) {
+    callback(new Error('Security questions must be different'))
     return
   }
   callback()
@@ -157,34 +175,46 @@ const rules = {
   email: [{ type: 'email', message: 'Please enter a valid email', trigger: 'blur' }],
   phone: [{ validator: validateOptionalPhone, trigger: 'blur' }],
   identity: [{ required: true, message: 'Please choose an identity', trigger: 'change' }],
-  name: [{ required: true, message: 'Please enter your real name', trigger: 'blur' }],
-  department: [{ required: true, message: 'Please enter your department', trigger: 'blur' }],
-  major: [{ validator: validateMajor, trigger: 'blur' }]
+  securityQuestionOne: [{ required: true, message: 'Please enter your first security question', trigger: 'blur' }],
+  securityAnswerOne: [{ required: true, message: 'Please enter your first answer', trigger: 'blur' }],
+  securityQuestionTwo: [{ validator: validateQuestionTwo, trigger: ['blur', 'change'] }],
+  securityAnswerTwo: [{ required: true, message: 'Please enter your second answer', trigger: 'blur' }]
 }
 
-async function handleRegister() {
+async function handlePrimaryAction() {
   if (!registerFormRef.value || loading.value) return
+
+  if (activeStep.value === 0) {
+    const valid = await validateFields(accountFields)
+    if (valid) activeStep.value = 1
+    return
+  }
 
   const valid = await registerFormRef.value.validate().catch(() => false)
   if (!valid) return
 
   loading.value = true
   try {
-    const payload = {
-      ...form,
+    const response = await register({
       username: form.username.trim(),
       email: form.email.trim() || null,
       phone: form.phone.trim() || null,
-      passwordHintKeyword: form.passwordHintKeyword.trim()
-    }
-    const response = await api.post('/auth/register', payload)
+      password: form.password,
+      confirmPassword: form.confirmPassword,
+      passwordHintKeyword: form.passwordHintKeyword.trim(),
+      identity: form.identity,
+      securityQuestions: {
+        [form.securityQuestionOne.trim()]: form.securityAnswerOne.trim(),
+        [form.securityQuestionTwo.trim()]: form.securityAnswerTwo.trim()
+      }
+    })
     const { code, message } = response.data || {}
 
     if (code === 200) {
       ElMessage.success('Registration successful. Redirecting to login.')
       setTimeout(() => {
         router.push('/login')
-      }, 1000)
+      }, 800)
       return
     }
 
@@ -194,6 +224,12 @@ async function handleRegister() {
   } finally {
     loading.value = false
   }
+}
+
+function validateFields(fields) {
+  return new Promise((resolve) => {
+    registerFormRef.value.validateField(fields, (valid) => resolve(valid))
+  })
 }
 </script>
 
@@ -212,7 +248,7 @@ async function handleRegister() {
 .auth-card {
   padding: 36px;
   border: 1px solid #ebebf2;
-  border-radius: 28px;
+  border-radius: 24px;
   background: #ffffff;
   box-shadow: 0 24px 64px rgba(31, 36, 82, 0.08);
 }
@@ -230,8 +266,8 @@ async function handleRegister() {
 .eyebrow {
   color: #ff6767;
   font-size: 0.8rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
 .brand-block h1 {
@@ -246,14 +282,24 @@ async function handleRegister() {
   line-height: 1.7;
 }
 
-.auth-form {
-  margin-top: 28px;
+.register-steps {
+  margin-top: 24px;
+  border-radius: 14px;
 }
 
-.form-grid {
+.auth-form {
+  margin-top: 26px;
+}
+
+.form-grid,
+.security-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 24px;
+}
+
+.full-row {
+  grid-column: 1 / -1;
 }
 
 .identity-group {
@@ -266,11 +312,10 @@ async function handleRegister() {
 }
 
 .primary-action {
-  width: 100%;
-  max-width: 320px;
+  min-width: 180px;
   height: 50px;
   border: none;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #ff6767;
   box-shadow: 0 14px 28px rgba(255, 103, 103, 0.18);
 }
@@ -305,7 +350,8 @@ async function handleRegister() {
 }
 
 @media (max-width: 720px) {
-  .form-grid {
+  .form-grid,
+  .security-grid {
     grid-template-columns: 1fr;
   }
 

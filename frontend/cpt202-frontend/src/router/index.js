@@ -8,13 +8,13 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('../views/Login.vue'),
+      component: () => import('@/modules/module1-auth/pages/LoginView.vue'),
       meta: { guestOnly: true }
     },
     {
       path: '/register',
       name: 'register',
-      component: () => import('../views/Register.vue'),
+      component: () => import('@/modules/module1-auth/pages/RegisterView.vue'),
       meta: { guestOnly: true }
     },
     {
@@ -108,13 +108,11 @@ router.beforeEach((to) => {
   const token = localStorage.getItem('user-token') || ''
   const rawUserInfo = localStorage.getItem('user-info')
   let identity = ''
-  let isProfileComplete = true
 
   if (rawUserInfo) {
     try {
       const parsed = JSON.parse(rawUserInfo)
       identity = parsed?.identity || ''
-      isProfileComplete = !!parsed?.isProfileComplete
     } catch {
       localStorage.removeItem('user-info')
     }
@@ -122,11 +120,6 @@ router.beforeEach((to) => {
 
   if (to.meta.requiresAuth && !token) {
     return '/login'
-  }
-
-  // Block incomplete-profile students from accessing child routes except dashboard
-  if (to.path.startsWith('/student') && to.path !== '/student' && to.path !== '/student/dashboard' && identity === 'STUDENT' && !isProfileComplete) {
-    return '/student/dashboard'
   }
 
   if (to.meta.guestOnly && token) {

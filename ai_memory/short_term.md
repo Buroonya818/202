@@ -1,6 +1,6 @@
 # Short-Term Memory
 
-Last updated: 2026-05-01
+Last updated: 2026-05-02
 
 This file is the current handoff board. Update it after meaningful work.
 
@@ -23,6 +23,8 @@ This file is the current handoff board. Update it after meaningful work.
 - Current database structure is now summarized in `ai_memory/database_structure_current.md`; use it instead of stale root `database.md` / `database_schema.md` when planning backend database work.
 
 ## Recent Changes
+
+- 2026-05-02: Implemented the Module 1 auth/account-entry split. Backend registration, login/logout, `/auth/me`, and security-question password recovery now live under `backend/src/main/java/com/cpt202/backend/modules/module1auth/`; profile/avatar/resume behavior moved out of the old `AuthController` into `AccountProfileController` and remains backed by `AccountService`. Registration now requires exactly two security questions, stores BCrypt-hashed answers, creates only minimal student/teacher profile shells, and supports reset-password with those answers. Frontend login/register moved from root `views/` into `frontend/cpt202-frontend/src/modules/module1-auth/`; forgot-password is now an independent dialog component; registration is a two-step account/security flow; student and teacher dashboard shells no longer mount `ProfileCompletionDialog`, and router no longer blocks students for incomplete profiles. Added `Module1AuthIntegrationTest` for register -> security question retrieval -> reset password -> new-password login, plus rejection of missing security questions. Updated `AvatarUploadStorageIntegrationTest` to use isolated in-memory H2 instead of touching `backend/data/appdb`. Verification: `backend/mvnw.cmd -Dtest=Module1AuthIntegrationTest test` first failed for the missing security-question behavior, then passed after implementation; `backend/mvnw.cmd "-Dtest=Module1AuthIntegrationTest,AvatarUploadStorageIntegrationTest" test` passed with 4 tests; `backend/mvnw.cmd -DskipTests compile` passed; `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning; `git diff --check` passed with CRLF warnings only. Residual risk: no browser click-through smoke was run for the new two-step registration UI.
 
 - 2026-05-01: Implemented the BrowseProjects project-hall boundary after user approval. Added student/teacher BrowseProjects controllers and role-specific query services, plus separate BrowseProjects application and favorite services that delegate to the existing SelectionFlow behavior for now. Frontend project-hall calls now use `/api/browse-projects/student/projects`, `/api/browse-projects/student/favorites`, `/api/browse-projects/student/applications`, `/api/browse-projects/student/favorites/{projectCode}`, and `/api/browse-projects/teacher/projects`; project detail and Q&A intentionally remain under the existing flow/detail route family. Added `BrowseProjectsSmokeIntegrationTest` covering student browse list, favorite, unfavorite, quick apply, and teacher browse list against an isolated H2 test database. Verification: `backend/mvnw.cmd -Dtest=BrowseProjectsSmokeIntegrationTest test` passed with 2 tests, `backend/mvnw.cmd -DskipTests compile` passed, and `frontend/cpt202-frontend npm.cmd run build` passed with the existing large chunk warning. Residual risk: legacy `/api/module4/student/...` read-only code still exists as compatibility/cleanup debt and was not retired in this pass.
 
@@ -142,5 +144,5 @@ This file is the current handoff board. Update it after meaningful work.
 
 ## Next Recommended Step
 
-After committing this BrowseProjects pass, choose the next backend topic separately: either audit the remaining read-only Module4 compatibility surface, audit low-value backend code paths, or plan database/schema changes. Treat database/runtime/uploads/H2 files as `D_DATABASE_OR_RUNTIME_RISK` until the user approves exact changes.
+After committing the Module 1 pass, choose the next module/topic separately. Good candidates: start the Profile/account-management module boundary, audit the remaining read-only Module4 compatibility surface, or audit low-value backend code paths. Treat database/runtime/uploads/H2 files as `D_DATABASE_OR_RUNTIME_RISK` until the user approves exact changes.
 
