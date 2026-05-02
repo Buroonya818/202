@@ -5,6 +5,7 @@ import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
+import com.cpt202.backend.module3.service.BrowseProjectsFavoriteService;
 import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,13 +24,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class SelectionFlowController {
 
     private final SelectionFlowService selectionFlowService;
+    private final BrowseProjectsFavoriteService browseProjectsFavoriteService;
     private final TeacherApplicationDecisionService teacherApplicationDecisionService;
 
     public SelectionFlowController(
         SelectionFlowService selectionFlowService,
+        BrowseProjectsFavoriteService browseProjectsFavoriteService,
         TeacherApplicationDecisionService teacherApplicationDecisionService
     ) {
         this.selectionFlowService = selectionFlowService;
+        this.browseProjectsFavoriteService = browseProjectsFavoriteService;
         this.teacherApplicationDecisionService = teacherApplicationDecisionService;
     }
 
@@ -86,17 +90,17 @@ public class SelectionFlowController {
 
     @PostMapping("/student/favorites/apply-all")
     public Result<Void> applyAllFavorites(HttpServletRequest request) {
-        return selectionFlowService.applyAllFavorites(getCurrentAccountId(request));
+        return browseProjectsFavoriteService.applyAllFavorites(getCurrentAccountId(request));
     }
 
     @PostMapping("/student/favorites/{projectCode}")
     public Result<Void> addFavorite(HttpServletRequest request, @PathVariable String projectCode) {
-        return selectionFlowService.addFavorite(getCurrentAccountId(request), projectCode);
+        return browseProjectsFavoriteService.addFavorite(getCurrentAccountId(request), projectCode);
     }
 
     @DeleteMapping("/student/favorites/{projectCode}")
     public Result<Void> removeFavorite(HttpServletRequest request, @PathVariable String projectCode) {
-        return selectionFlowService.removeFavorite(getCurrentAccountId(request), projectCode);
+        return browseProjectsFavoriteService.removeFavorite(getCurrentAccountId(request), projectCode);
     }
 
     @PostMapping("/student/delegated/offers")

@@ -2,7 +2,6 @@ package com.cpt202.backend.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
 import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
@@ -13,7 +12,6 @@ import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
-import com.cpt202.backend.entity.FavoriteProject;
 import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
@@ -542,12 +540,6 @@ public class SelectionFlowService {
     }
 
     @Transactional
-    public Result<Void> applyAllFavorites(Long accountId) {
-        getStudentAccount(accountId);
-        return Result.failure(410, "Favorite batch apply has been removed. Apply to projects one by one from the hall or favorites list.");
-    }
-
-    @Transactional
     public Result<TeacherDashboardResponse> getTeacherDashboard(
         Long accountId,
         String projectCode,
@@ -616,48 +608,6 @@ public class SelectionFlowService {
             .build();
 
         return Result.success("Teacher dashboard fetched", response);
-    }
-
-    @Transactional
-    public Result<Void> publishProject(Long accountId, PublishProjectRequest request) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        if (projectRepository.existsById(request.projectCode())) {
-            return Result.failure(400, "Project code already exists: " + request.projectCode());
-        }
-
-        Project project = Project.builder()
-            .projectCode(request.projectCode())
-            .title(request.title())
-            .description(request.description())
-            .capacity(request.capacity())
-            .currentMembers(0)
-            .raPositions(request.offerLimit() != null ? request.offerLimit() : request.capacity())
-            .requiredSkills(request.additionalQuestions() != null ? request.additionalQuestions() : List.of()) 
-            .tags(request.department() != null ? List.of(request.department()) : List.of("General"))
-            .status(ProjectStatus.AVAILABLE)
-            .teacher(teacher)
-            .createdAt(LocalDateTime.now())
-            .build();
-
-        projectRepository.save(project);
-        return Result.success("Project published successfully", null);
-    }
-
-    @Transactional
-    public Result<Void> addFavorite(Long accountId, String projectCode) {
-        Account account = getStudentAccount(accountId);
-        Project project = projectRepository.findById(projectCode).orElseThrow(() -> new IllegalArgumentException("Project not found"));
-        if (!favoriteProjectRepository.existsByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode)) {
-            favoriteProjectRepository.save(FavoriteProject.builder().account(account).project(project).build());
-        }
-        return Result.success("Project added to favorites", null);
-    }
-
-    @Transactional
-    public Result<Void> removeFavorite(Long accountId, String projectCode) {
-        getStudentAccount(accountId);
-        favoriteProjectRepository.deleteByAccountAccountIdAndProjectProjectCode(accountId, projectCode);
-        return Result.success("Project removed from favorites", null);
     }
 
     @Transactional

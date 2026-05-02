@@ -5,22 +5,21 @@ import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
-import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
 @Service
 public class TeacherApplicationToolsService {
 
-    private final SelectionFlowService selectionFlowService;
     private final TeacherApplicationDecisionService teacherApplicationDecisionService;
+    private final TeacherProjectPublishService teacherProjectPublishService;
 
     public TeacherApplicationToolsService(
-        SelectionFlowService selectionFlowService,
-        TeacherApplicationDecisionService teacherApplicationDecisionService
+        TeacherApplicationDecisionService teacherApplicationDecisionService,
+        TeacherProjectPublishService teacherProjectPublishService
     ) {
-        this.selectionFlowService = selectionFlowService;
         this.teacherApplicationDecisionService = teacherApplicationDecisionService;
+        this.teacherProjectPublishService = teacherProjectPublishService;
     }
 
     public Result<Void> inviteInterview(Long accountId, Long applicationId, InterviewInviteRequest request) {
@@ -36,6 +35,6 @@ public class TeacherApplicationToolsService {
     }
 
     public Result<Void> publishProject(Long accountId, PublishProjectRequest request) {
-        return selectionFlowService.publishProject(accountId, request);
+        return teacherProjectPublishService.publishProject(accountId, request);
     }
 }
