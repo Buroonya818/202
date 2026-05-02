@@ -73,6 +73,7 @@ import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import com.cpt202.backend.util.ResumeMetadataUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -823,7 +824,7 @@ public class SelectionFlowService {
             .contactAddress(student.getContactAddress())
             .skills(student.getSkills())
             .resumeLinks(student.getResumeLinks())
-            .resumeMetadata(student.getResumeMetadata())
+            .resumeMetadata(ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks()))
             .avatarUrl(student.getAvatarUrl())
             .profileSummary(student.getProfileSummary())
             .email(account.getEmail())

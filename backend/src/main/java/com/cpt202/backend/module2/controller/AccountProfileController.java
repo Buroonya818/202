@@ -1,10 +1,10 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.module2.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.ProfileUpdateRequestDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
 import com.cpt202.backend.module1.service.AuthenticationService;
-import com.cpt202.backend.service.AccountService;
+import com.cpt202.backend.module2.service.ProfileService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -22,11 +22,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/auth")
 public class AccountProfileController {
 
-    private final AccountService accountService;
+    private final ProfileService profileService;
     private final AuthenticationService authenticationService;
 
-    public AccountProfileController(AccountService accountService, AuthenticationService authenticationService) {
-        this.accountService = accountService;
+    public AccountProfileController(ProfileService profileService, AuthenticationService authenticationService) {
+        this.profileService = profileService;
         this.authenticationService = authenticationService;
     }
 
@@ -40,7 +40,7 @@ public class AccountProfileController {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.updateProfile(accountIdResult.getData(), request, servletRequest);
+        return profileService.updateProfile(accountIdResult.getData(), request, servletRequest);
     }
 
     @PostMapping(path = "/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -53,7 +53,7 @@ public class AccountProfileController {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.uploadAvatar(accountIdResult.getData(), file, servletRequest);
+        return profileService.uploadAvatar(accountIdResult.getData(), file, servletRequest);
     }
 
     @PostMapping(path = "/profile/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -66,7 +66,7 @@ public class AccountProfileController {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.uploadStudentResume(accountIdResult.getData(), file, servletRequest);
+        return profileService.uploadStudentResume(accountIdResult.getData(), file, servletRequest);
     }
 
     @DeleteMapping("/profile/resumes/{resumeId}")
@@ -79,7 +79,7 @@ public class AccountProfileController {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.deleteResume(accountIdResult.getData(), resumeId, servletRequest);
+        return profileService.deleteResume(accountIdResult.getData(), resumeId, servletRequest);
     }
 
     @PostMapping("/profile/resumes/{resumeId}/default")
@@ -92,6 +92,6 @@ public class AccountProfileController {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.setDefaultResume(accountIdResult.getData(), resumeId, servletRequest);
+        return profileService.setDefaultResume(accountIdResult.getData(), resumeId, servletRequest);
     }
 }

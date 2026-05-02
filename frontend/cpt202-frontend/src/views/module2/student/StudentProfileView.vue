@@ -466,7 +466,7 @@ onMounted(async () => {
 })
 </script>
 
-<style scoped src="../../website_template/student_web/profile.css"></style>
+<style scoped src="../../../../website_template/student_web/profile.css"></style>
 <style scoped>
 .bottom-action-bar {
   position: fixed;

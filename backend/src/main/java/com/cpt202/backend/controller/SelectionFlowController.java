@@ -16,10 +16,7 @@ import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
 import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
-import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
-import com.cpt202.backend.dto.flow.StudentMessagesResponse;
-import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.StudentProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
@@ -27,7 +24,6 @@ import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
-import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.dto.flow.TeacherProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceProjectResponse;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
@@ -60,23 +56,6 @@ public class SelectionFlowController {
 
     public SelectionFlowController(SelectionFlowService selectionFlowService) {
         this.selectionFlowService = selectionFlowService;
-    }
-
-    @GetMapping("/student/dashboard")
-    public Result<StudentDashboardResponse> getStudentDashboard(
-        HttpServletRequest request,
-        @RequestParam(required = false) String keyword,
-        @RequestParam(required = false) String department,
-        @RequestParam(required = false) String tag,
-        @RequestParam(required = false) String teacherName,
-        @RequestParam(required = false) Integer quota
-    ) {
-        return selectionFlowService.getStudentDashboard(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
-    }
-
-    @GetMapping("/student/overview")
-    public Result<StudentOverviewResponse> getStudentOverview(HttpServletRequest request) {
-        return selectionFlowService.getStudentOverview(getCurrentAccountId(request));
     }
 
     @GetMapping("/student/projects")
@@ -165,11 +144,6 @@ public class SelectionFlowController {
         @Valid @RequestBody StudentProjectEvaluationRequest body
     ) {
         return selectionFlowService.submitStudentProjectEvaluation(getCurrentAccountId(request), projectCode, body, request);
-    }
-
-    @GetMapping("/student/messages")
-    public Result<StudentMessagesResponse> getStudentMessages(HttpServletRequest request) {
-        return selectionFlowService.getStudentMessages(getCurrentAccountId(request));
     }
 
     @GetMapping("/student/delegated-reviews")
@@ -290,17 +264,6 @@ public class SelectionFlowController {
         @Valid @RequestBody OfferDecisionRequest body
     ) {
         return selectionFlowService.decideOffer(getCurrentAccountId(request), applicationId, body);
-    }
-
-    @GetMapping("/teacher/dashboard")
-    public Result<TeacherDashboardResponse> getTeacherDashboard(
-        HttpServletRequest request,
-        @RequestParam(required = false) String projectCode,
-        @RequestParam(required = false) String department,
-        @RequestParam(required = false) String major,
-        @RequestParam(required = false) String grade
-    ) {
-        return selectionFlowService.getTeacherDashboard(getCurrentAccountId(request), projectCode, department, major, grade);
     }
 
     @GetMapping("/teacher/workspace")

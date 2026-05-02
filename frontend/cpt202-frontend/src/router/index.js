@@ -20,18 +20,18 @@ const router = createRouter({
     {
       path: '/student',
       name: 'student',
-      component: () => import('../views/StudentDashboard.vue'),
+      component: () => import('@/views/module2/student/StudentDashboard.vue'),
       redirect: '/student/dashboard',
       meta: { requiresAuth: true, roles: ['STUDENT'] },
       children: [
-        { path: 'dashboard', name: 'student-dashboard', component: () => import('../views/StudentHomeView.vue') },
+        { path: 'dashboard', name: 'student-dashboard', component: () => import('@/views/module2/student/StudentHomeView.vue') },
         { path: 'hall', name: 'student-hall', component: () => import('../views/StudentHallView.vue') },
         { path: 'projects/:projectCode', name: 'student-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
         { path: 'tracker', name: 'student-tracker', component: () => import('../views/StudentTrackerView.vue') },
         { path: 'favorites', name: 'student-favorites', component: () => import('../views/StudentFavoritesView.vue') },
         { path: 'workspace', name: 'student-workspace', component: () => import('../views/StudentWorkspaceView.vue') },
         { path: 'offer', name: 'student-offer', component: () => import('../views/StudentOfferView.vue') },
-        { path: 'profile', name: 'student-profile', component: () => import('../views/StudentProfileView.vue') },
+        { path: 'profile', name: 'student-profile', component: () => import('@/views/module2/student/StudentProfileView.vue') },
         { path: 'settings', name: 'student-settings', component: () => import('../views/StudentSettingsView.vue') },
         { path: 'support', name: 'student-support', component: () => import('../views/StudentSupportView.vue') },
         { path: 'showcase', name: 'student-showcase', component: () => import('../views/SharedShowcaseView.vue') }
@@ -40,11 +40,11 @@ const router = createRouter({
     {
       path: '/teacher',
       name: 'teacher',
-      component: () => import('../views/teacher/TeacherDashboard.vue'),
+      component: () => import('@/views/module2/teacher/TeacherDashboard.vue'),
       redirect: '/teacher/dashboard',
       meta: { requiresAuth: true, roles: ['TEACHER'] },
       children: [
-        { path: 'dashboard', name: 'teacher-dashboard', component: () => import('../views/teacher/TeacherWelcomeView.vue') },
+        { path: 'dashboard', name: 'teacher-dashboard', component: () => import('@/views/module2/teacher/TeacherWelcomeView.vue') },
         {
           path: 'applications',
           name: 'teacher-applications',
@@ -75,7 +75,7 @@ const router = createRouter({
         },
         { path: 'projects/:projectCode', name: 'teacher-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
         { path: 'browse-projects', name: 'teacher-browse-projects', component: () => import('@/views/teacher/TeacherBrowseProjectsView.vue') },
-        { path: 'profile', name: 'teacher-profile', component: () => import('@/views/teacher/TeacherProfileView.vue') },
+        { path: 'profile', name: 'teacher-profile', component: () => import('@/views/module2/teacher/TeacherProfileView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'workspace/projects/:projectCode', name: 'teacher-workspace-project', component: () => import('../views/TeacherWorkspaceProjectView.vue') },
         { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },

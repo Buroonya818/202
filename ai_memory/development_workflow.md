@@ -48,6 +48,38 @@ When implementing:
 
 When the user asks to split work by teammate/PBI module, treat it as a scoped refactor and product-boundary discussion, not as ordinary cleanup. The goal is to make each person's area easy to find while preserving running behavior.
 
+Default to minimum-impact structural moves. Move files, packages, imports, and thin ownership entry points first; do not opportunistically rewrite working internals, split large helpers, duplicate business logic, or redesign state/query behavior unless the user explicitly approves that deeper refactor. If moving a service would require copying or reshaping a large working flow, prefer a `MODULE_FACADE` wrapper and record the deferred deep split.
+
+In this project, "decoupling" means product/business ownership placement, not architecture beautification. The default action is to move already-working business files or methods out of highly mixed controllers/services into the module that owns the visible feature, then update imports, dependency injection, and callers so the old behavior still runs. The difficult part is deciding which module owns each visible feature; do not turn that decision into a broad code rewrite.
+
+Use frontend-first tracing as the primary discovery path because it follows what users actually see:
+
+```text
+Vue route/page -> composable/API call -> public API path -> controller method -> service method -> repository/entity/shared dependency
+```
+
+Use global search only as the closing safety net: find missed callers, hidden historical entry points, unused implemented features, and ambiguous ownership candidates. When tracing reveals unused or product-unclear features, list them for discussion with the user as "add/keep/delete later" candidates instead of deleting or rewriting them immediately.
+
+Once a module boundary has already been discussed and accepted, treat it as high-trust and low-change. Do not reopen or reshape confirmed modules unless there is concrete evidence from routes/API/tests that something is misplaced, or the user explicitly asks to revisit that boundary.
+
+### Service Ownership Rules
+
+Module splitting is allowed to go beyond controllers when the service boundary can be proven and verified. Use a frontend-first trace as the default map:
+
+```text
+Vue route/page -> composable/API call -> public API path -> controller method -> service method -> repository/entity/shared dependency
+```
+
+Then run global reference checks as a safety net, not as the main discovery method.
+
+Service ownership categories:
+
+- `MODULE_OWNED`: the business capability has a clear module/person owner. Place it under `backend/src/main/java/com/cpt202/backend/moduleX/service/`. Other modules may call this service when they need that owned capability, but ownership remains with module X.
+- `MODULE_FACADE`: the module needs a clear API but the underlying state machine is still shared or risky. Place a thin service/facade in the module package and delegate to the shared service while preserving behavior.
+- `TRUE_SHARED`: infrastructure or genuinely cross-module business logic with no clear single owner. Keep it in shared packages and document why it is shared.
+
+Do not put every cross-module caller into shared by default. Shared code should stay small and intentional; if a business capability has an owner, prefer owner-module service plus documented cross-module calls.
+
 Use this loop before any formal module split:
 
 1. Discuss the module boundary with the user before moving files. List the features included in this module, the features explicitly excluded, and any ambiguous features that need a decision.
@@ -55,7 +87,7 @@ Use this loop before any formal module split:
 3. Map the current implementation: frontend routes/views/components/API helpers/stores, backend controllers/services/DTOs/entities/repositories/tests, and any seed/runtime/database dependencies.
 4. Prefer a visible per-module frontend folder such as `frontend/cpt202-frontend/src/views/moduleX/` for that module's pages, dialogs, and local API helpers when they are owned by one module.
 5. Prefer a visible per-module backend package such as `backend/src/main/java/com/cpt202/backend/moduleX/`, with subpackages like `controller/` and `service/`, for that module's owned backend entry points and logic.
-6. Keep shared entities, repositories, DTOs, utilities, policies, and cross-module services in shared locations unless there is a clear ownership reason and verification plan for moving them.
+6. Keep shared entities, repositories, DTOs, utilities, and policies in shared locations unless there is a clear ownership reason and verification plan for moving them. For services, classify them as `MODULE_OWNED`, `MODULE_FACADE`, or `TRUE_SHARED` before deciding where they live.
 7. Keep role boundaries clear. Student, teacher, and admin behavior should use role-specific controllers/services when their workflows differ; shared helpers are acceptable only when they remove real duplication without hiding role-specific rules.
 8. Move one module at a time. Do not combine module splitting with unrelated frontend cleanup, backend cleanup, database redesign, or runtime-data changes.
 9. Preserve public API paths and business behavior by default. Changing endpoints, database structure, or workflow rules requires explicit user approval for that pass.

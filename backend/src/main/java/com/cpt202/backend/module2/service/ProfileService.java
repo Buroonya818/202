@@ -1,4 +1,4 @@
-package com.cpt202.backend.service;
+package com.cpt202.backend.module2.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.auth.ProfileUpdateRequestDTO;
@@ -10,6 +10,8 @@ import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.TeacherRepository;
+import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.util.ResumeMetadataUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,16 +32,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class AccountService {
+public class ProfileService {
 
-    private static final Logger log = LoggerFactory.getLogger(AccountService.class);
+    private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
 
     private final AccountRepository accountRepository;
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
     private final OperationLogService operationLogService;
 
-    public AccountService(
+    public ProfileService(
         AccountRepository accountRepository,
         StudentRepository studentRepository,
         TeacherRepository teacherRepository,
@@ -82,7 +84,7 @@ public class AccountService {
                 .avatarUrl(student.getAvatarUrl())
                 .profileSummary(student.getProfileSummary())
                 .resumeLinks(student.getResumeLinks())
-                .resumeMetadata(student.getResumeMetadata());
+                .resumeMetadata(ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks()));
         } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
             Teacher teacher = account.getTeacher();
             builder
@@ -175,7 +177,7 @@ public class AccountService {
         }
 
         Student student = account.getStudent();
-        List<Map<String, Object>> resumeMetadata = student.getResumeMetadata() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeMetadata());
+        List<Map<String, Object>> resumeMetadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
         if (resumeMetadata.size() >= 5) {
             return Result.failure(400, "Maximum 5 resumes allowed");
         }
@@ -198,7 +200,7 @@ public class AccountService {
             item.put("url", publicUrl);
             item.put("uploadedAt", LocalDateTime.now().toString());
             item.put("size", file.getSize());
-            item.put("isDefault", resumeMetadata.isEmpty()); // First one is default
+            item.put("isDefault", resumeMetadata.isEmpty());
             resumeMetadata.add(item);
 
             student.setResumeLinks(resumeLinks);
@@ -220,38 +222,43 @@ public class AccountService {
         }
 
         Student student = accountOptional.get().getStudent();
-        List<Map<String, Object>> metadata = student.getResumeMetadata();
-        if (metadata == null) return Result.failure(404, "Resume not found");
+        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
+        if (metadata.isEmpty()) {
+            return Result.failure(404, "Resume not found");
+        }
 
         Map<String, Object> toDelete = null;
         for (Map<String, Object> item : metadata) {
-            if (resumeId.equals(item.get("resumeId"))) {
+            if (ResumeMetadataUtils.matchesResumeId(item, resumeId)) {
                 toDelete = item;
                 break;
             }
         }
 
-        if (toDelete == null) return Result.failure(404, "Resume not found");
+        if (toDelete == null) {
+            return Result.failure(404, "Resume not found");
+        }
 
         metadata.remove(toDelete);
         String url = (String) toDelete.get("url");
-        if (student.getResumeLinks() != null) {
-            student.getResumeLinks().remove(url);
+        List<String> resumeLinks = student.getResumeLinks() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeLinks());
+        resumeLinks.remove(url);
+
+        if (url != null && url.startsWith("/uploads/")) {
+            try {
+                Path filePath = Paths.get(".").resolve(url.substring(1));
+                Files.deleteIfExists(filePath);
+            } catch (IOException exception) {
+                log.warn("Failed to delete physical file: {}", url);
+            }
         }
 
-        // Delete physical file
-        try {
-            Path filePath = Paths.get(".").resolve(url.startsWith("/") ? url.substring(1) : url);
-            Files.deleteIfExists(filePath);
-        } catch (IOException e) {
-            log.warn("Failed to delete physical file: {}", url);
-        }
-
-        // If deleted default, pick another one
         if (Boolean.TRUE.equals(toDelete.get("isDefault")) && !metadata.isEmpty()) {
             metadata.get(0).put("isDefault", true);
         }
 
+        student.setResumeLinks(resumeLinks);
+        student.setResumeMetadata(metadata);
         studentRepository.save(student);
         operationLogService.log(accountId, "RESUME_DELETED", accountOptional.get().getUsername(), "Student resume deleted", true, servletRequest);
         return getCurrentUserInfo(accountId);
@@ -265,12 +272,14 @@ public class AccountService {
         }
 
         Student student = accountOptional.get().getStudent();
-        List<Map<String, Object>> metadata = student.getResumeMetadata();
-        if (metadata == null) return Result.failure(404, "Resume not found");
+        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
+        if (metadata.isEmpty()) {
+            return Result.failure(404, "Resume not found");
+        }
 
         boolean found = false;
         for (Map<String, Object> item : metadata) {
-            if (resumeId.equals(item.get("resumeId"))) {
+            if (ResumeMetadataUtils.matchesResumeId(item, resumeId)) {
                 item.put("isDefault", true);
                 found = true;
             } else {
@@ -278,8 +287,11 @@ public class AccountService {
             }
         }
 
-        if (!found) return Result.failure(404, "Resume not found");
+        if (!found) {
+            return Result.failure(404, "Resume not found");
+        }
 
+        student.setResumeMetadata(metadata);
         studentRepository.save(student);
         operationLogService.log(accountId, "RESUME_DEFAULT_SET", accountOptional.get().getUsername(), "Student default resume set", true, servletRequest);
         return getCurrentUserInfo(accountId);
@@ -347,5 +359,4 @@ public class AccountService {
         operationLogService.log(accountId, "PROFILE_UPDATED", account.getUsername(), "User profile updated", true, servletRequest);
         return getCurrentUserInfo(accountId);
     }
-
 }

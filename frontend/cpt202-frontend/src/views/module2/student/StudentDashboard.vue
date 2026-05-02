@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style scoped src="../../website_template/student_web/dashboard.css"></style>
+<style scoped src="../../../../website_template/student_web/dashboard.css"></style>
 <style scoped>
 .notification-btn {
   display: inline-flex;

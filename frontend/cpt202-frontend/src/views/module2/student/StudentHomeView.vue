@@ -496,7 +496,7 @@ async function loadDashboard() {
 onMounted(loadDashboard)
 </script>
 
-<style scoped src="../../website_template/student_web/index.css"></style>
+<style scoped src="../../../../website_template/student_web/index.css"></style>
 
 <style scoped>
 .student-action-dashboard {

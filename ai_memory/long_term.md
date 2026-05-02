@@ -82,7 +82,8 @@ Main flow files:
 Other important areas:
 
 - `module1/`: Module 1 authentication/account-entry boundary. It owns registration, login/logout, `/auth/me`, password hint behavior, security-question password recovery, and role-routing data returned from login. Public paths still use `/api/auth/...`.
-- `AccountProfileController.java` and `AccountService.java`: logged-in account profile/update/upload behavior. This is not part of Module 1 ownership even though the public path still starts with `/api/auth/profile...`.
+- `module2/controller/AccountProfileController.java` and `module2/service/ProfileService.java`: logged-in student/teacher profile update, avatar upload, current-user profile assembly, and student resume behavior. This is Module 2 profile ownership even though the public path still starts with `/api/auth/profile...`, and Module 1 `/auth/me` may call this owned profile read method.
+- `module2/controller/DashboardController.java` and `module2/service/DashboardQueryService.java`: Module 2 dashboard read entry points for student/teacher dashboard summaries. `DashboardQueryService` is currently a `MODULE_FACADE` over `SelectionFlowService` to avoid duplicating or reshaping the working flow aggregation. Dashboard remains read-only; application, interview, offer, workspace, and notification state changes stay in the shared flow/service area.
 - `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
 - `Module4StudentController.java` and `Module4StudentService.java`: module 4 read-only project search/detail behavior; retired request/create/withdraw endpoints were removed on 2026-05-01.
 - `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path.
@@ -94,15 +95,16 @@ Other important areas:
 
 Student side:
 
-- `StudentDashboard.vue`: student layout shell.
-- `StudentHomeView.vue`, `StudentHallView.vue`, `StudentFavoritesView.vue`, `StudentTrackerView.vue`, `StudentOfferView.vue`: main student flow pages.
+- `frontend/cpt202-frontend/src/views/module2/student/`: Module 2 student dashboard shell, home overview, and profile page.
+- `StudentHallView.vue`, `StudentFavoritesView.vue`, `StudentTrackerView.vue`, `StudentOfferView.vue`: main non-Module-2 student flow pages.
 - `StudentProjectDetailView.vue`: shared project detail page.
 - student composables under `frontend/cpt202-frontend/src/composables/`.
 - `frontend/cpt202-frontend/src/views/module1/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
 
 Teacher side:
 
-- newer teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
+- `frontend/cpt202-frontend/src/views/module2/teacher/`: Module 2 teacher dashboard shell, welcome overview, and profile page.
+- newer non-Module-2 teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
 - some older teacher files still exist under `frontend/cpt202-frontend/src/views/`; verify router usage before editing.
 
 Showcase:

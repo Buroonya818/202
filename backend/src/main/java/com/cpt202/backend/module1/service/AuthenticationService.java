@@ -5,8 +5,8 @@ import com.cpt202.backend.dto.auth.LoginRequestDTO;
 import com.cpt202.backend.dto.auth.LoginResponseDTO;
 import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
 import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.module2.service.ProfileService;
 import com.cpt202.backend.repository.AccountRepository;
-import com.cpt202.backend.service.AccountService;
 import com.cpt202.backend.service.OperationLogService;
 import com.cpt202.backend.util.JwtUtils;
 import io.jsonwebtoken.Claims;
@@ -23,20 +23,20 @@ public class AuthenticationService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final OperationLogService operationLogService;
-    private final AccountService accountService;
+    private final ProfileService profileService;
 
     public AuthenticationService(
         AccountRepository accountRepository,
         BCryptPasswordEncoder passwordEncoder,
         JwtUtils jwtUtils,
         OperationLogService operationLogService,
-        AccountService accountService
+        ProfileService profileService
     ) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
         this.operationLogService = operationLogService;
-        this.accountService = accountService;
+        this.profileService = profileService;
     }
 
     @Transactional
@@ -94,7 +94,7 @@ public class AuthenticationService {
         if (!Integer.valueOf(200).equals(accountIdResult.getCode())) {
             return Result.failure(accountIdResult.getCode(), accountIdResult.getMessage());
         }
-        return accountService.getCurrentUserInfo(accountIdResult.getData());
+        return profileService.getCurrentUserInfo(accountIdResult.getData());
     }
 
     public Result<Long> resolveAccountId(String authorization) {
