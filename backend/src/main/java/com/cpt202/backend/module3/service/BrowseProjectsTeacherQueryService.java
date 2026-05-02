@@ -2,16 +2,15 @@ package com.cpt202.backend.module3.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
-import com.cpt202.backend.service.SelectionFlowService;
 import org.springframework.stereotype.Service;
 
 @Service
 public class BrowseProjectsTeacherQueryService {
 
-    private final SelectionFlowService selectionFlowService;
+    private final BrowseProjectsQuerySupport querySupport;
 
-    public BrowseProjectsTeacherQueryService(SelectionFlowService selectionFlowService) {
-        this.selectionFlowService = selectionFlowService;
+    public BrowseProjectsTeacherQueryService(BrowseProjectsQuerySupport querySupport) {
+        this.querySupport = querySupport;
     }
 
     public Result<StudentProjectsResponse> getProjects(
@@ -22,6 +21,6 @@ public class BrowseProjectsTeacherQueryService {
         String teacherName,
         Integer quota
     ) {
-        return selectionFlowService.getTeacherBrowseProjects(accountId, keyword, department, tag, teacherName, quota);
+        return querySupport.getTeacherBrowseProjects(accountId, keyword, department, tag, teacherName, quota);
     }
 }

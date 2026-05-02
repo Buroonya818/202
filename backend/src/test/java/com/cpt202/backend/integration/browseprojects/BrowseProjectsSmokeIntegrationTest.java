@@ -203,10 +203,29 @@ class BrowseProjectsSmokeIntegrationTest {
         assertThat(project.path("title").asText()).contains(uniqueKeyword);
     }
 
+    @Test
+    @DisplayName("legacy flow project-hall paths still delegate to Module 3")
+    void shouldKeepLegacyFlowBrowseProjectsCompatibilityPaths() throws Exception {
+        String studentToken = loginAndGetToken(studentUsername);
+        String teacherToken = loginAndGetToken(teacherUsername);
+
+        JsonNode legacyStudentProjects = getJson("/api/flow/student/projects", studentToken);
+        assertThat(onlyProject(legacyStudentProjects).path("projectCode").asText()).isEqualTo(projectCode);
+
+        assertOk(postJson("/api/flow/student/favorites/" + projectCode, studentToken, null));
+        JsonNode legacyFavorites = getJson("/api/flow/student/favorites", studentToken);
+        assertThat(onlyProject(legacyFavorites).path("favorited").asBoolean()).isTrue();
+
+        assertOk(deleteJson("/api/flow/student/favorites/" + projectCode, studentToken));
+
+        JsonNode legacyTeacherProjects = getJson("/api/flow/teacher/projects/browse", teacherToken);
+        assertThat(onlyProject(legacyTeacherProjects).path("projectCode").asText()).isEqualTo(projectCode);
+    }
+
     private JsonNode getJson(String url, String token) throws Exception {
         MvcResult result = mockMvc.perform(get(url)
                 .param("keyword", uniqueKeyword)
-                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .header(HttpHeaders.AUTHORIZATION, bearer(token)))
             .andExpect(status().isOk())
             .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());

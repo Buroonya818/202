@@ -8,7 +8,6 @@ import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
-import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
@@ -169,112 +168,6 @@ public class SelectionFlowService {
             .messages(buildStudentDashboardMessages(snapshot))
             .build();
         return Result.success("Student overview fetched", response);
-    }
-
-    @Transactional
-    public Result<StudentProjectsResponse> getStudentProjects(
-        Long accountId,
-        String keyword,
-        String department,
-        String tag,
-        String teacherName,
-        Integer quota
-    ) {
-        StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
-        List<Project> allProjects = loadVisibleStudentProjects(snapshot);
-        List<Project> filteredProjects = filterStudentProjects(
-            allProjects,
-            keyword,
-            department,
-            tag,
-            teacherName,
-            quota,
-            false,
-            snapshot.favoriteProjectCodes()
-        );
-        StudentProjectsResponse response = StudentProjectsResponse.builder()
-            .student(buildStudentSummary(snapshot))
-            .summary(buildStudentFlowSummary(snapshot))
-            .policy(buildStudentPolicySnapshot(snapshot.settings()))
-            .departments(collectStudentProjectDepartments(allProjects))
-            .tags(collectStudentProjectTags(allProjects))
-            .teacherNames(collectStudentTeacherNames(allProjects))
-            .projects(buildStudentProjectCards(filteredProjects, snapshot))
-            .build();
-        return Result.success("Student projects fetched", response);
-    }
-
-    @Transactional(readOnly = true)
-    public Result<StudentProjectsResponse> getTeacherBrowseProjects(
-        Long accountId,
-        String keyword,
-        String department,
-        String tag,
-        String teacherName,
-        Integer quota
-    ) {
-        getTeacherByAccount(accountId);
-        SystemPolicySettings settings = getSettings();
-        List<Project> allProjects = projectRepository.findAll().stream()
-            .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
-            .sorted(
-                Comparator.comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                    .thenComparing(Project::getProjectCode, Comparator.nullsLast(String::compareTo))
-            )
-            .toList();
-        List<Project> filteredProjects = filterStudentProjects(
-            allProjects,
-            keyword,
-            department,
-            tag,
-            teacherName,
-            quota,
-            false,
-            Set.of()
-        );
-        StudentProjectsResponse response = StudentProjectsResponse.builder()
-            .summary(null)
-            .student(null)
-            .policy(buildStudentPolicySnapshot(settings))
-            .departments(collectStudentProjectDepartments(allProjects))
-            .tags(collectStudentProjectTags(allProjects))
-            .teacherNames(collectStudentTeacherNames(allProjects))
-            .projects(filteredProjects.stream().map(project -> toStudentProjectCard(project, null, true, false)).toList())
-            .build();
-        return Result.success("Teacher browse projects fetched", response);
-    }
-
-    @Transactional
-    public Result<StudentProjectsResponse> getStudentFavoriteProjects(
-        Long accountId,
-        String keyword,
-        String department,
-        String tag,
-        String teacherName,
-        Integer quota
-    ) {
-        StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
-        List<Project> allProjects = loadVisibleStudentProjects(snapshot);
-        List<Project> filteredProjects = filterStudentProjects(
-            allProjects,
-            keyword,
-            department,
-            tag,
-            teacherName,
-            quota,
-            true,
-            snapshot.favoriteProjectCodes()
-        );
-        StudentProjectsResponse response = StudentProjectsResponse.builder()
-            .student(buildStudentSummary(snapshot))
-            .summary(buildStudentFlowSummary(snapshot))
-            .policy(buildStudentPolicySnapshot(snapshot.settings()))
-            .departments(collectStudentProjectDepartments(allProjects))
-            .tags(collectStudentProjectTags(allProjects))
-            .teacherNames(collectStudentTeacherNames(allProjects))
-            .projects(buildStudentProjectCards(filteredProjects, snapshot))
-            .build();
-        return Result.success("Student favorite projects fetched", response);
     }
 
     @Transactional
@@ -608,11 +501,6 @@ public class SelectionFlowService {
             .build();
 
         return Result.success("Teacher dashboard fetched", response);
-    }
-
-    @Transactional
-    public Result<Void> requestSecondRound(Long accountId, String projectCode) {
-        return secondRoundCollectionService.requestSecondRound(accountId, projectCode);
     }
 
     private StudentDashboardResponse.ProjectCard toStudentProjectCard(Project project, Application application, boolean joined, boolean favorited) {
