@@ -2,8 +2,6 @@ package com.cpt202.backend.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
-import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
@@ -168,27 +166,6 @@ public class SelectionFlowService {
             .messages(buildStudentDashboardMessages(snapshot))
             .build();
         return Result.success("Student overview fetched", response);
-    }
-
-    @Transactional
-    public Result<StudentApplicationsResponse> getStudentApplications(Long accountId) {
-        StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
-        StudentApplicationsResponse response = StudentApplicationsResponse.builder()
-            .summary(buildStudentFlowSummary(snapshot))
-            .policy(buildStudentPolicySnapshot(snapshot.settings()))
-            .applications(buildStudentApplicationCards(snapshot.applications()))
-            .build();
-        return Result.success("Student applications fetched", response);
-    }
-
-    @Transactional
-    public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(Long accountId) {
-        StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
-        StudentApplicationSummaryResponse response = StudentApplicationSummaryResponse.builder()
-            .summary(buildStudentFlowSummary(snapshot))
-            .policy(buildStudentPolicySnapshot(snapshot.settings()))
-            .build();
-        return Result.success("Student application summary fetched", response);
     }
 
     @Transactional

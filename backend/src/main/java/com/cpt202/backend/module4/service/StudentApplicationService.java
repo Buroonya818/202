@@ -5,15 +5,18 @@ import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
 import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
 import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
+import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
@@ -22,9 +25,9 @@ import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.service.ActionRateLimitService;
+import com.cpt202.backend.service.ApplicationPhaseResolver;
 import com.cpt202.backend.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.service.OperationLogService;
-import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -42,8 +45,23 @@ public class StudentApplicationService {
 
     private static final int MAX_ACTIVE_APPLICATIONS = 5;
     private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
+    private static final String WITHDRAWN_BY_SECOND_ROUND_OPEN = "WITHDRAWN_BY_SECOND_ROUND_OPEN";
+    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
 
-    private final SelectionFlowService selectionFlowService;
+    private record StudentApplicationReadSnapshot(
+        Student student,
+        SystemPolicySettings settings,
+        List<Application> applications,
+        Map<String, Application> currentApplicationsByProjectCode,
+        List<ProjectMember> memberships,
+        boolean hasAcceptedOffer,
+        boolean slided,
+        boolean secondRoundMode,
+        boolean secondRoundChanceUsed,
+        int occupiedApplicationCount,
+        int applicationSlotLimit
+    ) {}
+
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
@@ -53,9 +71,9 @@ public class StudentApplicationService {
     private final OperationLogService operationLogService;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
     private final SecondRoundCollectionService secondRoundCollectionService;
+    private final ApplicationPhaseResolver applicationPhaseResolver;
 
     public StudentApplicationService(
-        SelectionFlowService selectionFlowService,
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
@@ -64,9 +82,9 @@ public class StudentApplicationService {
         ActionRateLimitService actionRateLimitService,
         OperationLogService operationLogService,
         ApplicationMembershipSupportService applicationMembershipSupportService,
-        SecondRoundCollectionService secondRoundCollectionService
+        SecondRoundCollectionService secondRoundCollectionService,
+        ApplicationPhaseResolver applicationPhaseResolver
     ) {
-        this.selectionFlowService = selectionFlowService;
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
@@ -76,16 +94,28 @@ public class StudentApplicationService {
         this.operationLogService = operationLogService;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
         this.secondRoundCollectionService = secondRoundCollectionService;
+        this.applicationPhaseResolver = applicationPhaseResolver;
     }
 
     @Transactional
     public Result<StudentApplicationsResponse> getStudentApplications(Long accountId) {
-        return selectionFlowService.getStudentApplications(accountId);
+        StudentApplicationReadSnapshot snapshot = buildStudentApplicationReadSnapshot(accountId);
+        StudentApplicationsResponse response = StudentApplicationsResponse.builder()
+            .summary(buildStudentFlowSummary(snapshot))
+            .policy(buildPolicySnapshot(snapshot.settings()))
+            .applications(snapshot.applications().stream().map(this::toStudentApplicationCard).toList())
+            .build();
+        return Result.success("Student applications fetched", response);
     }
 
     @Transactional
     public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(Long accountId) {
-        return selectionFlowService.getStudentApplicationSummary(accountId);
+        StudentApplicationReadSnapshot snapshot = buildStudentApplicationReadSnapshot(accountId);
+        StudentApplicationSummaryResponse response = StudentApplicationSummaryResponse.builder()
+            .summary(buildStudentFlowSummary(snapshot))
+            .policy(buildPolicySnapshot(snapshot.settings()))
+            .build();
+        return Result.success("Student application summary fetched", response);
     }
 
     @Transactional
@@ -278,6 +308,95 @@ public class StudentApplicationService {
             .orElseThrow(() -> new IllegalArgumentException("Application not found"));
     }
 
+    private StudentApplicationReadSnapshot buildStudentApplicationReadSnapshot(Long accountId) {
+        Student student = getStudentByAccount(accountId);
+        SystemPolicySettings settings = getSettings();
+        List<Application> applications = sortApplicationsByRecency(applicationRepository.findByStudentStudentId(student.getStudentId()));
+        expireOverdueOffers(applications);
+        applications = sortApplicationsByRecency(applications);
+
+        Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(applications);
+        List<ProjectMember> memberships = projectMemberRepository.findByStudentStudentId(student.getStudentId()).stream()
+            .sorted(Comparator.comparing(ProjectMember::getJoinTime, Comparator.nullsLast(Comparator.reverseOrder())))
+            .toList();
+        int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
+        boolean hasAcceptedOffer = !memberships.isEmpty();
+        boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
+        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
+        boolean secondRoundChanceUsed = applications.stream()
+            .anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()));
+        int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
+
+        return new StudentApplicationReadSnapshot(
+            student,
+            settings,
+            applications,
+            currentApplicationsByProjectCode,
+            memberships,
+            hasAcceptedOffer,
+            slided,
+            secondRoundMode,
+            secondRoundChanceUsed,
+            occupiedApplicationCount,
+            applicationSlotLimit
+        );
+    }
+
+    private StudentDashboardResponse.StudentFlowSummary buildStudentFlowSummary(StudentApplicationReadSnapshot snapshot) {
+        int remainingSlots = snapshot.hasAcceptedOffer()
+            ? 0
+            : snapshot.secondRoundMode()
+                ? Math.max(0, 1 - (snapshot.secondRoundChanceUsed() ? 1 : 0))
+                : Math.max(0, MAX_ACTIVE_APPLICATIONS - snapshot.occupiedApplicationCount());
+        return StudentDashboardResponse.StudentFlowSummary.builder()
+            .activeApplicationCount(snapshot.occupiedApplicationCount())
+            .applicationSlotLimit(snapshot.applicationSlotLimit())
+            .remainingSlots(remainingSlots)
+            .hasAcceptedOffer(snapshot.hasAcceptedOffer())
+            .slided(snapshot.slided())
+            .secondRoundMode(snapshot.secondRoundMode())
+            .phaseLabel(snapshot.secondRoundMode() ? "SECOND_ROUND" : "NORMAL")
+            .build();
+    }
+
+    private StudentDashboardResponse.PolicySnapshot buildPolicySnapshot(SystemPolicySettings settings) {
+        return StudentDashboardResponse.PolicySnapshot.builder()
+            .secondRoundEnabled(Boolean.TRUE.equals(settings.getSecondRoundEnabled()))
+            .blindRecruiting(Boolean.TRUE.equals(settings.getBlindRecruiting()))
+            .recommendationPolicy(settings.getRecommendationPolicy())
+            .secondRoundInitializedAt(settings.getSecondRoundInitializedAt())
+            .build();
+    }
+
+    private StudentDashboardResponse.ApplicationCard toStudentApplicationCard(Application application) {
+        return StudentDashboardResponse.ApplicationCard.builder()
+            .applicationId(application.getApplicationId())
+            .projectCode(application.getProject().getProjectCode())
+            .projectTitle(application.getProject().getTitle())
+            .teacherId(application.getTeacher().getTeacherId())
+            .teacherName(application.getTeacher().getName())
+            .phase(applicationPhaseResolver.resolve(application))
+            .status(application.getStatus())
+            .selectedResumeUrl(application.getSelectedResumeUrl())
+            .coverLetter(application.getCoverLetter())
+            .groupLeaderRequest(application.getIsGroupLeaderRequest())
+            .assignedRole(application.getAssignedRole())
+            .interviewSlots(application.getInterviewSlots())
+            .selectedInterviewSlot(application.getSelectedInterviewSlot())
+            .interviewAccepted(application.getInterviewAccepted())
+            .interviewMode(application.getInterviewMode())
+            .interviewLocationOrLink(application.getInterviewLocationOrLink())
+            .waitingRank(application.getWaitingRank())
+            .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
+            .specialRequestId(application.getSpecialRequestId())
+            .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
+            .exitRequestStatus(resolveExitRequestStatus(application))
+            .offerExpireAt(application.getOfferExpireAt())
+            .applyTime(application.getApplyTime())
+            .build();
+    }
+
     private SystemPolicySettings getSettings() {
         return systemPolicySettingsRepository.findAll().stream()
             .findFirst()
@@ -342,6 +461,34 @@ public class StudentApplicationService {
         return application.getStatus() != ApplicationStatus.WITHDRAWN;
     }
 
+    private boolean isTerminalForStudent(Application application) {
+        return List.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus());
+    }
+
+    private String resolveWithdrawnDisplayType(Application application) {
+        if (application == null || application.getStatus() != ApplicationStatus.WITHDRAWN) {
+            return null;
+        }
+        String note = normalizeNullableText(application.getNote());
+        if (WITHDRAWN_BY_SECOND_ROUND_OPEN.equals(note)) {
+            return WITHDRAWN_BY_SECOND_ROUND_OPEN;
+        }
+        if (WITHDRAWN_AFTER_APPROVED_EXIT.equals(note)) {
+            return WITHDRAWN_AFTER_APPROVED_EXIT;
+        }
+        return STUDENT_WITHDRAWN;
+    }
+
+    private String resolveExitRequestStatus(Application application) {
+        if (application == null || application.getStatus() != ApplicationStatus.ACCEPTED) {
+            return "NONE";
+        }
+        boolean pending = projectMemberRepository.findByStudentStudentId(application.getStudent().getStudentId()).stream()
+            .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
+            .anyMatch(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION);
+        return pending ? "PENDING" : "NONE";
+    }
+
     private int countWords(String value) {
         if (isBlank(value)) {
             return 0;
@@ -351,6 +498,14 @@ public class StudentApplicationService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private String normalizeNullableText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private void logFlowEvent(
