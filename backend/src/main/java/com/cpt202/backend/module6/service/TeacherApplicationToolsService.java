@@ -4,6 +4,7 @@ import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
+import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
@@ -12,13 +13,18 @@ import org.springframework.stereotype.Service;
 public class TeacherApplicationToolsService {
 
     private final SelectionFlowService selectionFlowService;
+    private final TeacherApplicationDecisionService teacherApplicationDecisionService;
 
-    public TeacherApplicationToolsService(SelectionFlowService selectionFlowService) {
+    public TeacherApplicationToolsService(
+        SelectionFlowService selectionFlowService,
+        TeacherApplicationDecisionService teacherApplicationDecisionService
+    ) {
         this.selectionFlowService = selectionFlowService;
+        this.teacherApplicationDecisionService = teacherApplicationDecisionService;
     }
 
     public Result<Void> inviteInterview(Long accountId, Long applicationId, InterviewInviteRequest request) {
-        return selectionFlowService.inviteInterview(accountId, applicationId, request);
+        return teacherApplicationDecisionService.inviteInterview(accountId, applicationId, request);
     }
 
     public Result<Void> batchScheduleInterviews(
@@ -26,7 +32,7 @@ public class TeacherApplicationToolsService {
         BatchScheduleRequest request,
         HttpServletRequest servletRequest
     ) {
-        return selectionFlowService.batchScheduleInterviews(accountId, request, servletRequest);
+        return teacherApplicationDecisionService.batchScheduleInterviews(accountId, request, servletRequest);
     }
 
     public Result<Void> publishProject(Long accountId, PublishProjectRequest request) {

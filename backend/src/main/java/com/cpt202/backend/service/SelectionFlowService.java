@@ -6,8 +6,6 @@ import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.ClosureSurveyRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.dto.flow.InterviewInviteRequest;
-import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.ProjectDetailResponse;
@@ -1331,75 +1329,6 @@ public class SelectionFlowService {
     }
 
     @Transactional
-    public Result<Void> inviteInterview(Long accountId, Long applicationId, InterviewInviteRequest request) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-        if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
-            return Result.failure(400, "Second-round applications skip the interview stage");
-        }
-        String slotValidationMessage = validateInterviewSlotRequest(request.getSlots());
-        if (slotValidationMessage != null) {
-            return Result.failure(400, slotValidationMessage);
-        }
-        List<String> slots = sanitizeSlots(request.getSlots());
-        String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
-        if (processingStateMessage != null) {
-            return Result.failure(400, processingStateMessage);
-        }
-
-        application.setInterviewSlots(slots);
-        application.setSelectedInterviewSlot(null);
-        application.setStatus(ApplicationStatus.PENDING);
-        application.setInterviewAccepted(null);
-        applicationRepository.save(application);
-        logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation", null, slots);
-        return Result.success("Interview invitation sent", null);
-    }
-
-    @Transactional
-    public Result<Void> batchScheduleInterviews(Long accountId, BatchScheduleRequest request, HttpServletRequest servletRequest) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        List<Long> applicationIds = optionalList(request.applicationIds());
-        if (applicationIds.isEmpty()) {
-            return Result.failure(400, "At least one application must be selected");
-        }
-        String slotValidationMessage = validateInterviewSlotRequest(request.slots());
-        if (slotValidationMessage != null) {
-            return Result.failure(400, slotValidationMessage);
-        }
-        List<String> slots = sanitizeSlots(request.slots());
-        String interviewMode = normalizeInterviewMode(request.mode());
-        String interviewLocationOrLink = normalizeNullableText(request.locationOrLink());
-        if ("online".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
-            return Result.failure(400, "Online interviews require a meeting link");
-        }
-        if ("offline".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
-            return Result.failure(400, "Offline interviews require a location");
-        }
-
-        for (Long applicationId : applicationIds) {
-            Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) continue;
-            String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
-            if (processingStateMessage != null) {
-                return Result.failure(400, processingStateMessage);
-            }
-
-            application.setInterviewSlots(slots);
-            application.setSelectedInterviewSlot(null);
-            application.setStatus(ApplicationStatus.PENDING);
-            application.setInterviewAccepted(null);
-            application.setInterviewMode(interviewMode);
-            application.setInterviewLocationOrLink(interviewLocationOrLink);
-            applicationRepository.save(application);
-            logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation (Batch)", null, slots);
-        }
-
-        operationLogService.log(accountId, "INTERVIEW_BATCH_SCHEDULE", "Batch", "Issued interview invitations", true, servletRequest);
-        return Result.success("Batch interview invitations sent", null);
-    }
-
-    @Transactional
     public Result<Void> publishProject(Long accountId, PublishProjectRequest request) {
         Teacher teacher = getTeacherByAccount(accountId);
         if (projectRepository.existsById(request.projectCode())) {
@@ -2541,17 +2470,6 @@ public class SelectionFlowService {
         return (int) Math.floor((capacity == null ? 0 : capacity) * 1.2d);
     }
 
-    private String normalizeInterviewMode(String mode) {
-        if (isBlank(mode)) {
-            return "online";
-        }
-        String normalized = mode.trim().toLowerCase(Locale.ROOT);
-        if (!Set.of("online", "offline").contains(normalized)) {
-            throw new IllegalArgumentException("Interview mode must be online or offline");
-        }
-        return normalized;
-    }
-
     private String normalizeNullableText(String value) {
         if (value == null) {
             return null;
@@ -2632,48 +2550,6 @@ public class SelectionFlowService {
             }
         }
         return null;
-    }
-
-    private List<String> normalizeSlots(List<String> slots) {
-        return optionalList(slots).stream()
-            .filter(Objects::nonNull)
-            .map(String::trim)
-            .filter(value -> !value.isBlank())
-            .map(value -> value.replace('T', ' '))
-            .toList();
-    }
-
-    private List<String> sanitizeSlots(List<String> slots) {
-        return normalizeSlots(slots).stream()
-            .distinct()
-            .sorted()
-            .toList();
-    }
-
-    private String validateInterviewSlotRequest(List<String> slots) {
-        List<String> normalizedSlots = normalizeSlots(slots);
-        if (normalizedSlots.size() != new HashSet<>(normalizedSlots).size()) {
-            return "Duplicate interview slots are not allowed";
-        }
-        if (normalizedSlots.size() > 5) {
-            return "No more than 5 candidate interview slots are allowed";
-        }
-        if (normalizedSlots.size() < 2) {
-            return "At least two candidate interview slots are required";
-        }
-        return null;
-    }
-
-    private String validateTeacherProcessingState(Application application, String actionDescription) {
-        if (application == null || application.getStatus() == null) {
-            return "Application not found";
-        }
-        return switch (application.getStatus()) {
-            case PENDING -> null;
-            case PROVISIONAL_ACCEPTED -> "This application is waiting for the student's offer response and cannot " + actionDescription;
-            case ACCEPTED -> "Accepted applications cannot " + actionDescription;
-            case REJECTED, WITHDRAWN -> "Closed applications cannot " + actionDescription;
-        };
     }
 
     private boolean matchesKeyword(Project project, String keyword) {

@@ -1,10 +1,14 @@
 package com.cpt202.backend.module5.service;
 
 import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.BatchScheduleRequest;
+import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.Teacher;
+import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
@@ -16,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -44,6 +49,77 @@ public class TeacherApplicationDecisionService {
         this.applicationRepository = applicationRepository;
         this.operationLogService = operationLogService;
         this.secondRoundCollectionService = secondRoundCollectionService;
+    }
+
+    @Transactional
+    public Result<Void> inviteInterview(Long accountId, Long applicationId, InterviewInviteRequest request) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
+        if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+            return Result.failure(400, "Second-round applications skip the interview stage");
+        }
+        String slotValidationMessage = validateInterviewSlotRequest(request.getSlots());
+        if (slotValidationMessage != null) {
+            return Result.failure(400, slotValidationMessage);
+        }
+        List<String> slots = sanitizeSlots(request.getSlots());
+        String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
+        if (processingStateMessage != null) {
+            return Result.failure(400, processingStateMessage);
+        }
+
+        application.setInterviewSlots(slots);
+        application.setSelectedInterviewSlot(null);
+        application.setStatus(ApplicationStatus.PENDING);
+        application.setInterviewAccepted(null);
+        applicationRepository.save(application);
+        logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation", null, slots);
+        return Result.success("Interview invitation sent", null);
+    }
+
+    @Transactional
+    public Result<Void> batchScheduleInterviews(Long accountId, BatchScheduleRequest request, HttpServletRequest servletRequest) {
+        Teacher teacher = getTeacherByAccount(accountId);
+        List<Long> applicationIds = optionalList(request.applicationIds());
+        if (applicationIds.isEmpty()) {
+            return Result.failure(400, "At least one application must be selected");
+        }
+        String slotValidationMessage = validateInterviewSlotRequest(request.slots());
+        if (slotValidationMessage != null) {
+            return Result.failure(400, slotValidationMessage);
+        }
+        List<String> slots = sanitizeSlots(request.slots());
+        String interviewMode = normalizeInterviewMode(request.mode());
+        String interviewLocationOrLink = normalizeNullableText(request.locationOrLink());
+        if ("online".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
+            return Result.failure(400, "Online interviews require a meeting link");
+        }
+        if ("offline".equals(interviewMode) && isBlank(interviewLocationOrLink)) {
+            return Result.failure(400, "Offline interviews require a location");
+        }
+
+        for (Long applicationId : applicationIds) {
+            Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
+            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+                continue;
+            }
+            String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
+            if (processingStateMessage != null) {
+                return Result.failure(400, processingStateMessage);
+            }
+
+            application.setInterviewSlots(slots);
+            application.setSelectedInterviewSlot(null);
+            application.setStatus(ApplicationStatus.PENDING);
+            application.setInterviewAccepted(null);
+            application.setInterviewMode(interviewMode);
+            application.setInterviewLocationOrLink(interviewLocationOrLink);
+            applicationRepository.save(application);
+            logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation (Batch)", null, slots);
+        }
+
+        operationLogService.log(accountId, "INTERVIEW_BATCH_SCHEDULE", "Batch", "Issued interview invitations", true, servletRequest);
+        return Result.success("Batch interview invitations sent", null);
     }
 
     @Transactional
@@ -134,6 +210,21 @@ public class TeacherApplicationDecisionService {
         return accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found"));
     }
 
+    private Teacher getTeacherByAccount(Long accountId) {
+        Account account = getAccount(accountId);
+        if (account.getIdentity() != AccountIdentity.TEACHER || account.getTeacher() == null) {
+            throw new IllegalArgumentException("Teacher account required");
+        }
+        return account.getTeacher();
+    }
+
+    private Application getTeacherOwnedApplication(Long teacherId, Long applicationId) {
+        return applicationRepository.findById(applicationId)
+            .filter(application -> Objects.equals(application.getTeacher().getTeacherId(), teacherId))
+            .filter(this::isTeacherVisibleApplication)
+            .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+    }
+
     private void expireOverdueOffers(List<Application> applications) {
         LocalDateTime now = LocalDateTime.now();
         List<Application> expiredApplications = applications.stream()
@@ -176,6 +267,25 @@ public class TeacherApplicationDecisionService {
         return (int) Math.floor((capacity == null ? 0 : capacity) * 1.2d);
     }
 
+    private String normalizeInterviewMode(String mode) {
+        if (isBlank(mode)) {
+            return "online";
+        }
+        String normalized = mode.trim().toLowerCase(Locale.ROOT);
+        if (!Set.of("online", "offline").contains(normalized)) {
+            throw new IllegalArgumentException("Interview mode must be online or offline");
+        }
+        return normalized;
+    }
+
+    private String normalizeNullableText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = value.trim();
+        return normalized.isEmpty() ? null : normalized;
+    }
+
     private String resolveActorName(Account account) {
         if (account == null) {
             return "System";
@@ -213,6 +323,36 @@ public class TeacherApplicationDecisionService {
 
     private <T> List<T> optionalList(List<T> values) {
         return values == null ? List.of() : values;
+    }
+
+    private List<String> normalizeSlots(List<String> slots) {
+        return optionalList(slots).stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(value -> !value.isBlank())
+            .map(value -> value.replace('T', ' '))
+            .toList();
+    }
+
+    private List<String> sanitizeSlots(List<String> slots) {
+        return normalizeSlots(slots).stream()
+            .distinct()
+            .sorted()
+            .toList();
+    }
+
+    private String validateInterviewSlotRequest(List<String> slots) {
+        List<String> normalizedSlots = normalizeSlots(slots);
+        if (normalizedSlots.size() != new HashSet<>(normalizedSlots).size()) {
+            return "Duplicate interview slots are not allowed";
+        }
+        if (normalizedSlots.size() > 5) {
+            return "No more than 5 candidate interview slots are allowed";
+        }
+        if (normalizedSlots.size() < 2) {
+            return "At least two candidate interview slots are required";
+        }
+        return null;
     }
 
     private boolean isDisjoint(Set<Long> first, Set<Long> second, Set<Long> third) {
