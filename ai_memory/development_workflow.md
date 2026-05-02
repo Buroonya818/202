@@ -1,6 +1,6 @@
 # Development Workflow For AI Agents
 
-Last updated: 2026-05-02
+Last updated: 2026-05-03
 
 This file explains how AI agents should be used in this project.
 
@@ -167,7 +167,7 @@ Use this default mapping unless the current task card gives a better one:
 - Unrouted frontend or starter-file cleanup: run `frontend/cpt202-frontend npm.cmd run build`.
 - Project Hall, Project Detail, and Favorites: run frontend build plus a focused hall smoke covering list load, search/filter, favorite/unfavorite, detail entry, and application entry visibility.
 - Normal Application flow: run frontend build plus backend compile or focused tests, then smoke student apply -> teacher sees applicant -> teacher schedules interview -> student confirms/chooses slot -> teacher sends offer -> student accepts or rejects -> membership/withdrawal behavior is correct.
-- Application state machine, Teacher Applications, or `SelectionFlowService` changes: run focused backend tests or API smoke for valid and invalid transitions across `PENDING`, interview-related statuses, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, and `WITHDRAWN`.
+- Application state machine, Teacher Applications, or flow owner-service changes: run focused backend tests or API smoke for valid and invalid transitions across `PENDING`, interview-related statuses, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, and `WITHDRAWN`.
 - Second Round / supplementary recruitment: smoke admin opens global collection -> teacher opens an underfilled project -> student submits second-round preference -> teacher directly accepts/rejects -> `ProjectMember` and ordinary unfinished applications are updated correctly; accepted students must not be able to join another project.
 - Workspace, exit requests, closure, and Showcase: smoke accepted-student Workspace entry, teacher Workspace entry, exit request approve/reject, poster/summary save, publish/private decision, evaluation opening, project detail visibility, and Showcase visibility.
 - Admin changes: smoke the affected admin page/action and at least one downstream student or teacher effect. Admin UI-only checks are not enough when the action changes flow state.

@@ -1,13 +1,10 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.module5.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
-import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
-import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,22 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/flow")
-public class SelectionFlowController {
+public class DelegatedOfferDecisionController {
 
-    private final SelectionFlowService selectionFlowService;
     private final TeacherApplicationDecisionService teacherApplicationDecisionService;
 
-    public SelectionFlowController(
-        SelectionFlowService selectionFlowService,
-        TeacherApplicationDecisionService teacherApplicationDecisionService
-    ) {
-        this.selectionFlowService = selectionFlowService;
+    public DelegatedOfferDecisionController(TeacherApplicationDecisionService teacherApplicationDecisionService) {
         this.teacherApplicationDecisionService = teacherApplicationDecisionService;
-    }
-
-    @GetMapping("/student/delegated-reviews")
-    public Result<StudentDelegatedReviewsResponse> getStudentDelegatedReviews(HttpServletRequest request) {
-        return selectionFlowService.getStudentDelegatedReviews(getCurrentAccountId(request));
     }
 
     @PostMapping("/student/delegated/offers")

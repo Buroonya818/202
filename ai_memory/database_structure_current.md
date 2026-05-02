@@ -1,6 +1,6 @@
 # Current Database Structure
 
-Last verified: 2026-05-01
+Last verified: 2026-05-03
 
 This file captures the current backend database shape after the recent Workspace/outcome database changes. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
@@ -8,7 +8,7 @@ This file captures the current backend database shape after the recent Workspace
 
 - Entity definitions: `backend/src/main/java/com/cpt202/backend/entity/`
 - Enums: `backend/src/main/java/com/cpt202/backend/enums/`
-- Main flow logic: `backend/src/main/java/com/cpt202/backend/service/SelectionFlowService.java`
+- Flow logic: module-owned controllers/services under `backend/src/main/java/com/cpt202/backend/module*/`, plus TRUE_SHARED support services under `backend/src/main/java/com/cpt202/backend/service/`
 - Runtime database: `backend/data/appdb.mv.db`
 - Config: `backend/src/main/resources/application.yml`
 
