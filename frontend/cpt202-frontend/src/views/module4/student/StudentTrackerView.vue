@@ -259,7 +259,7 @@ function respondOrView(application) {
 onMounted(fetchDashboard)
 </script>
 
-<style scoped src="../../website_template/student_web/my-applications.css"></style>
+<style scoped src="../../../../website_template/student_web/my-applications.css"></style>
 <style scoped>
 .tracker-hub-container {
   display: flex;

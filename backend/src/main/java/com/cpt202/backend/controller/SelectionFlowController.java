@@ -4,14 +4,9 @@ import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
-import com.cpt202.backend.dto.flow.OfferDecisionRequest;
-import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
-import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
-import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -70,16 +65,6 @@ public class SelectionFlowController {
         return selectionFlowService.getStudentFavoriteProjects(getCurrentAccountId(request), keyword, department, tag, teacherName, quota);
     }
 
-    @GetMapping("/student/applications")
-    public Result<StudentApplicationsResponse> getStudentApplications(HttpServletRequest request) {
-        return selectionFlowService.getStudentApplications(getCurrentAccountId(request));
-    }
-
-    @GetMapping("/student/application-summary")
-    public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(HttpServletRequest request) {
-        return selectionFlowService.getStudentApplicationSummary(getCurrentAccountId(request));
-    }
-
     @GetMapping("/student/delegated-reviews")
     public Result<StudentDelegatedReviewsResponse> getStudentDelegatedReviews(HttpServletRequest request) {
         return selectionFlowService.getStudentDelegatedReviews(getCurrentAccountId(request));
@@ -100,11 +85,6 @@ public class SelectionFlowController {
         return selectionFlowService.applyAllFavorites(getCurrentAccountId(request));
     }
 
-    @PostMapping("/student/applications")
-    public Result<Void> submitApplication(HttpServletRequest request, @Valid @RequestBody SubmitApplicationRequest body) {
-        return selectionFlowService.submitApplication(getCurrentAccountId(request), body);
-    }
-
     @PostMapping("/student/favorites/{projectCode}")
     public Result<Void> addFavorite(HttpServletRequest request, @PathVariable String projectCode) {
         return selectionFlowService.addFavorite(getCurrentAccountId(request), projectCode);
@@ -113,34 +93,6 @@ public class SelectionFlowController {
     @DeleteMapping("/student/favorites/{projectCode}")
     public Result<Void> removeFavorite(HttpServletRequest request, @PathVariable String projectCode) {
         return selectionFlowService.removeFavorite(getCurrentAccountId(request), projectCode);
-    }
-
-    @PostMapping("/student/applications/{applicationId}/withdraw")
-    public Result<Void> withdrawApplication(HttpServletRequest request, @PathVariable Long applicationId) {
-        return selectionFlowService.withdrawApplication(getCurrentAccountId(request), applicationId, request);
-    }
-
-    @PostMapping("/student/applications/withdraw-all")
-    public Result<Void> withdrawAll(HttpServletRequest request) {
-        return selectionFlowService.withdrawAllPendingApplications(getCurrentAccountId(request), request);
-    }
-
-    @PostMapping("/student/applications/{applicationId}/interview-response")
-    public Result<Void> respondInterview(
-        HttpServletRequest request,
-        @PathVariable Long applicationId,
-        @Valid @RequestBody InterviewResponseRequest body
-    ) {
-        return selectionFlowService.respondInterview(getCurrentAccountId(request), applicationId, body);
-    }
-
-    @PostMapping("/student/applications/{applicationId}/offer-response")
-    public Result<Void> decideOffer(
-        HttpServletRequest request,
-        @PathVariable Long applicationId,
-        @Valid @RequestBody OfferDecisionRequest body
-    ) {
-        return selectionFlowService.decideOffer(getCurrentAccountId(request), applicationId, body);
     }
 
     @PostMapping("/teacher/offers")

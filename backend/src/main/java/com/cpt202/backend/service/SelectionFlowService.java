@@ -7,9 +7,7 @@ import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.ClosureSurveyRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
-import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
-import com.cpt202.backend.dto.flow.OfferDecisionRequest;
 import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
@@ -25,7 +23,6 @@ import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.StudentProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
-import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TeacherProjectEvaluationRequest;
@@ -52,7 +49,6 @@ import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
-import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectArtifactStatus;
 import com.cpt202.backend.enums.ProjectArtifactType;
@@ -143,6 +139,7 @@ public class SelectionFlowService {
     private final OperationLogService operationLogService;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
     private final SecondRoundCollectionService secondRoundCollectionService;
+    private final ApplicationPhaseResolver applicationPhaseResolver;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -163,7 +160,8 @@ public class SelectionFlowService {
         ActionRateLimitService actionRateLimitService,
         OperationLogService operationLogService,
         ApplicationMembershipSupportService applicationMembershipSupportService,
-        SecondRoundCollectionService secondRoundCollectionService
+        SecondRoundCollectionService secondRoundCollectionService,
+        ApplicationPhaseResolver applicationPhaseResolver
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -181,6 +179,7 @@ public class SelectionFlowService {
         this.operationLogService = operationLogService;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
         this.secondRoundCollectionService = secondRoundCollectionService;
+        this.applicationPhaseResolver = applicationPhaseResolver;
     }
 
     @Transactional
@@ -1091,129 +1090,9 @@ public class SelectionFlowService {
     }
 
     @Transactional
-    public Result<Void> submitApplication(Long accountId, SubmitApplicationRequest request) {
-        Student student = getStudentByAccount(accountId);
-        ensureStudentHasNoConfirmedOffer(student.getStudentId());
-        SystemPolicySettings settings = getSettings();
-
-        Project project = projectRepository.findById(request.getProjectCode())
-            .orElseThrow(() -> new IllegalArgumentException("Project not found"));
-
-        List<Application> existingApplications = sortApplicationsByRecency(
-            applicationRepository.findByStudentStudentId(student.getStudentId())
-        );
-        expireOverdueOffers(existingApplications);
-        existingApplications = sortApplicationsByRecency(existingApplications);
-        boolean hasActiveMembership = !projectMemberRepository.findByStudentStudentId(student.getStudentId()).isEmpty();
-        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasActiveMembership);
-
-        Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(existingApplications);
-        Application currentProjectApplication = currentApplicationsByProjectCode.get(project.getProjectCode());
-        if (currentProjectApplication != null) {
-            if (currentProjectApplication.getStatus() == ApplicationStatus.REJECTED) {
-                return Result.failure(400, "You cannot reapply to a project that has already rejected your application");
-            }
-            return Result.failure(400, "You have already applied to this project");
-        }
-
-        int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
-        if (secondRoundMode) {
-            String validationMessage = secondRoundCollectionService.validateStudentSecondRoundSubmission(project, existingApplications);
-            if (validationMessage != null) {
-                return Result.failure(400, validationMessage);
-            }
-        } else if (occupiedApplicationCount >= MAX_ACTIVE_APPLICATIONS) {
-            return Result.failure(400, "A student can only occupy 5 normal-round application slots at once");
-        }
-
-        if (student.getResumeLinks() == null || !student.getResumeLinks().contains(request.getSelectedResumeUrl())) {
-            return Result.failure(400, "You must choose one of your existing resume links");
-        }
-
-        if (countWords(request.getMotivation()) >= 150) {
-            return Result.failure(400, "Motivation must be fewer than 150 words");
-        }
-
-        Application application = Application.builder()
-            .project(project)
-            .teacher(project.getTeacher())
-            .student(student)
-            .applyTime(LocalDateTime.now())
-            .status(ApplicationStatus.PENDING)
-            .coverLetter(request.getMotivation().trim())
-            .selectedResumeUrl(request.getSelectedResumeUrl().trim())
-            .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
-            .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
-            .secondRoundApplication(secondRoundMode)
-            .build();
-        applicationRepository.save(application);
-        logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application", null, null);
-
-        return Result.success("Application submitted", null);
-    }
-
-    @Transactional
     public Result<Void> applyAllFavorites(Long accountId) {
         getStudentAccount(accountId);
         return Result.failure(410, "Favorite batch apply has been removed. Apply to projects one by one from the hall or favorites list.");
-    }
-
-    @Transactional
-    public Result<Void> withdrawApplication(Long accountId, Long applicationId, HttpServletRequest request) {
-        Student student = getStudentByAccount(accountId);
-        actionRateLimitService.assertAllowed(
-            accountId,
-            "APPLICATION_WITHDRAW",
-            "APP:" + applicationId,
-            2,
-            10 * 60,
-            "You are withdrawing this application too frequently. Please stop repeated clicks and try again later."
-        );
-        actionRateLimitService.assertAllowed(
-            accountId,
-            "APPLICATION_WITHDRAW_GLOBAL",
-            "GLOBAL",
-            5,
-            10 * 60,
-            "You have reached the withdrawal frequency limit. Please wait before retrying."
-        );
-        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.PENDING) {
-            return Result.failure(400, "Only pending applications can be withdrawn");
-        }
-
-        application.setStatus(ApplicationStatus.WITHDRAWN);
-        application.setWithdrawnAt(LocalDateTime.now());
-        application.setNote(STUDENT_WITHDRAWN);
-        applicationRepository.save(application);
-        operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, request);
-        logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
-        return Result.success("Application withdrawn", null);
-    }
-
-    @Transactional
-    public Result<Void> withdrawAllPendingApplications(Long accountId, HttpServletRequest request) {
-        Student student = getStudentByAccount(accountId);
-        actionRateLimitService.assertAllowed(
-            accountId,
-            "APPLICATION_WITHDRAW_ALL",
-            "GLOBAL",
-            2,
-            30 * 60,
-            "Bulk withdrawal was triggered too many times. Please wait before trying again."
-        );
-        List<Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId());
-        applications.stream()
-            .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
-            .forEach(application -> {
-                application.setStatus(ApplicationStatus.WITHDRAWN);
-                application.setWithdrawnAt(LocalDateTime.now());
-                application.setNote(STUDENT_WITHDRAWN);
-                logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
-            });
-        applicationRepository.saveAll(applications);
-        operationLogService.log(accountId, "APPLICATIONS_WITHDRAWN_ALL", student.getStudentId().toString(), "Withdrew all pending applications", true, request);
-        return Result.success("All pending applications withdrawn", null);
     }
 
     @Transactional
@@ -1312,55 +1191,6 @@ public class SelectionFlowService {
         operationLogService.log(accountId, "PROJECT_TERMINATION_REJECTED", String.valueOf(member.getMemberId()), "Teacher rejected project termination", true, request, metadata);
         logFlowEvent(accountId, "PROJECT_TERMINATION_REJECTED", acceptedApplication, member.getProject(), teacher.getName() + " rejected project termination", null, null);
         return Result.success("Termination rejected", null);
-    }
-
-    @Transactional
-    public Result<Void> respondInterview(Long accountId, Long applicationId, InterviewResponseRequest request) {
-        Student student = getStudentByAccount(accountId);
-        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.PENDING || application.getInterviewSlots() == null || application.getInterviewSlots().isEmpty()) {
-            return Result.failure(400, "This application is not waiting for interview feedback");
-        }
-
-        if (Boolean.TRUE.equals(request.getAccepted())) {
-            if (isBlank(request.getSelectedSlot()) || application.getInterviewSlots() == null || !application.getInterviewSlots().contains(request.getSelectedSlot())) {
-                return Result.failure(400, "You must choose one of the provided interview slots");
-            }
-            application.setSelectedInterviewSlot(request.getSelectedSlot());
-            application.setInterviewAccepted(true);
-            logFlowEvent(accountId, "INTERVIEW_ACCEPTED", application, application.getProject(), student.getName() + " accepted the interview invitation", request.getSelectedSlot(), null);
-        } else {
-            application.setSelectedInterviewSlot(null);
-            application.setInterviewAccepted(false);
-            logFlowEvent(accountId, "INTERVIEW_DECLINED", application, application.getProject(), student.getName() + " declined the interview invitation", null, null);
-        }
-
-        applicationRepository.save(application);
-        return Result.success("Interview response submitted", null);
-    }
-
-    @Transactional
-    public Result<Void> decideOffer(Long accountId, Long applicationId, OfferDecisionRequest request) {
-        Student student = getStudentByAccount(accountId);
-        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.PROVISIONAL_ACCEPTED) {
-            return Result.failure(400, "This application does not currently have an offer");
-        }
-
-        if (Boolean.TRUE.equals(request.getAccepted())) {
-            application.setStatus(ApplicationStatus.ACCEPTED);
-            applicationRepository.save(application);
-            applicationMembershipSupportService.createOrUpdateMember(application);
-            applicationMembershipSupportService.rejectOtherApplications(student.getStudentId(), application.getApplicationId());
-            logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", application.getSelectedInterviewSlot(), null);
-        } else {
-            application.setStatus(ApplicationStatus.REJECTED);
-            applicationRepository.save(application);
-            logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", application.getSelectedInterviewSlot(), null);
-        }
-
-        applicationMembershipSupportService.syncProjectMemberCount(application.getProject().getProjectCode());
-        return Result.success("Offer decision recorded", null);
     }
 
     @Transactional
@@ -1823,8 +1653,8 @@ public class SelectionFlowService {
             .projectCode(application.getProject().getProjectCode())
             .projectTitle(application.getProject().getTitle())
             .teacherId(application.getTeacher().getTeacherId())
-            .teacherName(application.getTeacher().getName())
-            .phase(resolveApplicationPhase(application))
+              .teacherName(application.getTeacher().getName())
+            .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
             .selectedResumeUrl(application.getSelectedResumeUrl())
             .coverLetter(application.getCoverLetter())
@@ -2120,8 +1950,8 @@ public class SelectionFlowService {
         return TeacherDashboardResponse.ApplicationCard.builder()
             .applicationId(application.getApplicationId())
             .projectCode(application.getProject().getProjectCode())
-            .projectTitle(application.getProject().getTitle())
-            .phase(resolveApplicationPhase(application))
+              .projectTitle(application.getProject().getTitle())
+            .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
             .visibleInProcessingList(isTeacherProcessingListVisible(application))
             .assignedRole(application.getAssignedRole())
@@ -2152,37 +1982,6 @@ public class SelectionFlowService {
                     .build()
             )
             .build();
-    }
-
-    private ApplicationPhase resolveApplicationPhase(Application application) {
-        if (application == null || application.getStatus() == null) {
-            return ApplicationPhase.SUBMITTED;
-        }
-
-        return switch (application.getStatus()) {
-            case WITHDRAWN -> ApplicationPhase.WITHDRAWN;
-            case REJECTED -> ApplicationPhase.REJECTED;
-            case ACCEPTED -> ApplicationPhase.ACCEPTED;
-            case PROVISIONAL_ACCEPTED -> ApplicationPhase.OFFER_SENT;
-            case PENDING -> resolvePendingApplicationPhase(application);
-        };
-    }
-
-    private ApplicationPhase resolvePendingApplicationPhase(Application application) {
-        if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
-            return ApplicationPhase.SUBMITTED;
-        }
-        List<String> interviewSlots = application.getInterviewSlots();
-        if (interviewSlots == null || interviewSlots.isEmpty()) {
-            return ApplicationPhase.SUBMITTED;
-        }
-        if (Boolean.TRUE.equals(application.getInterviewAccepted())) {
-            return ApplicationPhase.INTERVIEW_CONFIRMED;
-        }
-        if (Boolean.FALSE.equals(application.getInterviewAccepted())) {
-            return ApplicationPhase.INTERVIEW_DECLINED;
-        }
-        return ApplicationPhase.INTERVIEW_INVITED;
     }
 
     private List<StudentDashboardResponse.DelegatedReviewProject> buildDelegatedReviewProjects(Long accountId) {
@@ -3009,13 +2808,6 @@ public class SelectionFlowService {
         return merged.size() == first.size() + second.size() + third.size();
     }
 
-    private int countWords(String value) {
-        if (isBlank(value)) {
-            return 0;
-        }
-        return value.trim().split("\\s+").length;
-    }
-
     private Set<String> calculateTopProjectCodes(List<Project> projects) {
         List<Project> sortedProjects = projects.stream()
             .sorted(Comparator.comparing(Project::getLikesCount, Comparator.nullsLast(Comparator.reverseOrder())))
@@ -3095,11 +2887,6 @@ public class SelectionFlowService {
         return account.getTeacher();
     }
 
-    private Application getStudentOwnedApplication(Long studentId, Long applicationId) {
-        return applicationRepository.findByApplicationIdAndStudentStudentId(applicationId, studentId)
-            .orElseThrow(() -> new IllegalArgumentException("Application not found"));
-    }
-
     private Application getTeacherOwnedApplication(Long teacherId, Long applicationId) {
         return applicationRepository.findById(applicationId)
             .filter(application -> Objects.equals(application.getTeacher().getTeacherId(), teacherId))
@@ -3111,9 +2898,4 @@ public class SelectionFlowService {
         return systemPolicySettingsRepository.findAll().stream().findFirst().orElseGet(() -> systemPolicySettingsRepository.save(SystemPolicySettings.builder().recommendationPolicy(RecommendationPolicy.DEFAULT).build()));
     }
 
-    private void ensureStudentHasNoConfirmedOffer(Long studentId) {
-        if (applicationRepository.existsByStudentStudentIdAndStatus(studentId, ApplicationStatus.ACCEPTED)) {
-            throw new IllegalArgumentException("You have already accepted an offer");
-        }
-    }
 }

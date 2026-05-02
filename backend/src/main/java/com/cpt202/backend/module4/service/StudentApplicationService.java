@@ -1,0 +1,377 @@
+package com.cpt202.backend.module4.service;
+
+import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.InterviewResponseRequest;
+import com.cpt202.backend.dto.flow.OfferDecisionRequest;
+import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
+import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
+import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
+import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.Student;
+import com.cpt202.backend.entity.SystemPolicySettings;
+import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.RecommendationPolicy;
+import com.cpt202.backend.module7.service.SecondRoundCollectionService;
+import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import com.cpt202.backend.service.ActionRateLimitService;
+import com.cpt202.backend.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.service.SelectionFlowService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.stream.Collectors;
+
+@Service
+public class StudentApplicationService {
+
+    private static final int MAX_ACTIVE_APPLICATIONS = 5;
+    private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
+
+    private final SelectionFlowService selectionFlowService;
+    private final AccountRepository accountRepository;
+    private final ProjectRepository projectRepository;
+    private final ApplicationRepository applicationRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final SystemPolicySettingsRepository systemPolicySettingsRepository;
+    private final ActionRateLimitService actionRateLimitService;
+    private final OperationLogService operationLogService;
+    private final ApplicationMembershipSupportService applicationMembershipSupportService;
+    private final SecondRoundCollectionService secondRoundCollectionService;
+
+    public StudentApplicationService(
+        SelectionFlowService selectionFlowService,
+        AccountRepository accountRepository,
+        ProjectRepository projectRepository,
+        ApplicationRepository applicationRepository,
+        ProjectMemberRepository projectMemberRepository,
+        SystemPolicySettingsRepository systemPolicySettingsRepository,
+        ActionRateLimitService actionRateLimitService,
+        OperationLogService operationLogService,
+        ApplicationMembershipSupportService applicationMembershipSupportService,
+        SecondRoundCollectionService secondRoundCollectionService
+    ) {
+        this.selectionFlowService = selectionFlowService;
+        this.accountRepository = accountRepository;
+        this.projectRepository = projectRepository;
+        this.applicationRepository = applicationRepository;
+        this.projectMemberRepository = projectMemberRepository;
+        this.systemPolicySettingsRepository = systemPolicySettingsRepository;
+        this.actionRateLimitService = actionRateLimitService;
+        this.operationLogService = operationLogService;
+        this.applicationMembershipSupportService = applicationMembershipSupportService;
+        this.secondRoundCollectionService = secondRoundCollectionService;
+    }
+
+    @Transactional
+    public Result<StudentApplicationsResponse> getStudentApplications(Long accountId) {
+        return selectionFlowService.getStudentApplications(accountId);
+    }
+
+    @Transactional
+    public Result<StudentApplicationSummaryResponse> getStudentApplicationSummary(Long accountId) {
+        return selectionFlowService.getStudentApplicationSummary(accountId);
+    }
+
+    @Transactional
+    public Result<Void> submitApplication(Long accountId, SubmitApplicationRequest request) {
+        Student student = getStudentByAccount(accountId);
+        ensureStudentHasNoConfirmedOffer(student.getStudentId());
+        SystemPolicySettings settings = getSettings();
+
+        Project project = projectRepository.findById(request.getProjectCode())
+            .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+
+        List<Application> existingApplications = sortApplicationsByRecency(
+            applicationRepository.findByStudentStudentId(student.getStudentId())
+        );
+        expireOverdueOffers(existingApplications);
+        existingApplications = sortApplicationsByRecency(existingApplications);
+        boolean hasActiveMembership = !projectMemberRepository.findByStudentStudentId(student.getStudentId()).isEmpty();
+        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasActiveMembership);
+
+        Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(existingApplications);
+        Application currentProjectApplication = currentApplicationsByProjectCode.get(project.getProjectCode());
+        if (currentProjectApplication != null) {
+            if (currentProjectApplication.getStatus() == ApplicationStatus.REJECTED) {
+                return Result.failure(400, "You cannot reapply to a project that has already rejected your application");
+            }
+            return Result.failure(400, "You have already applied to this project");
+        }
+
+        int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
+        if (secondRoundMode) {
+            String validationMessage = secondRoundCollectionService.validateStudentSecondRoundSubmission(project, existingApplications);
+            if (validationMessage != null) {
+                return Result.failure(400, validationMessage);
+            }
+        } else if (occupiedApplicationCount >= MAX_ACTIVE_APPLICATIONS) {
+            return Result.failure(400, "A student can only occupy 5 normal-round application slots at once");
+        }
+
+        if (student.getResumeLinks() == null || !student.getResumeLinks().contains(request.getSelectedResumeUrl())) {
+            return Result.failure(400, "You must choose one of your existing resume links");
+        }
+
+        if (countWords(request.getMotivation()) >= 150) {
+            return Result.failure(400, "Motivation must be fewer than 150 words");
+        }
+
+        Application application = Application.builder()
+            .project(project)
+            .teacher(project.getTeacher())
+            .student(student)
+            .applyTime(LocalDateTime.now())
+            .status(ApplicationStatus.PENDING)
+            .coverLetter(request.getMotivation().trim())
+            .selectedResumeUrl(request.getSelectedResumeUrl().trim())
+            .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
+            .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
+            .secondRoundApplication(secondRoundMode)
+            .build();
+        applicationRepository.save(application);
+        logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application", null, null);
+
+        return Result.success("Application submitted", null);
+    }
+
+    @Transactional
+    public Result<Void> withdrawApplication(Long accountId, Long applicationId, HttpServletRequest servletRequest) {
+        Student student = getStudentByAccount(accountId);
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW",
+            "APP:" + applicationId,
+            2,
+            10 * 60,
+            "You are withdrawing this application too frequently. Please stop repeated clicks and try again later."
+        );
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW_GLOBAL",
+            "GLOBAL",
+            5,
+            10 * 60,
+            "You have reached the withdrawal frequency limit. Please wait before retrying."
+        );
+        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
+        if (application.getStatus() != ApplicationStatus.PENDING) {
+            return Result.failure(400, "Only pending applications can be withdrawn");
+        }
+
+        application.setStatus(ApplicationStatus.WITHDRAWN);
+        application.setWithdrawnAt(LocalDateTime.now());
+        application.setNote(STUDENT_WITHDRAWN);
+        applicationRepository.save(application);
+        operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, servletRequest);
+        logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
+        return Result.success("Application withdrawn", null);
+    }
+
+    @Transactional
+    public Result<Void> withdrawAllPendingApplications(Long accountId, HttpServletRequest servletRequest) {
+        Student student = getStudentByAccount(accountId);
+        actionRateLimitService.assertAllowed(
+            accountId,
+            "APPLICATION_WITHDRAW_ALL",
+            "GLOBAL",
+            2,
+            30 * 60,
+            "Bulk withdrawal was triggered too many times. Please wait before trying again."
+        );
+        List<Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId());
+        applications.stream()
+            .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
+            .forEach(application -> {
+                application.setStatus(ApplicationStatus.WITHDRAWN);
+                application.setWithdrawnAt(LocalDateTime.now());
+                application.setNote(STUDENT_WITHDRAWN);
+                logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
+            });
+        applicationRepository.saveAll(applications);
+        operationLogService.log(accountId, "APPLICATIONS_WITHDRAWN_ALL", student.getStudentId().toString(), "Withdrew all pending applications", true, servletRequest);
+        return Result.success("All pending applications withdrawn", null);
+    }
+
+    @Transactional
+    public Result<Void> respondInterview(Long accountId, Long applicationId, InterviewResponseRequest request) {
+        Student student = getStudentByAccount(accountId);
+        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
+        if (application.getStatus() != ApplicationStatus.PENDING || application.getInterviewSlots() == null || application.getInterviewSlots().isEmpty()) {
+            return Result.failure(400, "This application is not waiting for interview feedback");
+        }
+
+        if (Boolean.TRUE.equals(request.getAccepted())) {
+            if (isBlank(request.getSelectedSlot()) || application.getInterviewSlots() == null || !application.getInterviewSlots().contains(request.getSelectedSlot())) {
+                return Result.failure(400, "You must choose one of the provided interview slots");
+            }
+            application.setSelectedInterviewSlot(request.getSelectedSlot());
+            application.setInterviewAccepted(true);
+            logFlowEvent(accountId, "INTERVIEW_ACCEPTED", application, application.getProject(), student.getName() + " accepted the interview invitation", request.getSelectedSlot(), null);
+        } else {
+            application.setSelectedInterviewSlot(null);
+            application.setInterviewAccepted(false);
+            logFlowEvent(accountId, "INTERVIEW_DECLINED", application, application.getProject(), student.getName() + " declined the interview invitation", null, null);
+        }
+
+        applicationRepository.save(application);
+        return Result.success("Interview response submitted", null);
+    }
+
+    @Transactional
+    public Result<Void> decideOffer(Long accountId, Long applicationId, OfferDecisionRequest request) {
+        Student student = getStudentByAccount(accountId);
+        Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
+        if (application.getStatus() != ApplicationStatus.PROVISIONAL_ACCEPTED) {
+            return Result.failure(400, "This application does not currently have an offer");
+        }
+
+        if (Boolean.TRUE.equals(request.getAccepted())) {
+            application.setStatus(ApplicationStatus.ACCEPTED);
+            applicationRepository.save(application);
+            applicationMembershipSupportService.createOrUpdateMember(application);
+            applicationMembershipSupportService.rejectOtherApplications(student.getStudentId(), application.getApplicationId());
+            logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", application.getSelectedInterviewSlot(), null);
+        } else {
+            application.setStatus(ApplicationStatus.REJECTED);
+            applicationRepository.save(application);
+            logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", application.getSelectedInterviewSlot(), null);
+        }
+
+        applicationMembershipSupportService.syncProjectMemberCount(application.getProject().getProjectCode());
+        return Result.success("Offer decision recorded", null);
+    }
+
+    private Account getAccount(Long accountId) {
+        return accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found"));
+    }
+
+    private Account getStudentAccount(Long accountId) {
+        Account account = getAccount(accountId);
+        if (account.getIdentity() != AccountIdentity.STUDENT || account.getStudent() == null) {
+            throw new IllegalArgumentException("Student account required");
+        }
+        return account;
+    }
+
+    private Student getStudentByAccount(Long accountId) {
+        return getStudentAccount(accountId).getStudent();
+    }
+
+    private Application getStudentOwnedApplication(Long studentId, Long applicationId) {
+        return applicationRepository.findByApplicationIdAndStudentStudentId(applicationId, studentId)
+            .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+    }
+
+    private SystemPolicySettings getSettings() {
+        return systemPolicySettingsRepository.findAll().stream()
+            .findFirst()
+            .orElseGet(() -> systemPolicySettingsRepository.save(SystemPolicySettings.builder().recommendationPolicy(RecommendationPolicy.DEFAULT).build()));
+    }
+
+    private void ensureStudentHasNoConfirmedOffer(Long studentId) {
+        if (applicationRepository.existsByStudentStudentIdAndStatus(studentId, ApplicationStatus.ACCEPTED)) {
+            throw new IllegalArgumentException("You have already accepted an offer");
+        }
+    }
+
+    private Comparator<Application> applicationRecencyComparator() {
+        return Comparator
+            .comparing(Application::getApplyTime, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(Application::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(Application::getApplicationId, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
+    private List<Application> sortApplicationsByRecency(Collection<Application> applications) {
+        return applications.stream().sorted(applicationRecencyComparator()).toList();
+    }
+
+    private Map<String, Application> mapCurrentEffectiveApplicationsByProject(Collection<Application> applications) {
+        return sortApplicationsByRecency(applications).stream()
+            .filter(this::isCurrentEffectiveApplication)
+            .collect(Collectors.toMap(
+                application -> application.getProject().getProjectCode(),
+                application -> application,
+                (left, right) -> left,
+                LinkedHashMap::new
+            ));
+    }
+
+    private void expireOverdueOffers(List<Application> applications) {
+        LocalDateTime now = LocalDateTime.now();
+        List<Application> expiredApplications = applications.stream()
+            .filter(application -> application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED)
+            .filter(application -> application.getOfferExpireAt() != null && application.getOfferExpireAt().isBefore(now))
+            .toList();
+        if (expiredApplications.isEmpty()) {
+            return;
+        }
+
+        for (Application application : expiredApplications) {
+            application.setStatus(ApplicationStatus.REJECTED);
+            application.setOfferExpireAt(null);
+            application.setWaitingRank(null);
+        }
+        applicationRepository.saveAll(expiredApplications);
+    }
+
+    private int countOccupiedApplicationSlots(Collection<Application> applications) {
+        return (int) applications.stream().filter(this::occupiesApplicationSlot).count();
+    }
+
+    private boolean occupiesApplicationSlot(Application application) {
+        return application.getStatus() == ApplicationStatus.PENDING || application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED;
+    }
+
+    private boolean isCurrentEffectiveApplication(Application application) {
+        return application.getStatus() != ApplicationStatus.WITHDRAWN;
+    }
+
+    private int countWords(String value) {
+        if (isBlank(value)) {
+            return 0;
+        }
+        return value.trim().split("\\s+").length;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private void logFlowEvent(
+        Long actorAccountId,
+        String actionType,
+        Application application,
+        Project project,
+        String description,
+        String selectedSlot,
+        List<String> interviewSlots
+    ) {
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("applicationId", application.getApplicationId());
+        metadata.put("projectCode", project.getProjectCode());
+        metadata.put("projectTitle", project.getTitle());
+        metadata.put("teacherId", application.getTeacher().getTeacherId());
+        metadata.put("teacherName", application.getTeacher().getName());
+        metadata.put("studentId", application.getStudent().getStudentId());
+        metadata.put("studentName", application.getStudent().getName());
+        metadata.put("selectedSlot", selectedSlot);
+        metadata.put("interviewSlots", interviewSlots == null ? application.getInterviewSlots() : interviewSlots);
+        operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
+    }
+}

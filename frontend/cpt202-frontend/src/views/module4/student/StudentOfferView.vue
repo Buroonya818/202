@@ -421,7 +421,7 @@ async function delegatedDecision(projectCode, applicationId, accepted) {
 onMounted(fetchDashboard)
 </script>
 
-<style scoped src="../../website_template/student_web/interviews-offers.css"></style>
+<style scoped src="../../../../website_template/student_web/interviews-offers.css"></style>
 <style scoped>
 .accepted-offer-banner {
   margin-bottom: 20px;
