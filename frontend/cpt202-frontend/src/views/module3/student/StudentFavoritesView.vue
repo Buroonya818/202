@@ -290,7 +290,7 @@ async function toggleFavorite(project) {
 onMounted(fetchDashboard)
 </script>
 
-<style scoped src="../../website_template/student_web/browse-projects.css"></style>
+<style scoped src="../../../../website_template/student_web/browse-projects.css"></style>
 <style scoped>
 .dialog-copy {
   margin-bottom: 16px;

@@ -85,8 +85,9 @@ Other important areas:
 - `module2/controller/AccountProfileController.java` and `module2/service/ProfileService.java`: logged-in student/teacher profile update, avatar upload, current-user profile assembly, and student resume behavior. This is Module 2 profile ownership even though the public path still starts with `/api/auth/profile...`, and Module 1 `/auth/me` may call this owned profile read method.
 - `module2/controller/DashboardController.java` and `module2/service/DashboardQueryService.java`: Module 2 dashboard read entry points for student/teacher dashboard summaries. `DashboardQueryService` is currently a `MODULE_FACADE` over `SelectionFlowService` to avoid duplicating or reshaping the working flow aggregation. Dashboard remains read-only; application, interview, offer, workspace, and notification state changes stay in the shared flow/service area.
 - `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
-- `Module4StudentController.java` and `Module4StudentService.java`: module 4 read-only project search/detail behavior; retired request/create/withdraw endpoints were removed on 2026-05-01.
-- `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path.
+- `module3/controller/` and `module3/service/`: Module 3 BrowseProjects/search-hall ownership for student hall, student favorites, and teacher browse-projects public entry points. Public paths stay under `/api/browse-projects/...`. Current Module 3 services are `MODULE_FACADE` wrappers over `SelectionFlowService` to preserve working behavior with minimum impact.
+- The old `/api/module4/student/...` compatibility controller/service/DTO/exception/policy family was retired on 2026-05-02 after the user confirmed it is legacy and no compatibility is required.
+- `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path, though BrowseProjects pages may navigate to those existing detail routes.
 - `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
 - Avatar uploads use the backend `uploads/avatars/` root with role subfolders: `students/` and `teachers/`. The database stores the resulting `/uploads/avatars/{students|teachers}/...` URL string in `Student.avatarUrl` or `Teacher.avatarUrl`.
 - Database structure is entity-led with H2 `ddl-auto=update`. `ProjectClosure` currently owns the single shared Workspace outcome poster and 300-character summary; `ProjectArtifact` remains for final work/generic uploaded files.
@@ -96,7 +97,8 @@ Other important areas:
 Student side:
 
 - `frontend/cpt202-frontend/src/views/module2/student/`: Module 2 student dashboard shell, home overview, and profile page.
-- `StudentHallView.vue`, `StudentFavoritesView.vue`, `StudentTrackerView.vue`, `StudentOfferView.vue`: main non-Module-2 student flow pages.
+- `frontend/cpt202-frontend/src/views/module3/student/`: Module 3 student search-hall and favorites route targets.
+- `StudentTrackerView.vue`, `StudentOfferView.vue`: main non-Module-2 student flow pages still outside Module 3.
 - `StudentProjectDetailView.vue`: shared project detail page.
 - student composables under `frontend/cpt202-frontend/src/composables/`.
 - `frontend/cpt202-frontend/src/views/module1/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
@@ -104,6 +106,7 @@ Student side:
 Teacher side:
 
 - `frontend/cpt202-frontend/src/views/module2/teacher/`: Module 2 teacher dashboard shell, welcome overview, and profile page.
+- `frontend/cpt202-frontend/src/views/module3/teacher/`: Module 3 teacher BrowseProjects route target.
 - newer non-Module-2 teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
 - some older teacher files still exist under `frontend/cpt202-frontend/src/views/`; verify router usage before editing.
 

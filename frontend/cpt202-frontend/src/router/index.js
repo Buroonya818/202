@@ -25,10 +25,10 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['STUDENT'] },
       children: [
         { path: 'dashboard', name: 'student-dashboard', component: () => import('@/views/module2/student/StudentHomeView.vue') },
-        { path: 'hall', name: 'student-hall', component: () => import('../views/StudentHallView.vue') },
+        { path: 'hall', name: 'student-hall', component: () => import('@/views/module3/student/StudentHallView.vue') },
         { path: 'projects/:projectCode', name: 'student-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
         { path: 'tracker', name: 'student-tracker', component: () => import('../views/StudentTrackerView.vue') },
-        { path: 'favorites', name: 'student-favorites', component: () => import('../views/StudentFavoritesView.vue') },
+        { path: 'favorites', name: 'student-favorites', component: () => import('@/views/module3/student/StudentFavoritesView.vue') },
         { path: 'workspace', name: 'student-workspace', component: () => import('../views/StudentWorkspaceView.vue') },
         { path: 'offer', name: 'student-offer', component: () => import('../views/StudentOfferView.vue') },
         { path: 'profile', name: 'student-profile', component: () => import('@/views/module2/student/StudentProfileView.vue') },
@@ -74,7 +74,7 @@ const router = createRouter({
           })
         },
         { path: 'projects/:projectCode', name: 'teacher-project-detail', component: () => import('../views/StudentProjectDetailView.vue') },
-        { path: 'browse-projects', name: 'teacher-browse-projects', component: () => import('@/views/teacher/TeacherBrowseProjectsView.vue') },
+        { path: 'browse-projects', name: 'teacher-browse-projects', component: () => import('@/views/module3/teacher/TeacherBrowseProjectsView.vue') },
         { path: 'profile', name: 'teacher-profile', component: () => import('@/views/module2/teacher/TeacherProfileView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('../views/TeacherWorkspaceView.vue') },
         { path: 'workspace/projects/:projectCode', name: 'teacher-workspace-project', component: () => import('../views/TeacherWorkspaceProjectView.vue') },

@@ -1,11 +1,11 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.module3.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
-import com.cpt202.backend.service.BrowseProjectsApplicationService;
-import com.cpt202.backend.service.BrowseProjectsFavoriteService;
-import com.cpt202.backend.service.BrowseProjectsStudentQueryService;
+import com.cpt202.backend.module3.service.BrowseProjectsApplicationService;
+import com.cpt202.backend.module3.service.BrowseProjectsFavoriteService;
+import com.cpt202.backend.module3.service.BrowseProjectsStudentQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;

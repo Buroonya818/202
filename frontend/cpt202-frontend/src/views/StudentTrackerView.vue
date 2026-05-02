@@ -136,7 +136,7 @@ import api from '@/lib/api'
 import { useStudentApplications } from '@/composables/useStudentApplications'
 import { useStudentMessages } from '@/composables/useStudentMessages'
 
-import StudentFavoritesView from './StudentFavoritesView.vue'
+import StudentFavoritesView from '@/views/module3/student/StudentFavoritesView.vue'
 import StudentOfferView from './StudentOfferView.vue'
 
 const router = useRouter()

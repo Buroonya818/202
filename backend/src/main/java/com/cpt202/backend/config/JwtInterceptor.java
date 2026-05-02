@@ -1,7 +1,6 @@
 package com.cpt202.backend.config;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.module4.Module4ErrorResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.util.JwtUtils;
@@ -10,8 +9,6 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -70,18 +67,6 @@ public class JwtInterceptor implements HandlerInterceptor {
     private void writeUnauthorized(HttpServletRequest request, HttpServletResponse response, String message) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
-        if (request.getRequestURI().startsWith("/api/module4/")) {
-            response.getWriter().write(objectMapper.writeValueAsString(
-                Module4ErrorResponse.builder()
-                    .code("auth_required")
-                    .message(message)
-                    .details(List.of("The Module 4 student workflow is available only to signed-in student users."))
-                    .timestamp(LocalDateTime.now())
-                    .nextAction("Log in as a student and try the action again.")
-                    .build()
-            ));
-            return;
-        }
         response.getWriter().write(objectMapper.writeValueAsString(Result.failure(401, message)));
     }
 }

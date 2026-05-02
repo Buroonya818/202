@@ -192,7 +192,7 @@ onMounted(() => {
 })
 </script>
 
-<style scoped src="../../../website_template/student_web/browse-projects.css"></style>
+<style scoped src="../../../../website_template/student_web/browse-projects.css"></style>
 <style scoped>
 .usage-copy {
   color: #7d8198;

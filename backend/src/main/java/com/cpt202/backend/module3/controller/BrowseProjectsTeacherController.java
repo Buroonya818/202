@@ -1,8 +1,8 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.module3.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
-import com.cpt202.backend.service.BrowseProjectsTeacherQueryService;
+import com.cpt202.backend.module3.service.BrowseProjectsTeacherQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
