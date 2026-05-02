@@ -1,8 +1,6 @@
 package com.cpt202.backend.service;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.flow.AssignRoleRequest;
-import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
@@ -667,62 +665,6 @@ public class SelectionFlowService {
         return secondRoundCollectionService.requestSecondRound(accountId, projectCode);
     }
 
-    @Transactional
-    public Result<Void> delegateReviewer(Long accountId, String projectCode, DelegateReviewerRequest request) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = projectRepository.findById(projectCode).orElseThrow(() -> new IllegalArgumentException("Project not found"));
-        if (!Objects.equals(project.getTeacher().getTeacherId(), teacher.getTeacherId())) {
-            return Result.failure(403, "You can only delegate your own project");
-        }
-        if (!Boolean.TRUE.equals(getSettings().getSecondRoundEnabled())) {
-            return Result.failure(400, "Delegation is only available after second-round initialization");
-        }
-
-        Long delegateAccountId = request.getDelegateAccountId();
-        if (delegateAccountId == null) {
-            project.setDelegatedReviewerAccountId(null);
-            projectRepository.save(project);
-            return Result.success("Delegated reviewer cleared", null);
-        }
-
-        Account delegateAccount = accountRepository.findById(delegateAccountId)
-            .orElseThrow(() -> new IllegalArgumentException("Delegate account not found"));
-        boolean isAcceptedProjectMember = delegateAccount.getStudent() != null
-            && projectMemberRepository.findByStudentStudentId(delegateAccount.getStudent().getStudentId()).stream()
-                .anyMatch(member -> member.getProject().getProjectCode().equals(projectCode));
-        if (!isAcceptedProjectMember) {
-            return Result.failure(400, "Only accepted students in this project can receive delegated approval rights");
-        }
-
-        project.setDelegatedReviewerAccountId(delegateAccountId);
-        projectRepository.save(project);
-        return Result.success("Approval rights delegated", null);
-    }
-
-    @Transactional
-    public Result<Void> assignRole(Long accountId, Long applicationId, AssignRoleRequest request) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-        if (!Set.of(ApplicationStatus.PROVISIONAL_ACCEPTED, ApplicationStatus.ACCEPTED).contains(application.getStatus())) {
-            return Result.failure(400, "Roles can only be assigned to provisionally accepted or accepted applicants");
-        }
-
-        application.setAssignedRole(request.getRole());
-        applicationRepository.save(application);
-
-        if (application.getStatus() == ApplicationStatus.ACCEPTED) {
-            projectMemberRepository.findByStudentStudentId(application.getStudent().getStudentId()).stream()
-                .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
-                .findFirst()
-                .ifPresent(member -> {
-                    member.setRole(request.getRole());
-                    projectMemberRepository.save(member);
-                });
-        }
-
-        return Result.success("Role updated", null);
-    }
-
     private StudentDashboardResponse.ProjectCard toStudentProjectCard(Project project, Application application, boolean joined, boolean favorited) {
         boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), joined);
         return StudentDashboardResponse.ProjectCard.builder()
@@ -1337,13 +1279,6 @@ public class SelectionFlowService {
             throw new IllegalArgumentException("Teacher account required");
         }
         return account.getTeacher();
-    }
-
-    private Application getTeacherOwnedApplication(Long teacherId, Long applicationId) {
-        return applicationRepository.findById(applicationId)
-            .filter(application -> Objects.equals(application.getTeacher().getTeacherId(), teacherId))
-            .filter(this::isTeacherVisibleApplication)
-            .orElseThrow(() -> new IllegalArgumentException("Application not found"));
     }
 
     private SystemPolicySettings getSettings() {

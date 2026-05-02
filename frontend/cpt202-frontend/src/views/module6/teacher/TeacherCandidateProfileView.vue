@@ -69,15 +69,6 @@
             </div>
           </article>
 
-          <article v-if="canAssignRole(application)" class="profile-card">
-            <h3>Assigned Role</h3>
-            <p class="muted">Only provisional or accepted applications can be assigned to a member role.</p>
-            <el-select v-model="roleDraft" placeholder="Select role" @change="assignRole">
-              <el-option label="Member" value="MEMBER" />
-              <el-option label="Group Leader" value="GROUP_LEADER" />
-            </el-select>
-          </article>
-
           <article v-if="hasInterviewSchedule(application)" class="profile-card">
             <h3>Interview Schedule</h3>
             <div class="profile-meta-list">
@@ -152,7 +143,6 @@ const router = useRouter()
 const loading = ref(false)
 const dashboard = ref({})
 const application = ref(null)
-const roleDraft = ref('MEMBER')
 
 const activeProjectCode = computed(() => {
   if (typeof route.query.projectCode === 'string' && route.query.projectCode.trim()) {
@@ -210,10 +200,6 @@ function displayStatus(status) {
   return map[status] || applicationPhaseText(status)
 }
 
-function canAssignRole(applicationItem) {
-  return ['PROVISIONAL_ACCEPTED', 'ACCEPTED'].includes(applicationItem?.status)
-}
-
 function isVisibleInProcessingList(applicationItem) {
   if (!applicationItem) return false
   if (typeof applicationItem.visibleInProcessingList === 'boolean') {
@@ -258,7 +244,6 @@ async function fetchDashboard() {
     application.value = (dashboard.value.applications || []).find(
       (item) => String(item.applicationId) === String(route.params.applicationId)
     ) || null
-    roleDraft.value = application.value?.assignedRole || 'MEMBER'
   } catch (error) {
     dashboard.value = {}
     application.value = null
@@ -304,22 +289,6 @@ async function submitDecision(decision) {
     await fetchDashboard()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Failed to save decision.')
-  }
-}
-
-async function assignRole() {
-  if (!application.value) {
-    return
-  }
-
-  try {
-    const response = await api.post(`/flow/teacher/applications/${application.value.applicationId}/role`, {
-      role: roleDraft.value || 'MEMBER'
-    })
-    ElMessage.success(response.data?.message || 'Assigned role updated.')
-    await fetchDashboard()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to assign role.')
   }
 }
 

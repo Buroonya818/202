@@ -1,8 +1,6 @@
 package com.cpt202.backend.controller;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.flow.AssignRoleRequest;
-import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
@@ -104,24 +102,6 @@ public class SelectionFlowController {
     @PostMapping("/student/delegated/offers")
     public Result<Void> delegatedIssueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
         return teacherApplicationDecisionService.issueOffers(getCurrentAccountId(request), body, request);
-    }
-
-    @PostMapping("/teacher/applications/{applicationId}/role")
-    public Result<Void> assignRole(
-        HttpServletRequest request,
-        @PathVariable Long applicationId,
-        @Valid @RequestBody AssignRoleRequest body
-    ) {
-        return selectionFlowService.assignRole(getCurrentAccountId(request), applicationId, body);
-    }
-
-    @PostMapping("/teacher/projects/{projectCode}/delegate")
-    public Result<Void> delegateReviewer(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestBody DelegateReviewerRequest body
-    ) {
-        return selectionFlowService.delegateReviewer(getCurrentAccountId(request), projectCode, body);
     }
 
     private Long getCurrentAccountId(HttpServletRequest request) {
