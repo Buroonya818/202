@@ -3,6 +3,7 @@ package com.cpt202.backend.service;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
+import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.OperationLog;
@@ -68,6 +69,18 @@ public class FlowNotificationService {
             .sorted(Comparator.comparing(FlowNotificationResponse.NotificationItem::createdAt).reversed())
             .toList();
         return Result.success("Teacher notifications fetched", FlowNotificationResponse.builder().items(items).build());
+    }
+
+    @Transactional(readOnly = true)
+    public Result<StudentMessagesResponse> getStudentMessages(Long accountId) {
+        Student student = getStudentByAccount(accountId);
+        List<Application> applications = applicationRepository.findByStudentStudentId(student.getStudentId());
+        Map<Long, Application> applicationById = applications.stream()
+            .collect(Collectors.toMap(Application::getApplicationId, value -> value));
+        StudentMessagesResponse response = StudentMessagesResponse.builder()
+            .messages(buildStudentDashboardMessages(applicationById, student.getStudentId()))
+            .build();
+        return Result.success("Student messages fetched", response);
     }
 
     @Transactional(readOnly = true)

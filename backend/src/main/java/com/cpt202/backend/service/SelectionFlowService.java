@@ -3,7 +3,6 @@ package com.cpt202.backend.service;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
-import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
@@ -150,15 +149,6 @@ public class SelectionFlowService {
             .messages(buildStudentDashboardMessages(snapshot))
             .build();
         return Result.success("Student overview fetched", response);
-    }
-
-    @Transactional
-    public Result<StudentMessagesResponse> getStudentMessages(Long accountId) {
-        StudentFlowSnapshot snapshot = buildStudentFlowSnapshot(accountId);
-        StudentMessagesResponse response = StudentMessagesResponse.builder()
-            .messages(buildStudentDashboardMessages(snapshot))
-            .build();
-        return Result.success("Student messages fetched", response);
     }
 
     @Transactional

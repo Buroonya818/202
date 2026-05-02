@@ -5,6 +5,7 @@ import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
+import com.cpt202.backend.service.FlowNotificationService;
 import com.cpt202.backend.service.SelectionFlowService;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +13,14 @@ import org.springframework.stereotype.Service;
 public class DashboardQueryService {
 
     private final SelectionFlowService selectionFlowService;
+    private final FlowNotificationService flowNotificationService;
 
-    public DashboardQueryService(SelectionFlowService selectionFlowService) {
+    public DashboardQueryService(
+        SelectionFlowService selectionFlowService,
+        FlowNotificationService flowNotificationService
+    ) {
         this.selectionFlowService = selectionFlowService;
+        this.flowNotificationService = flowNotificationService;
     }
 
     public Result<StudentDashboardResponse> getStudentDashboard(
@@ -33,7 +39,7 @@ public class DashboardQueryService {
     }
 
     public Result<StudentMessagesResponse> getStudentMessages(Long accountId) {
-        return selectionFlowService.getStudentMessages(accountId);
+        return flowNotificationService.getStudentMessages(accountId);
     }
 
     public Result<TeacherDashboardResponse> getTeacherDashboard(
