@@ -39,7 +39,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { dashboard, fetchDashboard, deleteAccount } = useAdminDashboard()
 const keyword = ref('')

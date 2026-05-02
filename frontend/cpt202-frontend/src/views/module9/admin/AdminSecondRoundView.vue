@@ -52,7 +52,7 @@
 <script setup>
 import { onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { dashboard, fetchDashboard, initializeSecondRound } = useAdminDashboard()
 

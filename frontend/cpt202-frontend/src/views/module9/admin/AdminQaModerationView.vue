@@ -39,7 +39,7 @@
 <script setup>
 import { onMounted, reactive, watchEffect } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { dashboard, fetchDashboard, moderateQaPost } = useAdminDashboard()
 const drafts = reactive({})

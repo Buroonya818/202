@@ -3,7 +3,7 @@ package com.cpt202.backend.controller;
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.EmergencyNoticeResponse;
 import com.cpt202.backend.dto.notice.NoticeAcknowledgeRequest;
-import com.cpt202.backend.service.EmergencyNoticeService;
+import com.cpt202.backend.module9.service.EmergencyNoticeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;

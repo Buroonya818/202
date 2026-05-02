@@ -127,7 +127,7 @@
 import { onBeforeUnmount, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const router = useRouter()
 const { dashboard, fetchDashboard, publishEmergencyNotice, exportFullProjectsCsv } = useAdminDashboard()

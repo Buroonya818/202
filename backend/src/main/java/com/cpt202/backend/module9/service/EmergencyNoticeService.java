@@ -1,4 +1,4 @@
-package com.cpt202.backend.service;
+package com.cpt202.backend.module9.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.EmergencyNoticePublishRequest;
@@ -8,6 +8,7 @@ import com.cpt202.backend.entity.EmergencyNotice;
 import com.cpt202.backend.enums.NoticeSeverity;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
+import com.cpt202.backend.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;

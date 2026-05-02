@@ -1,4 +1,4 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.module9.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.AdminDashboardResponse;
@@ -10,8 +10,8 @@ import com.cpt202.backend.dto.admin.QaModerationRequest;
 import com.cpt202.backend.dto.admin.RecommendationPolicyRequest;
 import com.cpt202.backend.dto.admin.SpecialRequestDecisionRequest;
 import com.cpt202.backend.dto.admin.SpecialRequestResponse;
-import com.cpt202.backend.service.AdminPolicyService;
-import com.cpt202.backend.service.EmergencyNoticeService;
+import com.cpt202.backend.module9.service.AdminPolicyService;
+import com.cpt202.backend.module9.service.EmergencyNoticeService;
 import com.cpt202.backend.service.SpecialProjectRequestService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

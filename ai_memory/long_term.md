@@ -84,7 +84,7 @@ Other important areas:
 - `module1/`: Module 1 authentication/account-entry boundary. It owns registration, login/logout, `/auth/me`, password hint behavior, security-question password recovery, and role-routing data returned from login. Public paths still use `/api/auth/...`.
 - `module2/controller/AccountProfileController.java` and `module2/service/ProfileService.java`: logged-in student/teacher profile update, avatar upload, current-user profile assembly, and student resume behavior. This is Module 2 profile ownership even though the public path still starts with `/api/auth/profile...`, and Module 1 `/auth/me` may call this owned profile read method.
 - `module2/controller/DashboardController.java` and `module2/service/DashboardQueryService.java`: Module 2 dashboard read entry points for student/teacher dashboard summaries. `DashboardQueryService` is currently a `MODULE_FACADE` over `SelectionFlowService` to avoid duplicating or reshaping the working flow aggregation. Dashboard remains read-only; application, interview, offer, workspace, and notification state changes stay in the shared flow/service area.
-- `AdminController.java`, `AdminPolicyService.java`, `OperationLogService.java`: admin controls and audit behavior.
+- `module9/controller/AdminController.java` plus `module9/service/AdminPolicyService.java` and `module9/service/EmergencyNoticeService.java`: Module 9 admin console ownership for `/api/admin/...` dashboard, accounts, policies, second-round initialization, Q&A moderation, special-request admin view, operation-log view, emergency-notice publish, emergency-notice state, and CSV export entry points. Public API paths stay under `/api/admin/...`. `NoticeController` remains a shared consumer entry point for `/api/notices/...` but calls the Module 9-owned notice service. `OperationLogService` remains a shared audit writer used by multiple flows.
 - `module3/controller/` and `module3/service/`: Module 3 BrowseProjects/search-hall ownership for student hall, student favorites, and teacher browse-projects public entry points. Public paths stay under `/api/browse-projects/...`. Current Module 3 services are `MODULE_FACADE` wrappers over `SelectionFlowService` to preserve working behavior with minimum impact.
 - The old `/api/module4/student/...` compatibility controller/service/DTO/exception/policy family was retired on 2026-05-02 after the user confirmed it is legacy and no compatibility is required.
 - `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path, though BrowseProjects pages may navigate to those existing detail routes.
@@ -119,6 +119,11 @@ Teacher side:
 Showcase:
 
 - `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue` is the current route target for student and teacher showcase pages. Student and teacher accounts may like showcase projects; admin has no UI for this and direct API calls should remain rejected.
+
+Admin side:
+
+- `frontend/cpt202-frontend/src/views/module9/admin/`: Module 9 admin shell and routed admin pages for overview, accounts, second-round, blind recruiting, Q&A moderation, recommendation, special requests, operation logs, and settings. The admin-only API composable `useAdminDashboard.js` lives beside these pages. Public frontend routes stay under `/admin/...`.
+- Student/teacher pages that consume admin-owned policy or notice state stay in their own module folders. Admin settings is an admin route target, but its `/api/auth/me` and `/api/auth/profile` calls continue to use the existing auth/profile entry points.
 
 ## Stable Cautions
 

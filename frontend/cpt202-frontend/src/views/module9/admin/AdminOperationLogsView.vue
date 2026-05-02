@@ -33,7 +33,7 @@
 
 <script setup>
 import { onMounted } from 'vue'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { operationLogs, fetchOperationLogs } = useAdminDashboard()
 

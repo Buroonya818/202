@@ -73,7 +73,7 @@
 <script setup>
 import { onMounted, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { specialRequests, fetchSpecialRequests, decideSpecialRequest } = useAdminDashboard()
 const decisionDrafts = reactive({})

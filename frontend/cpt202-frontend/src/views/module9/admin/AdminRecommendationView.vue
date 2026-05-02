@@ -24,7 +24,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { useAdminDashboard } from '@/composables/useAdminDashboard'
+import { useAdminDashboard } from './useAdminDashboard'
 
 const { dashboard, fetchDashboard, updateRecommendationPolicy } = useAdminDashboard()
 const selectedPolicy = ref('DEFAULT')
