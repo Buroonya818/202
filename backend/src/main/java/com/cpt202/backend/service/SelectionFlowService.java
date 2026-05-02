@@ -7,7 +7,6 @@ import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.ClosureSurveyRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.InterviewInviteRequest;
-import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.BatchScheduleRequest;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
 import com.cpt202.backend.dto.flow.PublishProjectRequest;
@@ -1426,90 +1425,6 @@ public class SelectionFlowService {
     }
 
     @Transactional
-    public Result<Void> issueOffers(Long accountId, OfferBatchRequest request, HttpServletRequest servletRequest) {
-        Account account = getAccount(accountId);
-        Project project = projectRepository.findById(request.getProjectCode())
-            .orElseThrow(() -> new IllegalArgumentException("Project not found"));
-        boolean teacherOwner = account.getTeacher() != null && Objects.equals(project.getTeacher().getTeacherId(), account.getTeacher().getTeacherId());
-        boolean delegatedReviewer = Objects.equals(project.getDelegatedReviewerAccountId(), accountId);
-        if (!teacherOwner && !delegatedReviewer) {
-            return Result.failure(403, "You can only manage your own delegated second-round projects");
-        }
-
-        List<Application> projectApplications = applicationRepository.findByProjectProjectCode(project.getProjectCode()).stream()
-            .filter(this::isTeacherVisibleApplication)
-            .toList();
-        expireOverdueOffers(projectApplications);
-        var applicationMap = projectApplications.stream()
-            .collect(Collectors.toMap(Application::getApplicationId, application -> application));
-
-        Set<Long> offerIds = new HashSet<>(optionalList(request.getOfferApplicationIds()));
-        Set<Long> rejectIds = new HashSet<>(optionalList(request.getRejectApplicationIds()));
-        if (!optionalList(request.getWaitlistApplicationIds()).isEmpty()) {
-            return Result.failure(400, "Waiting list is not supported in the current workflow");
-        }
-        if (!isDisjoint(offerIds, Set.of(), rejectIds)) {
-            return Result.failure(400, "The same application cannot appear in multiple decision lists");
-        }
-
-        int activeOfferCount = (int) projectApplications.stream().filter(this::isActiveOffer).count();
-        int requestedNewOffers = (int) offerIds.stream()
-            .map(applicationMap::get)
-            .filter(Objects::nonNull)
-            .filter(application -> !isActiveOffer(application))
-            .count();
-        int offerLimit = calculateOfferLimit(project.getCapacity());
-        if (activeOfferCount + requestedNewOffers > offerLimit) {
-            return Result.failure(400, "Offer count exceeds the 1.2x over-booking limit");
-        }
-
-        for (Long applicationId : offerIds) {
-            Application application = applicationMap.get(applicationId);
-            if (application == null) {
-                return Result.failure(400, "Offer application does not belong to this project");
-            }
-            String processingStateMessage = validateTeacherProcessingState(application, "receive another offer");
-            if (processingStateMessage != null) {
-                return Result.failure(400, processingStateMessage);
-            }
-            if (!Boolean.TRUE.equals(application.getSecondRoundApplication()) && !Boolean.TRUE.equals(application.getInterviewAccepted())) {
-                return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
-            }
-            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
-                secondRoundCollectionService.acceptSecondRoundApplication(application);
-                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
-            } else {
-                application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
-                application.setWaitingRank(null);
-                application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
-                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", application.getSelectedInterviewSlot(), null);
-            }
-        }
-
-        for (Long applicationId : rejectIds) {
-            Application application = applicationMap.get(applicationId);
-            if (application == null) {
-                return Result.failure(400, "Rejected application does not belong to this project");
-            }
-            String processingStateMessage = validateTeacherProcessingState(application, "be rejected now");
-            if (processingStateMessage != null) {
-                return Result.failure(400, processingStateMessage);
-            }
-            if (application.getInterviewSlots() != null && !application.getInterviewSlots().isEmpty() && application.getInterviewAccepted() == null) {
-                return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
-            }
-            application.setStatus(ApplicationStatus.REJECTED);
-            application.setWaitingRank(null);
-            application.setOfferExpireAt(null);
-            logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", application.getSelectedInterviewSlot(), null);
-        }
-
-        applicationRepository.saveAll(projectApplications);
-        operationLogService.log(accountId, "FLOW_DECISION_BATCH", project.getProjectCode(), "Saved teacher offer decisions", true, servletRequest);
-        return Result.success("Offer decisions saved", null);
-    }
-
-    @Transactional
     public Result<Void> addFavorite(Long accountId, String projectCode) {
         Account account = getStudentAccount(accountId);
         Project project = projectRepository.findById(projectCode).orElseThrow(() -> new IllegalArgumentException("Project not found"));
@@ -2798,14 +2713,6 @@ public class SelectionFlowService {
 
     private List<String> optionalStringList(List<String> values) {
         return optionalList(values).stream().filter(Objects::nonNull).toList();
-    }
-
-    private boolean isDisjoint(Set<Long> first, Set<Long> second, Set<Long> third) {
-        Set<Long> merged = new HashSet<>();
-        merged.addAll(first);
-        merged.addAll(second);
-        merged.addAll(third);
-        return merged.size() == first.size() + second.size() + third.size();
     }
 
     private Set<String> calculateTopProjectCodes(List<Project> projects) {

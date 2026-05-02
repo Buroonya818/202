@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
+import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,9 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class SelectionFlowController {
 
     private final SelectionFlowService selectionFlowService;
+    private final TeacherApplicationDecisionService teacherApplicationDecisionService;
 
-    public SelectionFlowController(SelectionFlowService selectionFlowService) {
+    public SelectionFlowController(
+        SelectionFlowService selectionFlowService,
+        TeacherApplicationDecisionService teacherApplicationDecisionService
+    ) {
         this.selectionFlowService = selectionFlowService;
+        this.teacherApplicationDecisionService = teacherApplicationDecisionService;
     }
 
     @GetMapping("/student/projects")
@@ -95,14 +101,9 @@ public class SelectionFlowController {
         return selectionFlowService.removeFavorite(getCurrentAccountId(request), projectCode);
     }
 
-    @PostMapping("/teacher/offers")
-    public Result<Void> issueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
-        return selectionFlowService.issueOffers(getCurrentAccountId(request), body, request);
-    }
-
     @PostMapping("/student/delegated/offers")
     public Result<Void> delegatedIssueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
-        return selectionFlowService.issueOffers(getCurrentAccountId(request), body, request);
+        return teacherApplicationDecisionService.issueOffers(getCurrentAccountId(request), body, request);
     }
 
     @PostMapping("/teacher/applications/{applicationId}/role")

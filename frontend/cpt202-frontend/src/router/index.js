@@ -48,7 +48,7 @@ const router = createRouter({
         {
           path: 'applications',
           name: 'teacher-applications',
-          component: () => import('@/views/teacher/TeacherApplicationsView.vue')
+          component: () => import('@/views/module5/teacher/TeacherApplicationsView.vue')
         },
         {
           path: 'applications/publish',
