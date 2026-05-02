@@ -61,6 +61,7 @@ import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
+import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EvaluationRepository;
@@ -140,6 +141,8 @@ public class SelectionFlowService {
     private final ProjectClosureRepository projectClosureRepository;
     private final ActionRateLimitService actionRateLimitService;
     private final OperationLogService operationLogService;
+    private final ApplicationMembershipSupportService applicationMembershipSupportService;
+    private final SecondRoundCollectionService secondRoundCollectionService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -158,7 +161,9 @@ public class SelectionFlowService {
         ProjectArtifactRepository projectArtifactRepository,
         ProjectClosureRepository projectClosureRepository,
         ActionRateLimitService actionRateLimitService,
-        OperationLogService operationLogService
+        OperationLogService operationLogService,
+        ApplicationMembershipSupportService applicationMembershipSupportService,
+        SecondRoundCollectionService secondRoundCollectionService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -174,6 +179,8 @@ public class SelectionFlowService {
         this.projectClosureRepository = projectClosureRepository;
         this.actionRateLimitService = actionRateLimitService;
         this.operationLogService = operationLogService;
+        this.applicationMembershipSupportService = applicationMembershipSupportService;
+        this.secondRoundCollectionService = secondRoundCollectionService;
     }
 
     @Transactional
@@ -787,7 +794,7 @@ public class SelectionFlowService {
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         boolean hasAcceptedOffer = !memberships.isEmpty();
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
-        boolean secondRoundMode = isSecondRoundActive(settings, !hasAcceptedOffer);
+        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
         boolean secondRoundChanceUsed = applications.stream()
             .anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()));
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
@@ -862,7 +869,7 @@ public class SelectionFlowService {
         return projectRepository.findAll()
             .stream()
             .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
-            .filter(project -> !Boolean.TRUE.equals(snapshot.settings().getSecondRoundEnabled()) || isEligibleSecondRoundProject(project))
+            .filter(project -> !Boolean.TRUE.equals(snapshot.settings().getSecondRoundEnabled()) || secondRoundCollectionService.isEligibleSecondRoundProject(project))
             .sorted(studentProjectComparator(snapshot.student(), snapshot.settings().getRecommendationPolicy()))
             .toList();
     }
@@ -1098,7 +1105,7 @@ public class SelectionFlowService {
         expireOverdueOffers(existingApplications);
         existingApplications = sortApplicationsByRecency(existingApplications);
         boolean hasActiveMembership = !projectMemberRepository.findByStudentStudentId(student.getStudentId()).isEmpty();
-        boolean secondRoundMode = isSecondRoundActive(settings, !hasActiveMembership);
+        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasActiveMembership);
 
         Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(existingApplications);
         Application currentProjectApplication = currentApplicationsByProjectCode.get(project.getProjectCode());
@@ -1111,13 +1118,9 @@ public class SelectionFlowService {
 
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         if (secondRoundMode) {
-            if (!isEligibleSecondRoundProject(project)) {
-                return Result.failure(400, "This project is not open for second-round selection");
-            }
-            if (existingApplications.stream().anyMatch(application ->
-                Boolean.TRUE.equals(application.getSecondRoundApplication())
-            )) {
-                return Result.failure(400, "Students can only submit one second-round preference");
+            String validationMessage = secondRoundCollectionService.validateStudentSecondRoundSubmission(project, existingApplications);
+            if (validationMessage != null) {
+                return Result.failure(400, validationMessage);
             }
         } else if (occupiedApplicationCount >= MAX_ACTIVE_APPLICATIONS) {
             return Result.failure(400, "A student can only occupy 5 normal-round application slots at once");
@@ -1295,7 +1298,7 @@ public class SelectionFlowService {
 
             String projectCode = member.getProject().getProjectCode();
             projectMemberRepository.delete(member);
-            syncProjectMemberCount(projectCode);
+            applicationMembershipSupportService.syncProjectMemberCount(projectCode);
 
             operationLogService.log(accountId, "PROJECT_TERMINATION_APPROVED", String.valueOf(memberId), "Teacher approved project termination", true, request, metadata);
             logFlowEvent(accountId, "PROJECT_TERMINATION_APPROVED", acceptedApplication, acceptedApplication.getProject(), teacher.getName() + " approved project termination", null, null);
@@ -1347,8 +1350,8 @@ public class SelectionFlowService {
         if (Boolean.TRUE.equals(request.getAccepted())) {
             application.setStatus(ApplicationStatus.ACCEPTED);
             applicationRepository.save(application);
-            createOrUpdateMember(application);
-            rejectOtherApplications(student.getStudentId(), application.getApplicationId());
+            applicationMembershipSupportService.createOrUpdateMember(application);
+            applicationMembershipSupportService.rejectOtherApplications(student.getStudentId(), application.getApplicationId());
             logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", application.getSelectedInterviewSlot(), null);
         } else {
             application.setStatus(ApplicationStatus.REJECTED);
@@ -1356,7 +1359,7 @@ public class SelectionFlowService {
             logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", application.getSelectedInterviewSlot(), null);
         }
 
-        syncProjectMemberCount(application.getProject().getProjectCode());
+        applicationMembershipSupportService.syncProjectMemberCount(application.getProject().getProjectCode());
         return Result.success("Offer decision recorded", null);
     }
 
@@ -1643,13 +1646,7 @@ public class SelectionFlowService {
                 return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
             }
             if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
-                application.setStatus(ApplicationStatus.ACCEPTED);
-                application.setWaitingRank(null);
-                application.setOfferExpireAt(null);
-                applicationRepository.save(application);
-                createOrUpdateMember(application);
-                rejectOtherApplications(application.getStudent().getStudentId(), application.getApplicationId());
-                syncProjectMemberCount(application.getProject().getProjectCode());
+                secondRoundCollectionService.acceptSecondRoundApplication(application);
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
@@ -1731,24 +1728,7 @@ public class SelectionFlowService {
 
     @Transactional
     public Result<Void> requestSecondRound(Long accountId, String projectCode) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = projectRepository.findById(projectCode).orElseThrow(() -> new IllegalArgumentException("Project not found"));
-        if (!Objects.equals(project.getTeacher().getTeacherId(), teacher.getTeacherId())) {
-            return Result.failure(403, "You can only request second round for your own project");
-        }
-        if (!Boolean.TRUE.equals(getSettings().getSecondRoundEnabled())) {
-            return Result.failure(400, "Admin must initialize second-round collection before this project can open");
-        }
-        if (vacancyCount(project) <= 0) {
-            return Result.failure(400, "Only projects with vacancies can open second-round collection");
-        }
-        if (Boolean.TRUE.equals(project.getSecondRoundRequested())) {
-            return Result.success("Second-round collection is already open for this project", null);
-        }
-        project.setSecondRoundRequested(true);
-        project.setSecondRoundRequestedAt(LocalDateTime.now());
-        projectRepository.save(project);
-        return Result.success("Second-round collection opened for this project", null);
+        return secondRoundCollectionService.requestSecondRound(accountId, projectCode);
     }
 
     @Transactional
@@ -2434,18 +2414,6 @@ public class SelectionFlowService {
             .build();
     }
 
-    private boolean isEligibleSecondRoundProject(Project project) {
-        return Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0;
-    }
-
-    private boolean isSecondRoundActive(SystemPolicySettings settings, boolean eligibleStudent) {
-        if (!Boolean.TRUE.equals(settings.getSecondRoundEnabled()) || !eligibleStudent) {
-            return false;
-        }
-        LocalDateTime initializedAt = settings.getSecondRoundInitializedAt();
-        return initializedAt != null && !initializedAt.isAfter(LocalDateTime.now());
-    }
-
     private void expireOverdueOffers(List<Application> applications) {
         LocalDateTime now = LocalDateTime.now();
         List<Application> expiredApplications = applications.stream()
@@ -2495,48 +2463,6 @@ public class SelectionFlowService {
             .filter(studentSkills::contains)
             .distinct()
             .count();
-    }
-
-    private void rejectOtherApplications(Long studentId, Long acceptedApplicationId) {
-        List<Application> applications = applicationRepository.findByStudentStudentId(studentId);
-        for (Application application : applications) {
-            if (Objects.equals(application.getApplicationId(), acceptedApplicationId)) {
-                continue;
-            }
-            if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
-                application.setStatus(ApplicationStatus.REJECTED);
-                application.setOfferExpireAt(null);
-                application.setWaitingRank(null);
-                application.setInterviewSlots(null);
-                application.setSelectedInterviewSlot(null);
-                application.setInterviewAccepted(null);
-            }
-        }
-        applicationRepository.saveAll(applications);
-    }
-
-    private void createOrUpdateMember(Application application) {
-        Optional<ProjectMember> existingMember = projectMemberRepository.findByStudentStudentId(application.getStudent().getStudentId()).stream()
-            .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
-            .findFirst();
-
-        ProjectMember member = existingMember.orElseGet(() -> ProjectMember.builder()
-            .project(application.getProject())
-            .student(application.getStudent())
-            .joinTime(LocalDateTime.now())
-            .build());
-        member.setRole(application.getAssignedRole() == null ? ProjectMemberRole.MEMBER : application.getAssignedRole());
-        member.setStatus(ProjectMemberStatus.ACTIVE);
-        member.setTerminationReason(null);
-        member.setTeacherFeedback(null);
-        projectMemberRepository.save(member);
-    }
-
-    private void syncProjectMemberCount(String projectCode) {
-        Project project = projectRepository.findById(projectCode).orElseThrow();
-        int memberCount = projectMemberRepository.findByProjectProjectCode(projectCode).size();
-        project.setCurrentMembers(memberCount);
-        projectRepository.save(project);
     }
 
     private Result<WorkspaceArtifactResponse> saveWorkspaceArtifact(

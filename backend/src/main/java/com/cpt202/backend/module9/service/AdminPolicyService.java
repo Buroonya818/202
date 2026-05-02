@@ -21,6 +21,8 @@ import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.QaPostStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.SpecialRequestStatus;
+import com.cpt202.backend.module7.service.SecondRoundCollectionService;
+import com.cpt202.backend.module7.service.SecondRoundCollectionService.SecondRoundInitialization;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
@@ -30,6 +32,7 @@ import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.QaPostRepository;
 import com.cpt202.backend.repository.SpecialProjectRequestRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import com.cpt202.backend.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -62,6 +65,8 @@ public class AdminPolicyService {
     private final OperationLogRepository operationLogRepository;
     private final EmergencyNoticeRepository emergencyNoticeRepository;
     private final OperationLogService operationLogService;
+    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final ApplicationMembershipSupportService applicationMembershipSupportService;
 
     public AdminPolicyService(
         AccountRepository accountRepository,
@@ -73,7 +78,9 @@ public class AdminPolicyService {
         SpecialProjectRequestRepository specialProjectRequestRepository,
         OperationLogRepository operationLogRepository,
         EmergencyNoticeRepository emergencyNoticeRepository,
-        OperationLogService operationLogService
+        OperationLogService operationLogService,
+        SecondRoundCollectionService secondRoundCollectionService,
+        ApplicationMembershipSupportService applicationMembershipSupportService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -85,6 +92,8 @@ public class AdminPolicyService {
         this.operationLogRepository = operationLogRepository;
         this.emergencyNoticeRepository = emergencyNoticeRepository;
         this.operationLogService = operationLogService;
+        this.secondRoundCollectionService = secondRoundCollectionService;
+        this.applicationMembershipSupportService = applicationMembershipSupportService;
     }
 
     @Transactional(readOnly = true)
@@ -212,7 +221,10 @@ public class AdminPolicyService {
 
             List<ProjectMember> members = projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId());
             projectMemberRepository.deleteAll(members);
-            members.stream().map(member -> member.getProject().getProjectCode()).distinct().forEach(this::syncProjectMemberCount);
+            members.stream()
+                .map(member -> member.getProject().getProjectCode())
+                .distinct()
+                .forEach(applicationMembershipSupportService::syncProjectMemberCount);
         }
 
         account.setIsActive(false);
@@ -236,53 +248,10 @@ public class AdminPolicyService {
 
     @Transactional
     public Result<Void> initializeSecondRound(HttpServletRequest request) {
-        LocalDateTime now = LocalDateTime.now();
-        List<Project> targetProjects = projectRepository.findAll().stream()
-            .filter(project -> Boolean.TRUE.equals(project.getSecondRoundRequested()) && vacancyCount(project) > 0)
-            .toList();
-
-        List<ProjectMember> expiredTerminationRequests = projectMemberRepository.findByStatus(ProjectMemberStatus.PENDING_TERMINATION);
-        for (ProjectMember member : expiredTerminationRequests) {
-            member.setStatus(ProjectMemberStatus.ACTIVE);
-            member.setTerminationReason(null);
-            member.setTeacherFeedback("Exit request expired because second-round collection has opened.");
-        }
-        projectMemberRepository.saveAll(expiredTerminationRequests);
-
-        List<Application> closedOrdinaryApplications = applicationRepository.findAll().stream()
-            .filter(application -> !Boolean.TRUE.equals(application.getSecondRoundApplication()))
-            .filter(application -> !Boolean.TRUE.equals(application.getSpecialApproval()))
-            .filter(application -> Set.of(ApplicationStatus.PENDING, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
-            .toList();
-        for (Application application : closedOrdinaryApplications) {
-            application.setStatus(ApplicationStatus.WITHDRAWN);
-            application.setWithdrawnAt(now);
-            application.setOfferExpireAt(null);
-            application.setWaitingRank(null);
-            application.setInterviewSlots(null);
-            application.setSelectedInterviewSlot(null);
-            application.setInterviewAccepted(null);
-            application.setNote("WITHDRAWN_BY_SECOND_ROUND_OPEN");
-        }
-        applicationRepository.saveAll(closedOrdinaryApplications);
-
-        List<Account> unmatchedStudents = accountRepository.findAll().stream()
-            .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
-            .filter(account -> account.getStudent() != null)
-            .filter(account -> projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId()).isEmpty())
-            .toList();
-
-        List<Account> targetTeachers = accountRepository.findAll().stream()
-            .filter(account -> account.getIdentity() == AccountIdentity.TEACHER && Boolean.TRUE.equals(account.getIsActive()))
-            .filter(account -> account.getTeacher() != null)
-            .filter(account -> targetProjects.stream().anyMatch(project -> project.getTeacher() != null
-                && project.getTeacher().getTeacherId().equals(account.getTeacher().getTeacherId())))
-            .toList();
-
-        SystemPolicySettings settings = getSettings();
-        settings.setSecondRoundEnabled(true);
-        settings.setSecondRoundInitializedAt(now);
-        systemPolicySettingsRepository.save(settings);
+        SecondRoundInitialization initialization = secondRoundCollectionService.initializeSecondRound();
+        List<Project> targetProjects = initialization.targetProjects();
+        List<Account> unmatchedStudents = initialization.unmatchedStudents();
+        List<Account> targetTeachers = initialization.targetTeachers();
 
         Long currentAdminId = request.getAttribute("currentAccountId") instanceof Number number ? number.longValue() : null;
         for (Account studentAccount : unmatchedStudents) {
@@ -326,8 +295,8 @@ public class AdminPolicyService {
         summaryMetadata.put("vacancyProjectCount", targetProjects.size());
         summaryMetadata.put("unmatchedStudentCount", unmatchedStudents.size());
         summaryMetadata.put("teacherCount", targetTeachers.size());
-        summaryMetadata.put("closedOrdinaryApplicationCount", closedOrdinaryApplications.size());
-        summaryMetadata.put("expiredTerminationRequestCount", expiredTerminationRequests.size());
+        summaryMetadata.put("closedOrdinaryApplicationCount", initialization.closedOrdinaryApplicationCount());
+        summaryMetadata.put("expiredTerminationRequestCount", initialization.expiredTerminationRequestCount());
         summaryMetadata.put("projectCodes", targetProjects.stream().map(Project::getProjectCode).toList());
         operationLogService.log(
             currentAdminId,
@@ -570,13 +539,6 @@ public class AdminPolicyService {
     private String csvCell(String value) {
         String safe = value == null ? "" : value.replace("\"", "\"\"");
         return "\"" + safe + "\"";
-    }
-
-    private void syncProjectMemberCount(String projectCode) {
-        projectRepository.findById(projectCode).ifPresent(project -> {
-            project.setCurrentMembers(projectMemberRepository.findByProjectProjectCode(projectCode).size());
-            projectRepository.save(project);
-        });
     }
 
     private int vacancyCount(Project project) {

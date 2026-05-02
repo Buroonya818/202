@@ -165,6 +165,7 @@ function Wait-BackendReady {
                 Log-Pass 'backend ready and seed data loaded'
                 return
             }
+            Start-Sleep -Seconds 2
         } catch {
             Start-Sleep -Seconds 2
         }
@@ -296,6 +297,33 @@ function Run-SecondRoundSmoke {
         groupLeaderRequest = $false
     }
     Assert-True -Condition ($secondApply.code -eq 400 -and $secondApply.message -like '*only submit one second-round preference*') -Message 'second-round application remains limited to one preference'
+
+    Log-Step 'teacher second-round direct acceptance'
+    $teacherWithCandidate = Invoke-ApiJson -Method GET -Path "/api/flow/teacher/dashboard?projectCode=$projectCode" -Token $teacherToken
+    $candidate = $teacherWithCandidate.data.applications |
+        Where-Object { $_.projectCode -eq $projectCode -and [bool]$_.secondRoundApplication } |
+        Select-Object -First 1
+    Assert-True -Condition ($null -ne $candidate -and $null -ne $candidate.applicationId) -Message 'teacher dashboard exposes second-round applicant'
+
+    $offer = Invoke-ApiJson -Method POST -Path '/api/flow/teacher/offers' -Token $teacherToken -Body @{
+        projectCode = $projectCode
+        offerApplicationIds = @([long]$candidate.applicationId)
+        waitlistApplicationIds = @()
+        rejectApplicationIds = @()
+    }
+    Assert-True -Condition ($offer.code -eq 200) -Message 'teacher can directly accept a second-round application'
+
+    $appsAfterOffer = Invoke-ApiJson -Method GET -Path '/api/flow/student/applications' -Token $studentToken
+    $accepted = $appsAfterOffer.data.applications |
+        Where-Object { $_.projectCode -eq $projectCode } |
+        Select-Object -First 1
+    Assert-True -Condition ($accepted.status -eq 'ACCEPTED') -Message 'second-round direct acceptance marks application accepted'
+
+    $workspace = Invoke-ApiJson -Method GET -Path '/api/flow/student/workspace' -Token $studentToken
+    $workspaceProject = $workspace.data.activeProjects |
+        Where-Object { $_.projectCode -eq $projectCode } |
+        Select-Object -First 1
+    Assert-True -Condition ($null -ne $workspaceProject) -Message 'second-round direct acceptance creates workspace membership'
 }
 
 New-Item -ItemType Directory -Force -Path (Split-Path $LogPath -Parent) | Out-Null

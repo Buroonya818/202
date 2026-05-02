@@ -53,17 +53,17 @@ const router = createRouter({
         {
           path: 'applications/publish',
           name: 'teacher-application-publish',
-          component: () => import('@/views/teacher/TeacherPublishProjectView.vue')
+          component: () => import('@/views/module6/teacher/TeacherPublishProjectView.vue')
         },
         {
           path: 'applications/interview',
           name: 'teacher-application-interview',
-          component: () => import('@/views/teacher/TeacherInterviewView.vue')
+          component: () => import('@/views/module6/teacher/TeacherInterviewView.vue')
         },
         {
           path: 'applications/candidates/:applicationId',
           name: 'teacher-application-candidate',
-          component: () => import('@/views/teacher/TeacherCandidateProfileView.vue')
+          component: () => import('@/views/module6/teacher/TeacherCandidateProfileView.vue')
         },
         {
           path: 'projects',

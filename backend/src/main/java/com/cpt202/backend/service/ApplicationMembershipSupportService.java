@@ -1,0 +1,82 @@
+package com.cpt202.backend.service;
+
+import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
+import com.cpt202.backend.enums.ProjectMemberStatus;
+import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ApplicationMembershipSupportService {
+
+    private final ApplicationRepository applicationRepository;
+    private final ProjectRepository projectRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+
+    public ApplicationMembershipSupportService(
+        ApplicationRepository applicationRepository,
+        ProjectRepository projectRepository,
+        ProjectMemberRepository projectMemberRepository
+    ) {
+        this.applicationRepository = applicationRepository;
+        this.projectRepository = projectRepository;
+        this.projectMemberRepository = projectMemberRepository;
+    }
+
+    public void acceptApplicationIntoMembership(Application application) {
+        createOrUpdateMember(application);
+        rejectOtherApplications(application.getStudent().getStudentId(), application.getApplicationId());
+        syncProjectMemberCount(application.getProject().getProjectCode());
+    }
+
+    public void rejectOtherApplications(Long studentId, Long acceptedApplicationId) {
+        List<Application> applications = applicationRepository.findByStudentStudentId(studentId);
+        for (Application application : applications) {
+            if (Objects.equals(application.getApplicationId(), acceptedApplicationId)) {
+                continue;
+            }
+            if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
+                application.setStatus(ApplicationStatus.REJECTED);
+                application.setOfferExpireAt(null);
+                application.setWaitingRank(null);
+                application.setInterviewSlots(null);
+                application.setSelectedInterviewSlot(null);
+                application.setInterviewAccepted(null);
+            }
+        }
+        applicationRepository.saveAll(applications);
+    }
+
+    public void createOrUpdateMember(Application application) {
+        Optional<ProjectMember> existingMember = projectMemberRepository.findByStudentStudentId(application.getStudent().getStudentId()).stream()
+            .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
+            .findFirst();
+
+        ProjectMember member = existingMember.orElseGet(() -> ProjectMember.builder()
+            .project(application.getProject())
+            .student(application.getStudent())
+            .joinTime(LocalDateTime.now())
+            .build());
+        member.setRole(application.getAssignedRole() == null ? ProjectMemberRole.MEMBER : application.getAssignedRole());
+        member.setStatus(ProjectMemberStatus.ACTIVE);
+        member.setTerminationReason(null);
+        member.setTeacherFeedback(null);
+        projectMemberRepository.save(member);
+    }
+
+    public void syncProjectMemberCount(String projectCode) {
+        Project project = projectRepository.findById(projectCode).orElseThrow();
+        project.setCurrentMembers(projectMemberRepository.findByProjectProjectCode(projectCode).size());
+        projectRepository.save(project);
+    }
+}

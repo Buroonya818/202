@@ -4,7 +4,6 @@ import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.AssignRoleRequest;
 import com.cpt202.backend.dto.flow.DelegateReviewerRequest;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.InterviewResponseRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.OfferDecisionRequest;
@@ -12,8 +11,6 @@ import com.cpt202.backend.dto.flow.StudentApplicationsResponse;
 import com.cpt202.backend.dto.flow.StudentApplicationSummaryResponse;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentProjectsResponse;
-import com.cpt202.backend.dto.flow.BatchScheduleRequest;
-import com.cpt202.backend.dto.flow.PublishProjectRequest;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.service.SelectionFlowService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -146,25 +143,6 @@ public class SelectionFlowController {
         return selectionFlowService.decideOffer(getCurrentAccountId(request), applicationId, body);
     }
 
-    @PostMapping("/teacher/applications/{applicationId}/interview")
-    public Result<Void> inviteInterview(
-        HttpServletRequest request,
-        @PathVariable Long applicationId,
-        @Valid @RequestBody InterviewInviteRequest body
-    ) {
-        return selectionFlowService.inviteInterview(getCurrentAccountId(request), applicationId, body);
-    }
-
-    @PostMapping("/teacher/schedule")
-    public Result<Void> batchScheduleInterviews(HttpServletRequest request, @Valid @RequestBody BatchScheduleRequest body) {
-        return selectionFlowService.batchScheduleInterviews(getCurrentAccountId(request), body, request);
-    }
-
-    @PostMapping("/teacher/projects")
-    public Result<Void> publishProject(HttpServletRequest request, @Valid @RequestBody PublishProjectRequest body) {
-        return selectionFlowService.publishProject(getCurrentAccountId(request), body);
-    }
-
     @PostMapping("/teacher/offers")
     public Result<Void> issueOffers(HttpServletRequest request, @Valid @RequestBody OfferBatchRequest body) {
         return selectionFlowService.issueOffers(getCurrentAccountId(request), body, request);
@@ -182,11 +160,6 @@ public class SelectionFlowController {
         @Valid @RequestBody AssignRoleRequest body
     ) {
         return selectionFlowService.assignRole(getCurrentAccountId(request), applicationId, body);
-    }
-
-    @PostMapping("/teacher/projects/{projectCode}/second-round-request")
-    public Result<Void> requestSecondRound(HttpServletRequest request, @PathVariable String projectCode) {
-        return selectionFlowService.requestSecondRound(getCurrentAccountId(request), projectCode);
     }
 
     @PostMapping("/teacher/projects/{projectCode}/delegate")
