@@ -101,6 +101,13 @@ class WorkspaceOutcomeIntegrationTest {
         JsonNode showcase = getJson("/api/flow/showcase", studentToken);
         JsonNode showcaseProject = findShowcaseProjectByProjectCode(showcase.path("data").path("projects"), projectCode);
         assertThat(showcaseProject.path("cover").asText()).isEqualTo(studentClosure.path("posterUrl").asText());
+
+        int likesBeforeTeacherLike = showcaseProject.path("likes").asInt();
+        assertBusinessSuccess(postJson("/api/flow/showcase/" + projectCode + "/like", teacherToken, Map.of()));
+        JsonNode teacherShowcase = getJson("/api/flow/showcase", teacherToken);
+        JsonNode teacherLikedProject = findShowcaseProjectByProjectCode(teacherShowcase.path("data").path("projects"), projectCode);
+        assertThat(teacherLikedProject.path("liked").asBoolean()).isTrue();
+        assertThat(teacherLikedProject.path("likes").asInt()).isEqualTo(likesBeforeTeacherLike + 1);
     }
 
     @Test

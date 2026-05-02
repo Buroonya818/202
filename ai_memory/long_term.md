@@ -88,9 +88,11 @@ Other important areas:
 - `module3/controller/` and `module3/service/`: Module 3 BrowseProjects/search-hall ownership for student hall, student favorites, and teacher browse-projects public entry points. Public paths stay under `/api/browse-projects/...`. Current Module 3 services are `MODULE_FACADE` wrappers over `SelectionFlowService` to preserve working behavior with minimum impact.
 - The old `/api/module4/student/...` compatibility controller/service/DTO/exception/policy family was retired on 2026-05-02 after the user confirmed it is legacy and no compatibility is required.
 - `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path, though BrowseProjects pages may navigate to those existing detail routes.
+- `module8/controller/` and `module8/service/`: Module 8 ownership for Workspace, Past Showcase, and project detail/project Q&A entry points. Public paths still stay under `/api/flow/...`. Current Module 8 services are `MODULE_FACADE` wrappers over `SelectionFlowService` so the working application/interview/offer/workspace state machine remains shared. Admin second-round initialization, admin special-request approval, and admin Q&A moderation are external/admin-owned behavior, not Module 8 ownership.
 - `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
 - Avatar uploads use the backend `uploads/avatars/` root with role subfolders: `students/` and `teachers/`. The database stores the resulting `/uploads/avatars/{students|teachers}/...` URL string in `Student.avatarUrl` or `Teacher.avatarUrl`.
 - Database structure is entity-led with H2 `ddl-auto=update`. `ProjectClosure` currently owns the single shared Workspace outcome poster and 300-character summary; `ProjectArtifact` remains for final work/generic uploaded files.
+- Admin second-round settings are stored through `SYSTEM_POLICY_SETTINGS` by admin services. Module 8 Workspace reads the resulting `policy.secondRoundEnabled` state; it does not own or initialize that policy.
 
 ## Frontend Map
 
@@ -98,8 +100,10 @@ Student side:
 
 - `frontend/cpt202-frontend/src/views/module2/student/`: Module 2 student dashboard shell, home overview, and profile page.
 - `frontend/cpt202-frontend/src/views/module3/student/`: Module 3 student search-hall and favorites route targets.
+- `frontend/cpt202-frontend/src/views/module8/student/StudentWorkspaceView.vue`: Module 8 student Workspace route target.
+- `frontend/cpt202-frontend/src/views/module8/shared/StudentProjectDetailView.vue`: Module 8 shared project detail/Q&A route target used by student and teacher project-detail routes.
+- `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue`: Module 8 shared Past Showcase route target used by student and teacher showcase routes.
 - `StudentTrackerView.vue`, `StudentOfferView.vue`: main non-Module-2 student flow pages still outside Module 3.
-- `StudentProjectDetailView.vue`: shared project detail page.
 - student composables under `frontend/cpt202-frontend/src/composables/`.
 - `frontend/cpt202-frontend/src/views/module1/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
 
@@ -107,12 +111,14 @@ Teacher side:
 
 - `frontend/cpt202-frontend/src/views/module2/teacher/`: Module 2 teacher dashboard shell, welcome overview, and profile page.
 - `frontend/cpt202-frontend/src/views/module3/teacher/`: Module 3 teacher BrowseProjects route target.
+- `frontend/cpt202-frontend/src/views/module8/teacher/`: Module 8 teacher Workspace route targets.
+- `frontend/cpt202-frontend/src/views/module8/shared/`: Module 8 shared project detail/Q&A and Past Showcase route targets used by teacher routes.
 - newer non-Module-2 teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
 - some older teacher files still exist under `frontend/cpt202-frontend/src/views/`; verify router usage before editing.
 
 Showcase:
 
-- `SharedShowcaseView.vue` is the current route target for student and teacher showcase pages.
+- `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue` is the current route target for student and teacher showcase pages. Student and teacher accounts may like showcase projects; admin has no UI for this and direct API calls should remain rejected.
 
 ## Stable Cautions
 

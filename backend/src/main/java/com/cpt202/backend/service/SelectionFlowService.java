@@ -1701,7 +1701,7 @@ public class SelectionFlowService {
 
     @Transactional
     public Result<Void> likeShowcaseProject(Long accountId, String projectCode) {
-        Account account = getStudentAccount(accountId);
+        Account account = getShowcaseLikeAccount(accountId);
         Project project = getCompletedShowcaseProject(projectCode);
         if (!projectLikeRepository.existsByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode)) {
             projectLikeRepository.save(ProjectLike.builder().account(account).project(project).build());
@@ -1713,12 +1713,20 @@ public class SelectionFlowService {
 
     @Transactional
     public Result<Void> unlikeShowcaseProject(Long accountId, String projectCode) {
-        Account account = getStudentAccount(accountId);
+        Account account = getShowcaseLikeAccount(accountId);
         Project project = getCompletedShowcaseProject(projectCode);
         projectLikeRepository.deleteByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode);
         project.setLikesCount(Math.toIntExact(projectLikeRepository.countByProjectProjectCode(projectCode)));
         projectRepository.save(project);
         return Result.success("Project unliked", null);
+    }
+
+    private Account getShowcaseLikeAccount(Long accountId) {
+        Account account = getAccount(accountId);
+        if (account.getIdentity() != AccountIdentity.STUDENT && account.getIdentity() != AccountIdentity.TEACHER) {
+            throw new IllegalArgumentException("Only student or teacher accounts can like showcase projects");
+        }
+        return account;
     }
 
     @Transactional
