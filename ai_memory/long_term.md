@@ -38,6 +38,7 @@ Active AI workflow files:
 Stable module refactor convention:
 
 - When splitting teammate/PBI-owned modules, discuss and agree the module's included/excluded features before moving code. Prefer one visible frontend folder such as `frontend/cpt202-frontend/src/views/moduleX/` and one visible backend package such as `backend/src/main/java/com/cpt202/backend/moduleX/` for code owned by that module. Keep shared entities/repositories/utilities in shared locations unless a separate refactor is approved.
+- Current teammate ownership mapping: Module 1 = cj, Module 2 = 胡, Module 3 = lby, Module 4 = hao, Module 5 = 徐, Module 6 = lly, Module 7 = 黄金龙, Module 8 = 邹嘉豪, Module 9 = bce.
 
 ## Tech Stack
 
