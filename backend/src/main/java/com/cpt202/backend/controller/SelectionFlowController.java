@@ -1,7 +1,6 @@
 package com.cpt202.backend.controller;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.flow.FlowNotificationResponse;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.module5.service.TeacherApplicationDecisionService;
@@ -32,16 +31,6 @@ public class SelectionFlowController {
     @GetMapping("/student/delegated-reviews")
     public Result<StudentDelegatedReviewsResponse> getStudentDelegatedReviews(HttpServletRequest request) {
         return selectionFlowService.getStudentDelegatedReviews(getCurrentAccountId(request));
-    }
-
-    @GetMapping("/student/notifications")
-    public Result<FlowNotificationResponse> getStudentNotifications(HttpServletRequest request) {
-        return selectionFlowService.getStudentNotifications(getCurrentAccountId(request));
-    }
-
-    @GetMapping("/teacher/notifications")
-    public Result<FlowNotificationResponse> getTeacherNotifications(HttpServletRequest request) {
-        return selectionFlowService.getTeacherNotifications(getCurrentAccountId(request));
     }
 
     @PostMapping("/student/delegated/offers")
