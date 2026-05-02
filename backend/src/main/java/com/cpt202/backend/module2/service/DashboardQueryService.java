@@ -6,24 +6,23 @@ import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.service.FlowNotificationService;
-import com.cpt202.backend.service.SelectionFlowService;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DashboardQueryService {
 
-    private final SelectionFlowService selectionFlowService;
     private final FlowNotificationService flowNotificationService;
     private final StudentDashboardQueryService studentDashboardQueryService;
+    private final TeacherDashboardQueryService teacherDashboardQueryService;
 
     public DashboardQueryService(
-        SelectionFlowService selectionFlowService,
         FlowNotificationService flowNotificationService,
-        StudentDashboardQueryService studentDashboardQueryService
+        StudentDashboardQueryService studentDashboardQueryService,
+        TeacherDashboardQueryService teacherDashboardQueryService
     ) {
-        this.selectionFlowService = selectionFlowService;
         this.flowNotificationService = flowNotificationService;
         this.studentDashboardQueryService = studentDashboardQueryService;
+        this.teacherDashboardQueryService = teacherDashboardQueryService;
     }
 
     public Result<StudentDashboardResponse> getStudentDashboard(
@@ -52,6 +51,6 @@ public class DashboardQueryService {
         String major,
         String grade
     ) {
-        return selectionFlowService.getTeacherDashboard(accountId, projectCode, department, major, grade);
+        return teacherDashboardQueryService.getTeacherDashboard(accountId, projectCode, department, major, grade);
     }
 }
