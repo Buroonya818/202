@@ -14,13 +14,16 @@ public class DashboardQueryService {
 
     private final SelectionFlowService selectionFlowService;
     private final FlowNotificationService flowNotificationService;
+    private final StudentDashboardQueryService studentDashboardQueryService;
 
     public DashboardQueryService(
         SelectionFlowService selectionFlowService,
-        FlowNotificationService flowNotificationService
+        FlowNotificationService flowNotificationService,
+        StudentDashboardQueryService studentDashboardQueryService
     ) {
         this.selectionFlowService = selectionFlowService;
         this.flowNotificationService = flowNotificationService;
+        this.studentDashboardQueryService = studentDashboardQueryService;
     }
 
     public Result<StudentDashboardResponse> getStudentDashboard(
@@ -31,11 +34,11 @@ public class DashboardQueryService {
         String teacherName,
         Integer quota
     ) {
-        return selectionFlowService.getStudentDashboard(accountId, keyword, department, tag, teacherName, quota);
+        return studentDashboardQueryService.getStudentDashboard(accountId, keyword, department, tag, teacherName, quota);
     }
 
     public Result<StudentOverviewResponse> getStudentOverview(Long accountId) {
-        return selectionFlowService.getStudentOverview(accountId);
+        return studentDashboardQueryService.getStudentOverview(accountId);
     }
 
     public Result<StudentMessagesResponse> getStudentMessages(Long accountId) {
