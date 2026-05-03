@@ -102,7 +102,7 @@ npm run dev
 #Windows
 cd backend
 .\mvnw.cmd spring-boot:run
-#Mac 
+#Mac或Linux
 cd backend
 chmod +x mvnw           # 仅首次运行需要
 ./mvnw spring-boot:run
