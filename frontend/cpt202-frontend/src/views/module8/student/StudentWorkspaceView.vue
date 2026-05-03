@@ -43,8 +43,8 @@
               <h3>{{ project.title }}</h3>
               <p>{{ currentActionText(project) }}</p>
             </div>
-            <span class="status-pill" :class="statusClass(project.closure?.closureStatus || project.memberStatus)">
-              {{ project.closure?.closureStatus || project.memberStatus || 'ACTIVE' }}
+            <span class="status-pill" :class="statusClass(projectDisplayStatus(project))">
+              {{ projectDisplayStatus(project) }}
             </span>
           </div>
 
@@ -446,6 +446,22 @@ function isCompleted(project) {
   return project?.closure?.closureStatus === 'COMPLETED' || project?.projectStatus === 'COMPLETED'
 }
 
+function isStudentArchived(project) {
+  return isCompleted(project) || !!project?.evaluation?.studentEvaluated
+}
+
+function projectDisplayStatus(project) {
+  if (isStudentArchived(project)) {
+    return 'ARCHIVED'
+  }
+
+  if (project?.closure?.closureStatus === 'EVALUATION_OPEN') {
+    return 'EVALUATION_OPEN'
+  }
+
+  return project?.closure?.closureStatus || project?.memberStatus || 'ACTIVE'
+}
+
 function isEvaluationExempt(project) {
   return project?.memberStatus === 'ACTIVE' && !!project?.teacherFeedback
 }
@@ -456,11 +472,21 @@ function canUploadProject(project) {
 
 function currentActionText(project) {
   const status = project?.closure?.closureStatus
-  if (isCompleted(project)) return 'This project has been archived. You can review the final outcome.'
-  if (status === 'EVALUATION_OPEN') return isEvaluationExempt(project)
-    ? 'The outcome decision is complete. Evaluation is not required for your membership.'
-    : 'The outcome is locked. Complete the final evaluation when ready.'
-  if (project?.closure?.posterUrl) return 'The final poster is ready. Your supervisor can publish or keep the outcome private.'
+
+  if (isStudentArchived(project)) {
+    return 'This project has been archived. You can review the final outcome.'
+  }
+
+  if (status === 'EVALUATION_OPEN') {
+    return isEvaluationExempt(project)
+      ? 'The outcome decision is complete. Evaluation is not required for your membership.'
+      : 'The outcome is locked. Complete the final evaluation when ready.'
+  }
+
+  if (project?.closure?.posterUrl) {
+    return 'The final poster is ready. Your supervisor can publish or keep the outcome private.'
+  }
+
   return 'Prepare the final poster first. The summary can be added now or left empty.'
 }
 
@@ -479,16 +505,26 @@ function exitText(project) {
 }
 
 function evaluationTitle(project) {
-  if (project.closure?.closureStatus === 'COMPLETED') return 'Archived'
-  if (project.evaluation?.studentEvaluated) return 'Submitted'
-  if (project.closure?.closureStatus === 'EVALUATION_OPEN') return 'Required'
+  if (isStudentArchived(project)) {
+    return 'Archived'
+  }
+
+  if (project.closure?.closureStatus === 'EVALUATION_OPEN') {
+    return 'Required'
+  }
+
   return 'Locked'
 }
 
 function evaluationText(project) {
-  if (project.closure?.closureStatus === 'COMPLETED') return 'The project record is complete and read-only.'
-  if (project.evaluation?.studentEvaluated) return 'Your evaluation has been submitted.'
-  if (project.closure?.closureStatus === 'EVALUATION_OPEN') return 'Submit your final project evaluation.'
+  if (isStudentArchived(project)) {
+    return 'Your evaluation has been submitted. The project is now archived.'
+  }
+
+  if (project.closure?.closureStatus === 'EVALUATION_OPEN') {
+    return 'Submit your final project evaluation.'
+  }
+
   return 'Evaluation opens after the supervisor starts the closure stage.'
 }
 
@@ -690,6 +726,16 @@ async function submitEvaluation() {
   }
 }
 
+function averageEvaluationRating() {
+  const ratingQuestions = evaluationQuestions.filter((question) => question.type === 'rating')
+
+  const total = ratingQuestions.reduce((sum, question) => {
+    return sum + Number(evaluationForm.answers[question.key] || 0)
+  }, 0)
+
+  return Math.round((total / ratingQuestions.length) * 10) / 10
+}
+
 onMounted(fetchWorkspace)
 </script>
 
@@ -889,6 +935,18 @@ onMounted(fetchWorkspace)
 .status-pill.evaluation-open {
   color: var(--warning);
   background: var(--warning-soft);
+}
+
+.status-pill.open {
+  color: var(--sage);
+  background: var(--sage-soft);
+  border-color: #cfe2d5;
+}
+
+.status-pill.archived {
+  color: #8a6a43;
+  background: #f9f0e6;
+  border-color: #e7d8c5;
 }
 
 .supervisor-strip {
