@@ -141,7 +141,6 @@ system_policy_settings.second_round_enabled = true
 ```text
 ACTIVE
 PENDING_TERMINATION
-TERMINATED
 ```
 
 当前征集志愿需求里，你已经确认：退出成功后不保留项目成员历史，直接删除或移除当前成员关系，并同步减少 `current_members`。因此这次不依赖 `TERMINATED` 表示退出历史。

@@ -1,7 +1,6 @@
 package com.cpt202.backend.module8.service;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.flow.ClosureSurveyRequest;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
 import com.cpt202.backend.dto.flow.StudentProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
@@ -10,7 +9,6 @@ import com.cpt202.backend.dto.flow.TeacherWorkspaceProjectResponse;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
 import com.cpt202.backend.dto.flow.TerminationRequest;
-import com.cpt202.backend.dto.flow.WorkspaceArtifactResponse;
 import com.cpt202.backend.dto.flow.WorkspaceClosureResponse;
 import com.cpt202.backend.dto.flow.WorkspaceEvaluationResponse;
 import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
@@ -18,7 +16,6 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Evaluation;
 import com.cpt202.backend.entity.Project;
-import com.cpt202.backend.entity.ProjectArtifact;
 import com.cpt202.backend.entity.ProjectClosure;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
@@ -26,8 +23,6 @@ import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
-import com.cpt202.backend.enums.ProjectArtifactStatus;
-import com.cpt202.backend.enums.ProjectArtifactType;
 import com.cpt202.backend.enums.ProjectClosureStatus;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
@@ -35,7 +30,6 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EvaluationRepository;
-import com.cpt202.backend.repository.ProjectArtifactRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -75,7 +69,6 @@ public class WorkspaceService {
     private final ApplicationRepository applicationRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final EvaluationRepository evaluationRepository;
-    private final ProjectArtifactRepository projectArtifactRepository;
     private final ProjectClosureRepository projectClosureRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final OperationLogService operationLogService;
@@ -90,7 +83,6 @@ public class WorkspaceService {
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         EvaluationRepository evaluationRepository,
-        ProjectArtifactRepository projectArtifactRepository,
         ProjectClosureRepository projectClosureRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         OperationLogService operationLogService,
@@ -101,7 +93,6 @@ public class WorkspaceService {
         this.applicationRepository = applicationRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.evaluationRepository = evaluationRepository;
-        this.projectArtifactRepository = projectArtifactRepository;
         this.projectClosureRepository = projectClosureRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.operationLogService = operationLogService;
@@ -143,21 +134,6 @@ public class WorkspaceService {
     }
 
     @Transactional
-    public Result<WorkspaceArtifactResponse> uploadStudentWorkspaceArtifact(
-        Long accountId,
-        String projectCode,
-        ProjectArtifactType artifactType,
-        MultipartFile file,
-        HttpServletRequest request
-    ) {
-        Account account = getStudentAccount(accountId);
-        ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
-        ProjectClosure closure = findOrCreateProjectClosure(member.getProject());
-        ensureClosureOpenForArtifactChanges(closure);
-        return saveWorkspaceArtifact(account, member.getProject(), artifactType, file, request, "STUDENT_WORKSPACE_ARTIFACT_UPLOADED");
-    }
-
-    @Transactional
     public Result<Void> uploadStudentWorkspacePoster(
         Long accountId,
         String projectCode,
@@ -167,7 +143,7 @@ public class WorkspaceService {
         Account account = getStudentAccount(accountId);
         ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(member.getProject());
-        ensureClosureOpenForArtifactChanges(closure);
+        ensureClosureOpenForOutcomeChanges(closure);
         return saveWorkspacePoster(account, member.getProject(), closure, file, request, "STUDENT_WORKSPACE_POSTER_UPLOADED");
     }
 
@@ -181,7 +157,7 @@ public class WorkspaceService {
         Account account = getStudentAccount(accountId);
         ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(member.getProject());
-        ensureClosureOpenForArtifactChanges(closure);
+        ensureClosureOpenForOutcomeChanges(closure);
         return saveWorkspaceSummary(account, member.getProject(), closure, body, request, "STUDENT_WORKSPACE_SUMMARY_SAVED");
     }
 
@@ -327,22 +303,6 @@ public class WorkspaceService {
     }
 
     @Transactional
-    public Result<WorkspaceArtifactResponse> uploadTeacherWorkspaceArtifact(
-        Long accountId,
-        String projectCode,
-        ProjectArtifactType artifactType,
-        MultipartFile file,
-        HttpServletRequest request
-    ) {
-        Account account = getAccount(accountId);
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
-        ProjectClosure closure = findOrCreateProjectClosure(project);
-        ensureClosureOpenForArtifactChanges(closure);
-        return saveWorkspaceArtifact(account, project, artifactType, file, request, "TEACHER_WORKSPACE_ARTIFACT_UPLOADED");
-    }
-
-    @Transactional
     public Result<Void> uploadTeacherWorkspacePoster(
         Long accountId,
         String projectCode,
@@ -353,7 +313,7 @@ public class WorkspaceService {
         Teacher teacher = getTeacherByAccount(accountId);
         Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(project);
-        ensureClosureOpenForArtifactChanges(closure);
+        ensureClosureOpenForOutcomeChanges(closure);
         return saveWorkspacePoster(account, project, closure, file, request, "TEACHER_WORKSPACE_POSTER_UPLOADED");
     }
 
@@ -368,53 +328,8 @@ public class WorkspaceService {
         Teacher teacher = getTeacherByAccount(accountId);
         Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(project);
-        ensureClosureOpenForArtifactChanges(closure);
+        ensureClosureOpenForOutcomeChanges(closure);
         return saveWorkspaceSummary(account, project, closure, body, request, "TEACHER_WORKSPACE_SUMMARY_SAVED");
-    }
-
-    @Transactional
-    public Result<Void> selectFinalWorkspaceArtifact(
-        Long accountId,
-        String projectCode,
-        Long artifactId,
-        HttpServletRequest request
-    ) {
-        Account account = getAccount(accountId);
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
-        ProjectClosure closure = findOrCreateProjectClosure(project);
-        ensureClosureOpenForArtifactChanges(closure);
-        ProjectArtifact selectedArtifact = projectArtifactRepository.findById(artifactId)
-            .orElseThrow(() -> new IllegalArgumentException("Artifact not found"));
-        if (!Objects.equals(selectedArtifact.getProject().getProjectCode(), projectCode)) {
-            return Result.failure(400, "Artifact does not belong to this project");
-        }
-
-        List<ProjectArtifact> sameTypeArtifacts = projectArtifactRepository
-            .findByProjectProjectCodeAndArtifactTypeOrderByCreatedAtDesc(projectCode, selectedArtifact.getArtifactType());
-        for (ProjectArtifact artifact : sameTypeArtifacts) {
-            if (Objects.equals(artifact.getArtifactId(), selectedArtifact.getArtifactId())) {
-                artifact.setStatus(ProjectArtifactStatus.SELECTED);
-            } else if (artifact.getStatus() == ProjectArtifactStatus.SELECTED || artifact.getStatus() == ProjectArtifactStatus.PUBLISHED) {
-                artifact.setStatus(ProjectArtifactStatus.CANDIDATE);
-            }
-        }
-        projectArtifactRepository.saveAll(sameTypeArtifacts);
-
-        if (selectedArtifact.getArtifactType() == ProjectArtifactType.WORK) {
-            closure.setFinalWorkArtifact(selectedArtifact);
-        } else if (selectedArtifact.getArtifactType() == ProjectArtifactType.POSTER) {
-            closure.setFinalPosterArtifact(selectedArtifact);
-            closure.setPosterUrl(selectedArtifact.getFileUrl());
-            closure.setPosterOriginalFilename(selectedArtifact.getOriginalFilename());
-            closure.setPosterUpdatedBy(account);
-            closure.setPosterUpdatedAt(LocalDateTime.now());
-            closure.setPosterPublished(false);
-            closure.setPosterPublishDecision(null);
-        }
-        projectClosureRepository.save(closure);
-        operationLogService.log(accountId, "WORKSPACE_FINAL_ARTIFACT_SELECTED", projectCode, "Teacher selected final workspace artifact", true, request);
-        return Result.success("Final artifact selected", null);
     }
 
     @Transactional
@@ -427,13 +342,14 @@ public class WorkspaceService {
         Teacher teacher = getTeacherByAccount(accountId);
         Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(project);
-        ensureClosureOpenForArtifactChanges(closure);
+        ensureClosureOpenForOutcomeChanges(closure);
         if (body == null || body.publish() == null) {
             return Result.failure(400, "Poster publication decision is required");
         }
 
-        if (isBlank(closure.getPosterUrl())) {
-            return Result.failure(400, "A final poster must be uploaded before completing the project outcome decision");
+        String blocker = resolveEvaluationStageBlocker(project, closure);
+        if (blocker != null) {
+            return Result.failure(400, blocker);
         }
 
         if (Boolean.TRUE.equals(body.publish())) {
@@ -441,11 +357,6 @@ public class WorkspaceService {
             closure.setPosterPublished(true);
             project.setPosterUrl(closure.getPosterUrl());
         } else {
-            ProjectArtifact finalPoster = closure.getFinalPosterArtifact();
-            if (finalPoster != null && finalPoster.getStatus() == ProjectArtifactStatus.PUBLISHED) {
-                finalPoster.setStatus(ProjectArtifactStatus.SELECTED);
-                projectArtifactRepository.save(finalPoster);
-            }
             closure.setPosterPublishDecision(false);
             closure.setPosterPublished(false);
             project.setPosterUrl(null);
@@ -458,52 +369,6 @@ public class WorkspaceService {
         projectClosureRepository.save(closure);
         operationLogService.log(accountId, "WORKSPACE_POSTER_PUBLICATION_DECIDED", projectCode, "Teacher decided poster publication", true, request);
         return Result.success("Poster publication decision saved", null);
-    }
-
-    @Transactional
-    public Result<Void> saveWorkspaceClosureSurvey(
-        Long accountId,
-        String projectCode,
-        ClosureSurveyRequest body,
-        HttpServletRequest request
-    ) {
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
-        ProjectClosure closure = findOrCreateProjectClosure(project);
-        if (closure.getClosureStatus() == ProjectClosureStatus.COMPLETED) {
-            return Result.failure(400, "Completed projects cannot be edited");
-        }
-        closure.setTeacherSurvey(body == null ? null : body.survey());
-        projectClosureRepository.save(closure);
-        operationLogService.log(accountId, "WORKSPACE_CLOSURE_SURVEY_SAVED", projectCode, "Teacher saved workspace closure survey", true, request);
-        return Result.success("Closure survey saved", null);
-    }
-
-    @Transactional
-    public Result<Void> openWorkspaceEvaluationStage(Long accountId, String projectCode, HttpServletRequest request) {
-        Account account = getAccount(accountId);
-        Teacher teacher = getTeacherByAccount(accountId);
-        Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
-        ProjectClosure closure = findOrCreateProjectClosure(project);
-        if (closure.getClosureStatus() == ProjectClosureStatus.COMPLETED) {
-            return Result.failure(400, "Project is already completed");
-        }
-        if (closure.getClosureStatus() == ProjectClosureStatus.EVALUATION_OPEN) {
-            return Result.success("Workspace evaluation stage is already open", null);
-        }
-
-        String blocker = resolveEvaluationStageBlocker(project, closure);
-        if (blocker != null) {
-            return Result.failure(400, blocker);
-        }
-        closure.setClosureStatus(ProjectClosureStatus.EVALUATION_OPEN);
-        if (closure.getEvaluationOpenedAt() == null) {
-            closure.setEvaluationOpenedAt(LocalDateTime.now());
-        }
-        projectClosureRepository.save(closure);
-        operationLogService.log(accountId, "WORKSPACE_EVALUATION_STAGE_OPENED", projectCode, "Teacher opened workspace evaluation stage", true, request);
-        completeWorkspaceIfReady(closure, account);
-        return Result.success("Workspace evaluation stage opened", null);
     }
 
     @Transactional
@@ -709,34 +574,6 @@ public class WorkspaceService {
             .build();
     }
 
-    private WorkspaceArtifactResponse toWorkspaceArtifactResponse(ProjectArtifact artifact) {
-        if (artifact == null) {
-            return null;
-        }
-        ProjectClosure closure = findProjectClosure(artifact.getProject().getProjectCode()).orElse(null);
-        return toWorkspaceArtifactResponse(artifact, closure);
-    }
-
-    private WorkspaceArtifactResponse toWorkspaceArtifactResponse(ProjectArtifact artifact, ProjectClosure closure) {
-        if (artifact == null) {
-            return null;
-        }
-        Account uploadedBy = artifact.getUploadedBy();
-        return WorkspaceArtifactResponse.builder()
-            .artifactId(artifact.getArtifactId())
-            .projectCode(artifact.getProject() == null ? null : artifact.getProject().getProjectCode())
-            .artifactType(artifact.getArtifactType())
-            .fileUrl(artifact.getFileUrl())
-            .originalFilename(artifact.getOriginalFilename())
-            .uploadedByAccountId(uploadedBy == null ? null : uploadedBy.getAccountId())
-            .uploadedByName(uploadedBy == null ? null : resolveActorName(uploadedBy))
-            .uploadedByRole(artifact.getUploadedByRole())
-            .status(artifact.getStatus())
-            .createdAt(artifact.getCreatedAt())
-            .finalArtifact(isFinalWorkspaceArtifact(artifact, closure))
-            .build();
-    }
-
     private WorkspaceClosureResponse toWorkspaceClosureResponse(Project project, ProjectClosure closure, boolean includeStudentEvaluationStats) {
         if (project == null && closure != null) {
             project = closure.getProject();
@@ -745,7 +582,6 @@ public class WorkspaceService {
             return null;
         }
         ProjectClosureStatus status = closureStatus(closure);
-        List<ProjectArtifact> artifacts = projectArtifactRepository.findByProjectProjectCodeOrderByCreatedAtDesc(project.getProjectCode());
         List<ProjectMember> members = projectMemberRepository.findByProjectProjectCode(project.getProjectCode());
         Set<Long> activeMemberIds = members.stream()
             .filter(member -> member.getStatus() == ProjectMemberStatus.ACTIVE)
@@ -764,13 +600,10 @@ public class WorkspaceService {
         int pendingTerminationCount = (int) members.stream()
             .filter(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION)
             .count();
-        boolean canOpenEvaluation = status == ProjectClosureStatus.OPEN && resolveEvaluationStageBlocker(project, closure) == null;
 
         return WorkspaceClosureResponse.builder()
             .projectCode(project.getProjectCode())
             .closureStatus(status)
-            .finalWork(closure == null ? null : toWorkspaceArtifactResponse(closure.getFinalWorkArtifact(), closure))
-            .finalPoster(closure == null ? null : toWorkspaceArtifactResponse(closure.getFinalPosterArtifact(), closure))
             .posterUrl(closure == null ? null : closure.getPosterUrl())
             .posterOriginalFilename(closure == null ? null : closure.getPosterOriginalFilename())
             .posterUpdatedByName(closure == null || closure.getPosterUpdatedBy() == null ? null : resolveActorName(closure.getPosterUpdatedBy()))
@@ -780,24 +613,14 @@ public class WorkspaceService {
             .projectSummary(closure == null ? null : closure.getProjectSummary())
             .summaryUpdatedByName(closure == null || closure.getSummaryUpdatedBy() == null ? null : resolveActorName(closure.getSummaryUpdatedBy()))
             .summaryUpdatedAt(closure == null ? null : closure.getSummaryUpdatedAt())
-            .teacherSurvey(closure == null ? null : closure.getTeacherSurvey())
             .evaluationOpenedAt(closure == null ? null : closure.getEvaluationOpenedAt())
             .finalizedAt(closure == null ? null : closure.getFinalizedAt())
             .finalizedByName(closure == null || closure.getFinalizedBy() == null ? null : resolveActorName(closure.getFinalizedBy()))
-            .workArtifacts(artifacts.stream()
-                .filter(artifact -> artifact.getArtifactType() == ProjectArtifactType.WORK)
-                .map(artifact -> toWorkspaceArtifactResponse(artifact, closure))
-                .toList())
-            .posterArtifacts(artifacts.stream()
-                .filter(artifact -> artifact.getArtifactType() == ProjectArtifactType.POSTER)
-                .map(artifact -> toWorkspaceArtifactResponse(artifact, closure))
-                .toList())
             .activeMemberCount(activeMemberIds.size())
             .pendingTerminationCount(pendingTerminationCount)
             .studentEvaluationCompletedCount(includeStudentEvaluationStats ? studentEvaluationCompletedCount : 0)
             .teacherEvaluationCompletedCount(teacherEvaluationCompletedCount)
             .canUpload(status == ProjectClosureStatus.OPEN)
-            .canOpenEvaluation(canOpenEvaluation)
             .canSubmitStudentEvaluation(status == ProjectClosureStatus.EVALUATION_OPEN)
             .canSubmitTeacherEvaluation(status == ProjectClosureStatus.EVALUATION_OPEN)
             .completed(status == ProjectClosureStatus.COMPLETED || project.getStatus() == ProjectStatus.COMPLETED)
@@ -808,9 +631,9 @@ public class WorkspaceService {
         Evaluation evaluation = evaluationRepository.findByProjectMemberMemberId(member.getMemberId()).orElse(null);
         return WorkspaceEvaluationResponse.builder()
             .studentEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsStudentEvaluated()))
-            .studentRating(evaluation == null ? null : evaluation.getStudentRating())
-            .studentReview(evaluation == null ? null : evaluation.getStudentReview())
-            .studentSurvey(evaluation == null ? null : evaluation.getStudentSurvey())
+            .studentRating(null)
+            .studentReview(null)
+            .studentSurvey(null)
             .teacherEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsTeacherEvaluated()))
             .teacherAdvice(evaluation == null ? null : evaluation.getTeacherAdvice())
             .teacherSurvey(evaluation == null ? null : evaluation.getTeacherSurvey())
@@ -844,57 +667,6 @@ public class WorkspaceService {
             .build();
     }
 
-    private Result<WorkspaceArtifactResponse> saveWorkspaceArtifact(
-        Account account,
-        Project project,
-        ProjectArtifactType artifactType,
-        MultipartFile file,
-        HttpServletRequest request,
-        String actionType
-    ) {
-        if (artifactType == null) {
-            return Result.failure(400, "Artifact type is required");
-        }
-        if (file == null || file.isEmpty()) {
-            return Result.failure(400, "Please select a file");
-        }
-        if (file.getSize() > 5L * 1024 * 1024) {
-            return Result.failure(400, "File size exceeds 5MB limit");
-        }
-
-        String originalName = sanitizeOriginalFilename(file.getOriginalFilename());
-        String safeProjectCode = sanitizePathSegment(project.getProjectCode());
-        String safeName = artifactType.name().toLowerCase(Locale.ROOT)
-            + "_"
-            + account.getAccountId()
-            + "_"
-            + UUID.randomUUID()
-            + resolveUploadExtension(originalName);
-
-        try {
-            Path uploadDir = Paths.get("uploads", "workspace", safeProjectCode);
-            Files.createDirectories(uploadDir);
-            Path targetPath = uploadDir.resolve(safeName);
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-            ProjectArtifact artifact = projectArtifactRepository.save(
-                ProjectArtifact.builder()
-                    .project(project)
-                    .artifactType(artifactType)
-                    .fileUrl("/uploads/workspace/" + safeProjectCode + "/" + safeName)
-                    .originalFilename(originalName)
-                    .uploadedBy(account)
-                    .uploadedByRole(account.getIdentity())
-                    .status(ProjectArtifactStatus.CANDIDATE)
-                    .build()
-            );
-            operationLogService.log(account.getAccountId(), actionType, project.getProjectCode(), "Workspace artifact uploaded", true, request);
-            return Result.success("Workspace artifact uploaded", toWorkspaceArtifactResponse(artifact));
-        } catch (IOException exception) {
-            return Result.failure(500, "Workspace artifact upload failed");
-        }
-    }
-
     private Result<Void> saveWorkspacePoster(
         Account account,
         Project project,
@@ -926,7 +698,6 @@ public class WorkspaceService {
 
             closure.setPosterUrl("/uploads/workspace/" + safeProjectCode + "/" + safeName);
             closure.setPosterOriginalFilename(originalName);
-            closure.setFinalPosterArtifact(null);
             closure.setPosterUpdatedBy(account);
             closure.setPosterUpdatedAt(LocalDateTime.now());
             closure.setPosterPublished(false);
@@ -1006,7 +777,7 @@ public class WorkspaceService {
         return closure.getClosureStatus();
     }
 
-    private void ensureClosureOpenForArtifactChanges(ProjectClosure closure) {
+    private void ensureClosureOpenForOutcomeChanges(ProjectClosure closure) {
         ProjectClosureStatus status = closureStatus(closure);
         if (status == ProjectClosureStatus.EVALUATION_OPEN || status == ProjectClosureStatus.COMPLETED) {
             throw new IllegalArgumentException("Workspace closure is locked");
@@ -1059,9 +830,6 @@ public class WorkspaceService {
         }
         closure.setFinalizedBy(actor);
         project.setStatus(ProjectStatus.COMPLETED);
-        if (closure.getFinalWorkArtifact() != null) {
-            project.setFinalOutcomePdf(closure.getFinalWorkArtifact().getFileUrl());
-        }
         projectRepository.save(project);
         projectClosureRepository.save(closure);
     }
@@ -1090,17 +858,6 @@ public class WorkspaceService {
         return member != null
             && member.getStatus() == ProjectMemberStatus.ACTIVE
             && !isBlank(member.getTeacherFeedback());
-    }
-
-    private boolean isFinalWorkspaceArtifact(ProjectArtifact artifact, ProjectClosure closure) {
-        if (artifact == null || closure == null) {
-            return false;
-        }
-        return isSameArtifact(artifact, closure.getFinalWorkArtifact()) || isSameArtifact(artifact, closure.getFinalPosterArtifact());
-    }
-
-    private boolean isSameArtifact(ProjectArtifact first, ProjectArtifact second) {
-        return first != null && second != null && Objects.equals(first.getArtifactId(), second.getArtifactId());
     }
 
     private String sanitizeOriginalFilename(String originalFilename) {

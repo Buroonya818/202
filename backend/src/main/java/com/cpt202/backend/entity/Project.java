@@ -103,9 +103,6 @@ public class Project {
     @Column(name = "academic_year")
     private Integer academicYear;
 
-    @Column(name = "final_outcome_pdf", length = 500)
-    private String finalOutcomePdf;
-
     @Builder.Default
     @Min(value = 0, message = "Likes count cannot be negative")
     @Column(name = "likes_count", nullable = false)

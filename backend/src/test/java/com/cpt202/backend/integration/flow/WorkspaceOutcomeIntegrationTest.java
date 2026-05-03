@@ -129,6 +129,64 @@ class WorkspaceOutcomeIntegrationTest {
     }
 
     @Test
+    @DisplayName("Workspace closure response should expose only poster summary and evaluation state")
+    void shouldExposeOnlyPosterSummaryClosureContract() throws Exception {
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+
+        JsonNode teacherProject = getJson("/api/flow/teacher/workspace/projects/" + projectCode, teacherToken);
+        JsonNode closure = teacherProject.path("data").path("closure");
+
+        assertThat(closure.has("posterUrl")).isTrue();
+        assertThat(closure.has("projectSummary")).isTrue();
+        assertNoJsonField(closure, "finalWork");
+        assertNoJsonField(closure, "finalPoster");
+        assertNoJsonField(closure, "workArtifacts");
+        assertNoJsonField(closure, "posterArtifacts");
+        assertNoJsonField(closure, "teacherSurvey");
+        assertNoJsonField(closure, "canOpenEvaluation");
+    }
+
+    @Test
+    @DisplayName("Final work artifact and manual evaluation endpoints should be retired")
+    void shouldRetireFinalWorkWorkspaceEndpoints() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        MockMultipartFile file = new MockMultipartFile(
+            "file",
+            "old-final-work.pdf",
+            "application/pdf",
+            "old-final-work".getBytes()
+        );
+
+        mockMvc.perform(multipart("/api/flow/student/workspace/projects/{projectCode}/artifacts", "PROJ-OLD-0000")
+                .file(file)
+                .param("artifactType", "WORK")
+                .header(HttpHeaders.AUTHORIZATION, bearer(studentToken)))
+            .andExpect(status().isNotFound());
+
+        mockMvc.perform(multipart("/api/flow/teacher/workspace/projects/{projectCode}/artifacts", "PROJ-OLD-0000")
+                .file(file)
+                .param("artifactType", "WORK")
+                .header(HttpHeaders.AUTHORIZATION, bearer(teacherToken)))
+            .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/flow/teacher/workspace/projects/{projectCode}/artifacts/{artifactId}/final", "PROJ-OLD-0000", 1L)
+                .header(HttpHeaders.AUTHORIZATION, bearer(teacherToken)))
+            .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/flow/teacher/workspace/projects/{projectCode}/closure-survey", "PROJ-OLD-0000")
+                .header(HttpHeaders.AUTHORIZATION, bearer(teacherToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/flow/teacher/workspace/projects/{projectCode}/finalize", "PROJ-OLD-0000")
+                .header(HttpHeaders.AUTHORIZATION, bearer(teacherToken)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("Keeping outcome private should require a poster, allow empty summary, lock outcome, and stay out of public surfaces")
     void shouldKeepWorkspaceOutcomePrivateAfterPosterDecision() throws Exception {
         String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
@@ -374,6 +432,10 @@ class WorkspaceOutcomeIntegrationTest {
 
     private void assertBusinessFailure(JsonNode response, int expectedCode) {
         assertThat(response.path("code").asInt()).isEqualTo(expectedCode);
+    }
+
+    private void assertNoJsonField(JsonNode node, String fieldName) {
+        assertThat(node.has(fieldName)).as("retired JSON field %s should not be present", fieldName).isFalse();
     }
 
     private JsonNode findApplicationByProjectCode(JsonNode applications, String projectCode) {

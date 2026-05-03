@@ -1,7 +1,6 @@
 package com.cpt202.backend.module8.controller;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.dto.flow.ClosureSurveyRequest;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
 import com.cpt202.backend.dto.flow.StudentProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
@@ -10,9 +9,7 @@ import com.cpt202.backend.dto.flow.TeacherWorkspaceProjectResponse;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
 import com.cpt202.backend.dto.flow.TerminationRequest;
-import com.cpt202.backend.dto.flow.WorkspaceArtifactResponse;
 import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
-import com.cpt202.backend.enums.ProjectArtifactType;
 import com.cpt202.backend.module8.service.WorkspaceService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -40,16 +37,6 @@ public class WorkspaceController {
     @GetMapping("/student/workspace")
     public Result<StudentWorkspaceResponse> getStudentWorkspace(HttpServletRequest request) {
         return workspaceService.getStudentWorkspace(getCurrentAccountId(request));
-    }
-
-    @PostMapping(path = "/student/workspace/projects/{projectCode}/artifacts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Result<WorkspaceArtifactResponse> uploadStudentWorkspaceArtifact(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestParam("artifactType") ProjectArtifactType artifactType,
-        @RequestParam("file") MultipartFile file
-    ) {
-        return workspaceService.uploadStudentWorkspaceArtifact(getCurrentAccountId(request), projectCode, artifactType, file, request);
     }
 
     @PostMapping(path = "/student/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -98,16 +85,6 @@ public class WorkspaceController {
         return workspaceService.getTeacherWorkspaceProject(getCurrentAccountId(request), projectCode);
     }
 
-    @PostMapping(path = "/teacher/workspace/projects/{projectCode}/artifacts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Result<WorkspaceArtifactResponse> uploadTeacherWorkspaceArtifact(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestParam("artifactType") ProjectArtifactType artifactType,
-        @RequestParam("file") MultipartFile file
-    ) {
-        return workspaceService.uploadTeacherWorkspaceArtifact(getCurrentAccountId(request), projectCode, artifactType, file, request);
-    }
-
     @PostMapping(path = "/teacher/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<Void> uploadTeacherWorkspacePoster(
         HttpServletRequest request,
@@ -126,15 +103,6 @@ public class WorkspaceController {
         return workspaceService.saveTeacherWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
     }
 
-    @PostMapping("/teacher/workspace/projects/{projectCode}/artifacts/{artifactId}/final")
-    public Result<Void> selectFinalWorkspaceArtifact(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @PathVariable Long artifactId
-    ) {
-        return workspaceService.selectFinalWorkspaceArtifact(getCurrentAccountId(request), projectCode, artifactId, request);
-    }
-
     @PostMapping("/teacher/workspace/projects/{projectCode}/poster-publication")
     public Result<Void> decideWorkspacePosterPublication(
         HttpServletRequest request,
@@ -142,20 +110,6 @@ public class WorkspaceController {
         @Valid @RequestBody PosterPublicationRequest body
     ) {
         return workspaceService.decideWorkspacePosterPublication(getCurrentAccountId(request), projectCode, body, request);
-    }
-
-    @PostMapping("/teacher/workspace/projects/{projectCode}/closure-survey")
-    public Result<Void> saveWorkspaceClosureSurvey(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestBody ClosureSurveyRequest body
-    ) {
-        return workspaceService.saveWorkspaceClosureSurvey(getCurrentAccountId(request), projectCode, body, request);
-    }
-
-    @PostMapping("/teacher/workspace/projects/{projectCode}/finalize")
-    public Result<Void> openWorkspaceEvaluationStage(HttpServletRequest request, @PathVariable String projectCode) {
-        return workspaceService.openWorkspaceEvaluationStage(getCurrentAccountId(request), projectCode, request);
     }
 
     @PostMapping("/teacher/workspace/projects/{projectCode}/members/{memberId}/evaluation")

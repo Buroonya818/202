@@ -51,6 +51,7 @@ public class DataLoader implements CommandLineRunner {
         "PROJECT_LIKE",
         "PROJECT_MEMBER",
         "PROJECT_QUESTION",
+        "PROJECT_CLOSURE",
         "PROJECT",
         "QA_POST",
         "SPECIAL_PROJECT_REQUEST",

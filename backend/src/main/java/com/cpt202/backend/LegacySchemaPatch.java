@@ -35,6 +35,12 @@ public class LegacySchemaPatch {
         applyIfMissing("PROJECT_QUESTION", "HIDDEN", "alter table project_question add column hidden boolean default false");
         jdbcTemplate.execute("update project_question set hidden = false where hidden is null");
         applySilently("alter table project_question alter column hidden set not null", "Ensured PROJECT_QUESTION.HIDDEN is not null");
+
+        dropColumnIfExists("PROJECT_CLOSURE", "FINAL_WORK_ARTIFACT_ID", "alter table project_closure drop column final_work_artifact_id");
+        dropColumnIfExists("PROJECT_CLOSURE", "FINAL_POSTER_ARTIFACT_ID", "alter table project_closure drop column final_poster_artifact_id");
+        dropColumnIfExists("PROJECT_CLOSURE", "TEACHER_SURVEY", "alter table project_closure drop column teacher_survey");
+        dropColumnIfExists("PROJECT", "FINAL_OUTCOME_PDF", "alter table project drop column final_outcome_pdf");
+        dropTableIfExists("PROJECT_ARTIFACT", "drop table project_artifact");
     }
 
     private void applyIfMissing(String tableName, String columnName, String sql) {
@@ -60,6 +66,29 @@ public class LegacySchemaPatch {
         if (count != null && count > 0) {
             jdbcTemplate.execute(sql);
             log.info("Patched legacy schema: dropped constraint {} on {}", constraintName, tableName);
+        }
+    }
+
+    private void dropColumnIfExists(String tableName, String columnName, String sql) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from information_schema.columns where upper(table_name) = ? and upper(column_name) = ?",
+            Integer.class,
+            tableName,
+            columnName
+        );
+        if (count != null && count > 0) {
+            applySilently(sql, "Patched legacy schema: dropped " + tableName + "." + columnName);
+        }
+    }
+
+    private void dropTableIfExists(String tableName, String sql) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from information_schema.tables where upper(table_name) = ?",
+            Integer.class,
+            tableName
+        );
+        if (count != null && count > 0) {
+            applySilently(sql, "Patched legacy schema: dropped table " + tableName);
         }
     }
 

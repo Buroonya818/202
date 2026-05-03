@@ -1,23 +1,19 @@
 package com.cpt202.backend.entity;
 
-import com.cpt202.backend.config.JpaConverterJson;
 import com.cpt202.backend.enums.ProjectClosureStatus;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
-import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -41,16 +37,7 @@ public class ProjectClosure {
     @JoinColumn(name = "project_code")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "final_work_artifact_id")
-    private ProjectArtifact finalWorkArtifact;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "final_poster_artifact_id")
-    private ProjectArtifact finalPosterArtifact;
-
     // Current outcome model: one shared poster plus one 300-character summary lives here.
-    // ProjectArtifact remains for final work and old generic uploads, not for the poster outcome.
     @Column(name = "poster_url", length = 500)
     private String posterUrl;
 
@@ -80,11 +67,6 @@ public class ProjectClosure {
 
     @Column(name = "summary_updated_at")
     private LocalDateTime summaryUpdatedAt;
-
-    @Lob
-    @Convert(converter = JpaConverterJson.class)
-    @Column(name = "teacher_survey")
-    private Map<String, Object> teacherSurvey;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "closure_status", nullable = false, length = 30)
