@@ -10,10 +10,6 @@
                 <h2>{{ project.title || 'Project Workspace' }}</h2>
                 <p>{{ project.projectCode || projectCode }} / {{ project.currentMembers || 0 }} of {{ project.capacity || 0 }} members</p>
             </div>
-
-            <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh project workspace" @click="fetchProject">
-                <el-icon><Refresh /></el-icon>
-            </button>
         </header>
 
         <div v-if="loading" class="state-card">Loading project workspace...</div>
