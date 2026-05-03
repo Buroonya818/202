@@ -111,8 +111,6 @@ public record StudentDashboardResponse(
         String interviewLocationOrLink,
         Integer waitingRank,
         boolean secondRoundApplication,
-        boolean specialApproval,
-        Long specialRequestId,
         String withdrawnDisplayType,
         String exitRequestStatus,
         LocalDateTime offerExpireAt,

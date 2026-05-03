@@ -33,7 +33,6 @@ const router = createRouter({
         { path: 'offer', name: 'student-offer', component: () => import('@/views/module4/student/StudentOfferView.vue') },
         { path: 'profile', name: 'student-profile', component: () => import('@/views/module2/student/StudentProfileView.vue') },
         { path: 'settings', name: 'student-settings', component: () => import('../views/StudentSettingsView.vue') },
-        { path: 'support', name: 'student-support', component: () => import('../views/StudentSupportView.vue') },
         { path: 'showcase', name: 'student-showcase', component: () => import('@/views/module8/shared/SharedShowcaseView.vue') }
       ]
     },
@@ -78,7 +77,6 @@ const router = createRouter({
         { path: 'profile', name: 'teacher-profile', component: () => import('@/views/module2/teacher/TeacherProfileView.vue') },
         { path: 'workspace', name: 'teacher-workspace', component: () => import('@/views/module8/teacher/TeacherWorkspaceView.vue') },
         { path: 'workspace/projects/:projectCode', name: 'teacher-workspace-project', component: () => import('@/views/module8/teacher/TeacherWorkspaceProjectView.vue') },
-        { path: 'support', name: 'teacher-support', component: () => import('../views/TeacherSupportView.vue') },
         { path: 'settings', name: 'teacher-settings', component: () => import('../views/TeacherSettingsView.vue') },
         { path: 'showcase', name: 'teacher-showcase', component: () => import('@/views/module8/shared/SharedShowcaseView.vue') }
       ]
@@ -96,7 +94,6 @@ const router = createRouter({
         { path: 'blind-recruiting', name: 'admin-blind-recruiting', component: () => import('@/views/module9/admin/AdminBlindRecruitingView.vue') },
         { path: 'qa-moderation', name: 'admin-qa-moderation', component: () => import('@/views/module9/admin/AdminQaModerationView.vue') },
         { path: 'recommendation', name: 'admin-recommendation', component: () => import('@/views/module9/admin/AdminRecommendationView.vue') },
-        { path: 'special-requests', name: 'admin-special-requests', component: () => import('@/views/module9/admin/AdminSpecialRequestsView.vue') },
         { path: 'logs', name: 'admin-logs', component: () => import('@/views/module9/admin/AdminOperationLogsView.vue') },
         { path: 'settings', name: 'admin-settings', component: () => import('@/views/module9/admin/AdminSettingsView.vue') }
       ]

@@ -84,7 +84,6 @@ public class SecondRoundCollectionService {
 
         List<Application> closedOrdinaryApplications = applicationRepository.findAll().stream()
             .filter(application -> !Boolean.TRUE.equals(application.getSecondRoundApplication()))
-            .filter(application -> !Boolean.TRUE.equals(application.getSpecialApproval()))
             .filter(application -> Set.of(ApplicationStatus.PENDING, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
             .toList();
         for (Application application : closedOrdinaryApplications) {

@@ -8,13 +8,9 @@ import com.cpt202.backend.dto.admin.EmergencyNoticeResponse;
 import com.cpt202.backend.dto.admin.AdminProjectQaProjectResponse;
 import com.cpt202.backend.dto.admin.AdminProjectQuestionResponse;
 import com.cpt202.backend.dto.admin.OperationLogResponse;
-import com.cpt202.backend.dto.admin.QaModerationRequest;
 import com.cpt202.backend.dto.admin.RecommendationPolicyRequest;
-import com.cpt202.backend.dto.admin.SpecialRequestDecisionRequest;
-import com.cpt202.backend.dto.admin.SpecialRequestResponse;
 import com.cpt202.backend.module9.service.AdminPolicyService;
 import com.cpt202.backend.module9.service.EmergencyNoticeService;
-import com.cpt202.backend.shared.service.SpecialProjectRequestService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -36,16 +32,13 @@ public class AdminController {
 
     private final AdminPolicyService adminPolicyService;
     private final EmergencyNoticeService emergencyNoticeService;
-    private final SpecialProjectRequestService specialProjectRequestService;
 
     public AdminController(
         AdminPolicyService adminPolicyService,
-        EmergencyNoticeService emergencyNoticeService,
-        SpecialProjectRequestService specialProjectRequestService
+        EmergencyNoticeService emergencyNoticeService
     ) {
         this.adminPolicyService = adminPolicyService;
         this.emergencyNoticeService = emergencyNoticeService;
-        this.specialProjectRequestService = specialProjectRequestService;
     }
 
     @GetMapping("/dashboard")
@@ -76,16 +69,6 @@ public class AdminController {
     public Result<Void> updateRecommendationPolicy(HttpServletRequest request, @Valid @RequestBody RecommendationPolicyRequest body) {
         ensureAdmin(request);
         return adminPolicyService.setRecommendationPolicy(body.getPolicy());
-    }
-
-    @PostMapping("/qa/posts/{postId}/moderate")
-    public Result<Void> moderateQaPost(
-        HttpServletRequest request,
-        @PathVariable Long postId,
-        @Valid @RequestBody QaModerationRequest body
-    ) {
-        ensureAdmin(request);
-        return adminPolicyService.moderateQaPost(postId, body);
     }
 
     @GetMapping("/projects/qa")
@@ -126,22 +109,6 @@ public class AdminController {
     public Result<List<OperationLogResponse>> getOperationLogs(HttpServletRequest request) {
         ensureAdmin(request);
         return adminPolicyService.getOperationLogs();
-    }
-
-    @GetMapping("/special-requests")
-    public Result<List<SpecialRequestResponse>> getSpecialRequests(HttpServletRequest request) {
-        ensureAdmin(request);
-        return adminPolicyService.getSpecialRequests();
-    }
-
-    @PostMapping("/special-requests/{requestId}/decision")
-    public Result<SpecialRequestResponse> decideSpecialRequest(
-        HttpServletRequest request,
-        @PathVariable Long requestId,
-        @Valid @RequestBody SpecialRequestDecisionRequest body
-    ) {
-        ensureAdmin(request);
-        return specialProjectRequestService.decide(getCurrentAccountId(request), requestId, body, request);
     }
 
     @GetMapping("/exports/full-projects.csv")

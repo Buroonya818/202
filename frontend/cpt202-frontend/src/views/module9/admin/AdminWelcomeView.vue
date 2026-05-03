@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">Real-Time Admin Board</p>
         <h2>Application live status</h2>
-        <p class="muted">The board refreshes automatically and aggregates student submissions, admissions, vacancy pressure, special requests, and global risk signals.</p>
+        <p class="muted">The board refreshes automatically and aggregates student submissions, admissions, vacancy pressure, and global risk signals.</p>
       </div>
       <div class="hero-actions">
         <el-button plain @click="downloadCsv">Export CSV</el-button>
@@ -27,11 +27,6 @@
         <span>Projects Not Full</span>
         <strong>{{ dashboard.summary?.underfilledProjects || 0 }}</strong>
         <p>Projects still below full capacity</p>
-      </article>
-      <article class="big-stat accent-ink">
-        <span>Pending Special Requests</span>
-        <strong>{{ dashboard.summary?.pendingSpecialRequests || 0 }}</strong>
-        <p>Admin approvals waiting in the queue</p>
       </article>
     </section>
 
@@ -78,31 +73,13 @@
         <div v-else class="list">
           <div v-for="project in dashboard.fullProjects || []" :key="project.projectCode" class="list-item">
             <strong>{{ project.title }}</strong>
-            <p>{{ project.teacherName }} · {{ project.acceptedStudents }} accepted</p>
+            <p>{{ project.teacherName }} - {{ project.acceptedStudents }} accepted</p>
           </div>
         </div>
       </article>
     </section>
 
     <section class="grid two">
-      <article class="panel">
-        <div class="panel-head">
-          <div>
-            <h3>Special request queue</h3>
-            <p class="muted">Latest student exceptions waiting for admin review.</p>
-          </div>
-          <el-button text @click="router.push('/admin/special-requests')">Open queue</el-button>
-        </div>
-        <div v-if="!(dashboard.specialRequests || []).length" class="empty-card">No special requests yet.</div>
-        <div v-else class="list">
-          <div v-for="item in dashboard.specialRequests || []" :key="item.specialRequestId" class="list-item">
-            <strong>{{ item.studentName }}</strong>
-            <p>{{ item.projectTitle }} · {{ item.teacherName }}</p>
-            <el-tag :type="tagType(item.status)">{{ item.status }}</el-tag>
-          </div>
-        </div>
-      </article>
-
       <article class="panel">
         <div class="panel-head">
           <div>
@@ -115,7 +92,7 @@
         <div v-else class="log-list">
           <div v-for="log in dashboard.recentLogs || []" :key="log.logId" class="log-item">
             <strong>{{ log.description }}</strong>
-            <p>{{ log.displayName || '-' }} · {{ log.actionType }} · {{ formatDate(log.createdAt) }}</p>
+            <p>{{ log.displayName || '-' }} - {{ log.actionType }} - {{ formatDate(log.createdAt) }}</p>
           </div>
         </div>
       </article>
@@ -144,12 +121,6 @@ let timerId = null
 function formatDate(value) {
   if (!value) return '-'
   return new Date(String(value).replace(' ', 'T')).toLocaleString()
-}
-
-function tagType(status) {
-  if (status === 'APPROVED') return 'success'
-  if (status === 'REJECTED') return 'danger'
-  return 'warning'
 }
 
 async function publishNotice() {
@@ -226,7 +197,7 @@ h2, h3, p { margin: 0; }
 .muted { color: #7d8198; }
 .big-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 .big-stat {
@@ -241,7 +212,6 @@ h2, h3, p { margin: 0; }
 .accent-red { background: linear-gradient(180deg, #fff1ec, #fff); color: #8a2f1f; }
 .accent-blue { background: linear-gradient(180deg, #eef5ff, #fff); color: #234b8f; }
 .accent-amber { background: linear-gradient(180deg, #fff7e8, #fff); color: #946315; }
-.accent-ink { background: linear-gradient(180deg, #f3f1ff, #fff); color: #413d82; }
 .panel-head {
   display: flex;
   justify-content: space-between;

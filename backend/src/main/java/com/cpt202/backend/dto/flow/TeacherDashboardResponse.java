@@ -84,8 +84,6 @@ public record TeacherDashboardResponse(
         String interviewMode,
         String interviewLocationOrLink,
         boolean secondRoundApplication,
-        boolean specialApproval,
-        Long specialRequestId,
         String withdrawnDisplayType,
         String note
     ) {}

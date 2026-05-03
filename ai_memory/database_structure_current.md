@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-03
 
-This file captures the current backend database shape after the Workspace final-work cleanup. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after the legacy Support / Special Request retirement. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -25,19 +25,20 @@ Root `database.md` and `database_schema.md` are historical references. They are 
 Current cleanup behavior:
 
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
+- `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `DataLoader.RESET_TABLES` now includes `PROJECT_CLOSURE`, so seed reset does not leave orphan closure rows behind.
 
 ## Current Tables
 
-The active entity-backed table set is now 17 tables:
+The active entity-backed table set is now 15 tables:
 
 - Identity/profile: `ACCOUNT`, `STUDENT`, `TEACHER`
-- Project/application flow: `PROJECT`, `APPLICATION`, `SPECIAL_PROJECT_REQUEST`, `PROJECT_QUESTION`
+- Project/application flow: `PROJECT`, `APPLICATION`, `PROJECT_QUESTION`
 - Workspace/accepted project flow: `PROJECT_MEMBER`, `PROJECT_CLOSURE`, `EVALUATION`
-- Engagement/showcase/support: `FAVORITE_PROJECT`, `PROJECT_LIKE`, `QA_POST`
+- Engagement/showcase: `FAVORITE_PROJECT`, `PROJECT_LIKE`
 - Operations/policy: `OPERATION_LOG`, `EMERGENCY_NOTICE`, `ACTION_RATE_LIMIT_RECORD`, `SYSTEM_POLICY_SETTINGS`
 
-There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, or `SHOWCASE_ENTRY` table.
+There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOWCASE_ENTRY`, `QA_POST`, or `SPECIAL_PROJECT_REQUEST` table.
 
 ## Core Relationships
 
@@ -68,7 +69,18 @@ Important `PROJECT_QUESTION` fields:
 - `created_at`
 - `answered_at`
 
-`QA_POST` is still the separate legacy Support/forum-style table and should not be treated as the official project-detail Q&A model.
+The old `QA_POST` Support/forum-style table and `/api/qa/posts` endpoints are retired. Do not reintroduce them as project-detail Q&A; use `PROJECT_QUESTION`.
+
+## Retired Special Request Contract
+
+The old Special Request flow is retired:
+
+- Student `/api/flow/student/special-requests` endpoints are removed.
+- Admin `/api/admin/special-requests` endpoints are removed.
+- `SPECIAL_PROJECT_REQUEST` is no longer an active entity-backed table.
+- `APPLICATION.special_approval` and `APPLICATION.special_request_id` are retired local H2 columns dropped by `LegacySchemaPatch`.
+
+Normal application and second-round submission flows remain on `APPLICATION` without special-approval exceptions.
 
 ## Workspace Contract
 

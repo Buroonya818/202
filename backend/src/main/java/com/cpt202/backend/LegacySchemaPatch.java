@@ -41,6 +41,10 @@ public class LegacySchemaPatch {
         dropColumnIfExists("PROJECT_CLOSURE", "TEACHER_SURVEY", "alter table project_closure drop column teacher_survey");
         dropColumnIfExists("PROJECT", "FINAL_OUTCOME_PDF", "alter table project drop column final_outcome_pdf");
         dropTableIfExists("PROJECT_ARTIFACT", "drop table project_artifact");
+        dropColumnIfExists("APPLICATION", "SPECIAL_APPROVAL", "alter table application drop column special_approval");
+        dropColumnIfExists("APPLICATION", "SPECIAL_REQUEST_ID", "alter table application drop column special_request_id");
+        dropTableIfExists("QA_POST", "drop table qa_post");
+        dropTableIfExists("SPECIAL_PROJECT_REQUEST", "drop table special_project_request");
     }
 
     private void applyIfMissing(String tableName, String columnName, String sql) {

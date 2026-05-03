@@ -183,8 +183,6 @@ public class TeacherDashboardQueryService {
             .interviewMode(application.getInterviewMode())
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
-            .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
-            .specialRequestId(application.getSpecialRequestId())
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .note(application.getNote())
             .student(

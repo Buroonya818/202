@@ -3,7 +3,6 @@ import api from '@/lib/api'
 
 const dashboard = ref({})
 const operationLogs = ref([])
-const specialRequests = ref([])
 const qaProjects = ref([])
 const projectQuestions = ref([])
 
@@ -28,10 +27,6 @@ export function useAdminDashboard() {
 
   async function updateRecommendationPolicy(policy) {
     return api.post('/admin/recommendation-policy', { policy })
-  }
-
-  async function moderateQaPost(postId, payload) {
-    return api.post(`/admin/qa/posts/${postId}/moderate`, payload)
   }
 
   async function fetchQaProjects() {
@@ -64,16 +59,6 @@ export function useAdminDashboard() {
     return operationLogs.value
   }
 
-  async function fetchSpecialRequests() {
-    const response = await api.get('/admin/special-requests')
-    specialRequests.value = response.data?.data || []
-    return specialRequests.value
-  }
-
-  async function decideSpecialRequest(requestId, payload) {
-    return api.post(`/admin/special-requests/${requestId}/decision`, payload)
-  }
-
   async function exportFullProjectsCsv() {
     return api.get('/admin/exports/full-projects.csv', { responseType: 'blob' })
   }
@@ -81,7 +66,6 @@ export function useAdminDashboard() {
   return {
     dashboard,
     operationLogs,
-    specialRequests,
     qaProjects,
     projectQuestions,
     fetchDashboard,
@@ -89,14 +73,11 @@ export function useAdminDashboard() {
     initializeSecondRound,
     toggleBlindRecruiting,
     updateRecommendationPolicy,
-    moderateQaPost,
     fetchQaProjects,
     fetchProjectQuestions,
     hideProjectQuestion,
     publishEmergencyNotice,
     fetchOperationLogs,
-    fetchSpecialRequests,
-    decideSpecialRequest,
     exportFullProjectsCsv
   }
 }

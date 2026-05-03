@@ -407,8 +407,6 @@ public class StudentDashboardQueryService {
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
             .waitingRank(application.getWaitingRank())
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
-            .specialApproval(Boolean.TRUE.equals(application.getSpecialApproval()))
-            .specialRequestId(application.getSpecialRequestId())
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
             .offerExpireAt(application.getOfferExpireAt())
