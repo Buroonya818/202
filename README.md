@@ -2,20 +2,80 @@
 
 最后更新：2026-05-03
 
-这是一个 CPT202 学术项目协作平台，包含 Spring Boot 后端和 Vue 前端。当前代码已经按 1-9 个 Module 做了主要业务边界拆分，方便每位组员快速找到自己负责的前端页面、后端 controller 和 service。
+这个仓库是一个课程项目协作平台，技术上是：
 
-重要说明：数据库目前还没有按 Module 确定归属。`entity`、`repository`、`enum`、`dto`、H2 schema 和本地运行数据库仍然是共享基础设施。不能因为某个 Module 的 service 读写某张表，就直接认为这张表属于该 Module。数据库归属需要以后单独设计和调整。
+- 前端：Vue 3 + Vite
+- 后端：Spring Boot + Java 21 + Maven
+- 数据库：本地 H2 文件数据库
 
-## 快速启动
+从产品上看，它不是一个单页小作业，而是一条完整业务链：
 
-### 环境要求
+学生登录 -> 完善资料 -> 浏览项目 -> 提交申请 -> 面试 -> offer -> 加入项目组 -> 进入 Workspace -> 上传成果 / 评价 / 退出申请 -> 最终展示
+教师登录 -> 发布项目 -> 查看申请 -> 安排面试 -> 发 offer -> 管理项目成员 -> 处理退出 -> 查看成果
+管理员登录 -> 管理账号和策略 -> 开启第二轮征集志愿 -> 管理 Q&A / 通知 / 日志
+
+这个 README 的目标不是讲所有细节，而是帮助第一次接手这个项目的同学，尤其是没有写过全栈、甚至没怎么接触过 MVC 的同学，快速知道：
+
+- 这个项目怎么跑起来
+- 我负责的模块在哪里
+- 一个功能从前端到后端是怎么串起来的
+- 自己能改哪里，不能乱改哪里
+- 如果完全没头绪，应该先看文档还是先用 Codex / AI
+
+---
+
+## 1. 如果你以前没写过全栈，先这样理解这个项目
+
+### 1.1 这不是传统模板式 MVC，而是“前后端分离 + 分层后端”
+
+你可以先把它理解成下面这条链：
+
+```text
+浏览器路由 -> Vue 页面 -> API 请求 -> Spring Controller -> Service -> Entity / Repository -> 数据库
+```
+
+更通俗一点：
+
+- `router` 决定用户访问哪个页面
+- `Vue view` 是用户看到的页面
+- `API 请求` 把页面操作发给后端
+- `Controller` 接住 HTTP 请求
+- `Service` 处理真正的业务逻辑
+- `Repository / Entity` 负责读写数据库
+
+所以如果你要找“一个功能到底在哪”，最稳的方式不是全局瞎搜，而是顺着这条链往下找。
+
+### 1.2 在这个项目里，最常见的追踪顺序
+
+```text
+前端路由 -> 对应的 Vue 页面 -> 页面里调用的 API / composable -> 后端 controller -> 后端 service -> repository / entity
+```
+
+比如你负责学生申请相关页面，你应该先看：
+
+1. 前端 route 是什么
+2. 对应的 Vue 文件在哪里
+3. 这个页面调用了哪个 API
+4. 后端哪个 controller 接了这个 API
+5. controller 把逻辑交给了哪个 service
+6. service 最后改了哪些状态、表、记录
+
+---
+
+## 2. 新人 30 分钟上手流程
+
+如果你几乎没写过这个项目，建议不要一上来就改代码。先按下面顺序走。
+
+### 第一步：先跑起来
+
+环境要求：
 
 - Java 21
 - Node.js `^20.19.0` 或 `>=22.12.0`
 - npm
 - Git
 
-### 安装依赖
+安装依赖：
 
 ```powershell
 cd frontend/cpt202-frontend
@@ -25,20 +85,18 @@ cd ../..
 npm install
 ```
 
-### 一键启动前后端
-
-在项目根目录运行：
+一键启动前后端：
 
 ```powershell
 npm run dev
 ```
 
-启动后：
+启动后默认地址：
 
 - 后端：`http://localhost:8080`
 - 前端：`http://localhost:5173`
 
-也可以分两个终端启动：
+也可以分开启动：
 
 ```powershell
 cd backend
@@ -50,498 +108,159 @@ cd frontend/cpt202-frontend
 npm run dev
 ```
 
-### 常用验证命令
+### 第二步：用测试账号登录，先体验流程
 
-```powershell
-cd backend
-.\mvnw.cmd -DskipTests compile
-```
+种子数据主要来自：
 
-```powershell
-cd frontend/cpt202-frontend
-npm.cmd run build
-```
+- `backend/src/main/resources/init-data.json`
+- 后端 `DataLoader`
 
-```powershell
-git status --short
-```
+测试账号：
 
-## 测试账号
-
-种子数据来自 `backend/src/main/resources/init-data.json` 和后端 `DataLoader`。
-
-| 身份 | 用户名 | 密码 | 可测试板块 |
+| 身份 | 用户名 | 密码 | 推荐先看什么 |
 | --- | --- | --- | --- |
-| Student | `kanon.zhang24` | `Password123!` | 学生 dashboard、项目大厅、申请、Workspace、Showcase |
-| Teacher | `prof.wang` | `Password123!` | 教师 dashboard、发布项目、申请处理、Workspace |
-| Admin | `ADMIN` | `Xjtu2026!` | 管理员控制台和全局策略 |
+| Student | `kanon.zhang24` | `Password123!` | dashboard、项目大厅、申请、Workspace、Showcase |
+| Teacher | `prof.wang` | `Password123!` | dashboard、发布项目、申请处理、Workspace |
+| Admin | `ADMIN` | `Xjtu2026!` | 管理员控制台、全局策略、Q&A 管理 |
 
-## Module 分工总览
-
-Module 拆分的目标是产品和业务归属清晰，不是数据库归属拆分。现有 public 前端 route path 和 public API path 在拆分时保持不变。
+如果你完全不懂代码，先不要急着看仓库。先登录系统，走一遍你负责模块对应的真实页面。先知道“这个功能给用户看起来是什么样”，再去找代码。
 
-| Module | 负责人 | 负责板块 | 前端位置 | 后端位置 |
-| --- | --- | --- | --- | --- |
-| Module 1 | cj | 登录、注册、账号入口、密码找回 | `frontend/cpt202-frontend/src/views/module1/` | `backend/src/main/java/com/cpt202/backend/module1/` |
-| Module 2 | 胡 | Profile 和学生/教师 Dashboard 读模型 | `frontend/cpt202-frontend/src/views/module2/` | `backend/src/main/java/com/cpt202/backend/module2/` |
-| Module 3 | lby | BrowseProjects、项目大厅、收藏 | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
-| Module 4 | hao | 学生普通申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
-| Module 5 | 徐 | 教师主申请处理、offer/reject、教师触发的申请状态变化 | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
-| Module 6 | lly | 教师端辅助工具：发布项目、面试排期、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
-| Module 7 | 黄金龙 | 征集志愿 / second-round / collection-stage 规则 | 目前没有独立 `views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
-| Module 8 | 邹嘉豪 | Workspace、Project Detail/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
-| Module 9 | bce | Admin 控制台、管理员策略、管理端审核 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
+### 第三步：确认自己负责哪个模块
 
-## 各 Module 详细说明
+这个项目当前按产品和业务责任拆成 9 个模块。你先明确自己是哪一个模块，不要一上来就从数据库或 shared 目录开始看。
 
-### Module 1：登录、注册和账号入口
+### 第四步：只追一个小功能
 
-负责人：cj
+第一次上手时，建议只追一个最小功能闭环，比如：
 
-前端界面：
+- 登录按钮点下去之后发生了什么
+- 学生在项目大厅点开项目详情之后调用了哪些接口
+- 教师在申请列表里点一次操作按钮，状态怎么变化
 
-- `frontend/cpt202-frontend/src/views/module1/LoginView.vue`
-- `frontend/cpt202-frontend/src/views/module1/RegisterView.vue`
-- `frontend/cpt202-frontend/src/views/module1/ForgotPasswordDialog.vue`
-- `frontend/cpt202-frontend/src/views/module1/authApi.js`
-- `frontend/cpt202-frontend/src/views/module1/authRouting.js`
+只追一条链，你会快很多。
 
-前端路由：
+---
 
-- `/login`
-- `/register`
+## 3. 模块边界总览
 
-后端文件：
+下面这张表是新人最该先看的表。
 
-- `backend/src/main/java/com/cpt202/backend/module1/controller/AuthRegistrationController.java`
-- `backend/src/main/java/com/cpt202/backend/module1/controller/AuthSessionController.java`
-- `backend/src/main/java/com/cpt202/backend/module1/controller/PasswordRecoveryController.java`
-- `backend/src/main/java/com/cpt202/backend/module1/service/AuthenticationService.java`
-- `backend/src/main/java/com/cpt202/backend/module1/service/RegistrationService.java`
-- `backend/src/main/java/com/cpt202/backend/module1/service/PasswordRecoveryService.java`
+| Module | 负责内容 | 前端主要目录 | 后端主要目录 |
+| --- | --- | --- | --- |
+| Module 1 | 登录、注册、账号认证、找回密码 | `frontend/cpt202-frontend/src/views/module1/` | `backend/src/main/java/com/cpt202/backend/module1/` |
+| Module 2 | Dashboard、Profile、学生/教师个人资料 | `frontend/cpt202-frontend/src/views/module2/` | `backend/src/main/java/com/cpt202/backend/module2/` |
+| Module 3 | 项目大厅、BrowseProjects、收藏 | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
+| Module 4 | 学生端正式申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
+| Module 5 | 教师端主申请处理、offer / reject | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
+| Module 6 | 教师端辅助工具：发布项目、面试安排、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
+| Module 7 | 第二轮征集志愿 / second round 规则 | 目前没有独立 `views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
+| Module 8 | Workspace、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
+| Module 9 | 管理员后台、全局策略、管理员治理 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
 
-后端逻辑：
+### 重要理解
 
-- 注册
-- 登录、登出、当前会话
-- `/api/auth/me`
-- password hint
-- security-question password recovery
-- 登录后返回角色跳转信息
+- 这里的模块划分是“产品边界”划分，不是“数据库归属”划分。
+- 也就是说，一个模块拥有某个页面和某个 controller/service，并不代表它“拥有某张表”。
+- 当前数据库层仍然基本是共享基础设施，不要因为某个 service 用到某张表，就说那张表完全归属于某个模块。
 
-### Module 2：Profile 和 Dashboard
+---
 
-负责人：胡
+## 4. 每个模块应该怎么上手
 
-前端界面：
+如果你知道自己是哪个模块的负责人，最稳的上手方式是下面这样。
 
-- `frontend/cpt202-frontend/src/views/module2/student/StudentDashboard.vue`
-- `frontend/cpt202-frontend/src/views/module2/student/StudentHomeView.vue`
-- `frontend/cpt202-frontend/src/views/module2/student/StudentProfileView.vue`
-- `frontend/cpt202-frontend/src/views/module2/teacher/TeacherDashboard.vue`
-- `frontend/cpt202-frontend/src/views/module2/teacher/TeacherWelcomeView.vue`
-- `frontend/cpt202-frontend/src/views/module2/teacher/TeacherProfileView.vue`
+### 4.1 先找页面
 
-前端路由：
+先打开你模块对应的前端目录，例如：
 
-- `/student/dashboard`
-- `/student/profile`
-- `/teacher/dashboard`
-- `/teacher/profile`
+- `frontend/cpt202-frontend/src/views/module4/`
+- `frontend/cpt202-frontend/src/views/module8/`
+- `frontend/cpt202-frontend/src/views/module9/`
 
-后端文件：
+看一眼里面有哪些 `.vue` 文件，它们大概率就是用户真实能看到的页面。
 
-- `backend/src/main/java/com/cpt202/backend/module2/controller/AccountProfileController.java`
-- `backend/src/main/java/com/cpt202/backend/module2/controller/DashboardController.java`
-- `backend/src/main/java/com/cpt202/backend/module2/controller/StudentDelegatedReviewController.java`
-- `backend/src/main/java/com/cpt202/backend/module2/service/ProfileService.java`
-- `backend/src/main/java/com/cpt202/backend/module2/service/DashboardQueryService.java`
-- `backend/src/main/java/com/cpt202/backend/module2/service/StudentDashboardQueryService.java`
-- `backend/src/main/java/com/cpt202/backend/module2/service/TeacherDashboardQueryService.java`
+### 4.2 再看路由
 
-后端逻辑：
+然后去看：
 
-- 学生和教师 profile 读取、更新
-- 头像上传
-- 学生简历上传、删除、默认简历选择
-- 学生 dashboard 和 overview 读取
-- 学生消息读取，消息映射复用 shared notification service
-- 教师 dashboard 聚合读取
-- 老的 student delegated reviews 兼容读取路径
+- `frontend/cpt202-frontend/src/router/index.js`
 
-主要 API：
+确认这些页面对应的 route 是什么。这样你就知道一个页面是从哪里进入的。
 
-- `/api/auth/profile...`
-- `/api/flow/student/dashboard`
-- `/api/flow/student/overview`
-- `/api/flow/student/messages`
-- `/api/flow/student/delegated-reviews`
-- `/api/flow/teacher/dashboard`
+### 4.3 再找接口
 
-### Module 3：BrowseProjects、项目大厅和收藏
+页面里通常会调用 API。常见入口包括：
 
-负责人：lby
+- `frontend/cpt202-frontend/src/lib/api.js`
+- 某个模块本地的 API helper
+- `composables/` 里的数据读取逻辑
 
-前端界面：
+你的目标是找到：这个页面到底调了哪个后端路径。
 
-- `frontend/cpt202-frontend/src/views/module3/student/StudentHallView.vue`
-- `frontend/cpt202-frontend/src/views/module3/student/StudentFavoritesView.vue`
-- `frontend/cpt202-frontend/src/views/module3/teacher/TeacherBrowseProjectsView.vue`
+### 4.4 再找后端入口
 
-前端路由：
+找到了 API path 之后，再去对应模块找：
 
-- `/student/hall`
-- `/student/favorites`
-- `/teacher/browse-projects`
+- `controller/`
+- `service/`
 
-后端文件：
+一个简单理解是：
 
-- `backend/src/main/java/com/cpt202/backend/module3/controller/BrowseProjectsStudentController.java`
-- `backend/src/main/java/com/cpt202/backend/module3/controller/BrowseProjectsTeacherController.java`
-- `backend/src/main/java/com/cpt202/backend/module3/controller/BrowseProjectsFlowCompatibilityController.java`
-- `backend/src/main/java/com/cpt202/backend/module3/service/BrowseProjectsStudentQueryService.java`
-- `backend/src/main/java/com/cpt202/backend/module3/service/BrowseProjectsTeacherQueryService.java`
-- `backend/src/main/java/com/cpt202/backend/module3/service/BrowseProjectsQuerySupport.java`
-- `backend/src/main/java/com/cpt202/backend/module3/service/BrowseProjectsFavoriteService.java`
-- `backend/src/main/java/com/cpt202/backend/module3/service/BrowseProjectsApplicationService.java`
+- `controller` 决定“哪个 URL 由我接”
+- `service` 决定“这件事的业务规则怎么处理”
 
-后端逻辑：
+### 4.5 最后再看共享逻辑和数据库
 
-- 学生项目大厅列表、搜索、筛选、排序
-- 学生收藏列表
-- add favorite / remove favorite
-- 教师 browse-projects 列表
-- 兼容旧路径：`/api/flow/student/projects`、`/api/flow/student/favorites*`、`/api/flow/teacher/projects/browse`
-- 项目大厅里和征集志愿相关的可见性、资格判断调用 Module 7
-- quick apply 是 Module 3 的页面/API 入口，但真正创建申请委托给 Module 4
+只有当你已经追到了 service，才建议继续看：
 
-主要 API：
+- `backend/src/main/java/com/cpt202/backend/shared/`
+- `backend/src/main/java/com/cpt202/backend/entity/`
+- `backend/src/main/java/com/cpt202/backend/repository/`
 
-- `/api/browse-projects/student/...`
-- `/api/browse-projects/teacher/...`
-- legacy `/api/flow/student/projects`
-- legacy `/api/flow/student/favorites...`
-- legacy `/api/flow/teacher/projects/browse`
+否则一开始就看 shared 和 entity，很容易被全局复杂度淹没。
 
-不属于 Module 3：
+---
 
-- Project Detail 和 Project Q&A 属于 Module 8。
-- 申请状态机属于 Module 4 / Module 5 / Module 7。
+## 5. 这个项目里的“边界感”非常重要
 
-### Module 4：学生普通申请流程
+很多新人最容易犯的错不是不会写代码，而是不知道哪些东西可以动，哪些东西不要乱动。
 
-负责人：hao
+### 5.1 默认不要随便改这些
 
-前端界面：
+- 不要随便改 public route path
+- 不要随便改 public API path
+- 不要因为自己模块方便，就把 shared entity / repository / DTO 硬搬到自己模块里
+- 不要随便 stage 或删除 `backend/data/appdb.*`
+- 不要随便 stage 或删除 `backend/uploads/**`
 
-- `frontend/cpt202-frontend/src/views/module4/student/StudentTrackerView.vue`
-- `frontend/cpt202-frontend/src/views/module4/student/StudentOfferView.vue`
+### 5.2 当前共享区在哪里
 
-前端路由：
+现在一些跨模块支持逻辑明确放在：
 
-- `/student/tracker`
-- `/student/offer`
+- `backend/src/main/java/com/cpt202/backend/shared/controller/`
+- `backend/src/main/java/com/cpt202/backend/shared/service/`
 
-后端文件：
+这些通常包括：
 
-- `backend/src/main/java/com/cpt202/backend/module4/controller/StudentApplicationController.java`
-- `backend/src/main/java/com/cpt202/backend/module4/service/StudentApplicationService.java`
+- 通知
+- 日志
+- membership side effect
+- phase resolver
+- rate limit
+- 某些 support / notice / special request 入口
 
-后端逻辑：
+如果你改的是跨模块行为，不要只盯着自己的 module 目录，shared 很可能也会被影响。
 
-- 学生申请列表
-- 学生申请 summary
-- 学生提交普通申请
-- 学生撤回单个申请
-- 学生撤回全部 pending 申请
-- 学生接受/拒绝面试
-- 学生接受/拒绝 offer
-- 学生端 withdrawn display type 和 accepted-offer 状态展示映射
+### 5.3 数据库仍然是共享基础设施
 
-主要 API：
-
-- `/api/flow/student/applications`
-- `/api/flow/student/application-summary`
-- `/api/flow/student/applications/{applicationId}/withdraw`
-- `/api/flow/student/applications/withdraw-all`
-- `/api/flow/student/applications/{applicationId}/interview-response`
-- `/api/flow/student/applications/{applicationId}/offer-response`
-
-跨模块关系：
-
-- BrowseProjects quick apply 调用 Module 4 创建申请。
-- second-round mode 和 one-preference 规则调用 Module 7。
-- second-round application creation/write 委托 Module 7，public path 仍然是 `/api/flow/student/applications`。
-- 接受 offer 后的 membership side effect 调用 shared `ApplicationMembershipSupportService`。
-
-### Module 5：教师主申请处理
-
-负责人：徐
-
-前端界面：
-
-- `frontend/cpt202-frontend/src/views/module5/teacher/TeacherApplicationsView.vue`
-
-前端路由：
-
-- `/teacher/applications`
-- `/teacher/projects` 重定向到 `/teacher/applications`
-
-后端文件：
-
-- `backend/src/main/java/com/cpt202/backend/module5/controller/TeacherApplicationDecisionController.java`
-- `backend/src/main/java/com/cpt202/backend/module5/controller/DelegatedOfferDecisionController.java`
-- `backend/src/main/java/com/cpt202/backend/module5/service/TeacherApplicationDecisionService.java`
-
-后端逻辑：
-
-- 教师普通 offer / reject 决策
-- 教师触发的 interview invite / schedule 状态写入，供 Module 6 页面入口复用
-- delegated offer 兼容路径
-- second-round direct acceptance 委托 Module 7
-- accepted member 相关 side effect 委托 shared membership support
-
-主要 API：
-
-- `/api/flow/teacher/offers`
-- `/api/flow/student/delegated/offers`
-
-### Module 6：教师辅助工具
-
-负责人：lly
-
-前端界面：
-
-- `frontend/cpt202-frontend/src/views/module6/teacher/TeacherPublishProjectView.vue`
-- `frontend/cpt202-frontend/src/views/module6/teacher/TeacherInterviewView.vue`
-- `frontend/cpt202-frontend/src/views/module6/teacher/TeacherCandidateProfileView.vue`
-
-前端路由：
-
-- `/teacher/applications/publish`
-- `/teacher/applications/interview`
-- `/teacher/applications/candidates/:applicationId`
-
-后端文件：
-
-- `backend/src/main/java/com/cpt202/backend/module6/controller/TeacherApplicationToolsController.java`
-- `backend/src/main/java/com/cpt202/backend/module6/service/TeacherApplicationToolsService.java`
-- `backend/src/main/java/com/cpt202/backend/module6/service/TeacherProjectPublishService.java`
-
-后端逻辑：
-
-- 教师发布项目
-- 教师面试排期页面入口
-- 单个 interview invite 兼容入口
-- 候选人 profile / resume review 页面所需数据入口
-
-主要 API：
-
-- `/api/flow/teacher/projects`
-- `/api/flow/teacher/schedule`
-- `/api/flow/teacher/applications/{applicationId}/interview`
-
-跨模块关系：
-
-- publish-project 写操作属于 Module 6。
-- interview invitation / scheduling 状态变化属于教师触发的申请状态机，因此委托 Module 5。
-
-### Module 7：征集志愿 / Second Round / Collection Stage
-
-负责人：黄金龙
-
-前端界面：
-
-- 目前没有独立的 `frontend/cpt202-frontend/src/views/module7/` 文件夹。
-- Module 7 的功能嵌在其他模块页面里：
-  - 管理员 second-round 页面在 Module 9
-  - 教师 applications 页面在 Module 5
-  - 学生 hall/favorites 在 Module 3
-  - 学生 tracker/offer 申请状态展示在 Module 4
-
-后端文件：
-
-- `backend/src/main/java/com/cpt202/backend/module7/controller/SecondRoundCollectionController.java`
-- `backend/src/main/java/com/cpt202/backend/module7/service/SecondRoundCollectionService.java`
-
-后端逻辑：
-
-- 教师为未满员项目开启 second-round collection
-- 管理员初始化 second-round 时，实际状态变更逻辑由 Module 7 执行
-- 学生 second-round eligibility
-- 学生 one-preference 规则
-- student second-round application creation/write delegated from Module 4
-- BrowseProjects 使用的 second-round 项目可见性判断
-- vacancy count
-- 教师 direct acceptance of second-round applications
-
-主要 API：
-
-- `/api/flow/teacher/projects/{projectCode}/second-round-request`
-
-边界说明：
-
-- Module 7 没有独立前端文件夹不是遗漏，而是因为它的可见入口嵌入在学生、教师、管理员页面里。
-- special requests 不自动归入 Module 7。当前 admin second-round 页面明确说明 special request 保持原流程，不并入征集志愿。
-
-### Module 8：Workspace、Project Detail/Q&A 和 Showcase
-
-负责人：邹嘉豪
-
-前端界面：
-
-- `frontend/cpt202-frontend/src/views/module8/student/StudentWorkspaceView.vue`
-- `frontend/cpt202-frontend/src/views/module8/teacher/TeacherWorkspaceView.vue`
-- `frontend/cpt202-frontend/src/views/module8/teacher/TeacherWorkspaceProjectView.vue`
-- `frontend/cpt202-frontend/src/views/module8/shared/StudentProjectDetailView.vue`
-- `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue`
-
-前端路由：
-
-- `/student/workspace`
-- `/teacher/workspace`
-- `/teacher/workspace/projects/:projectCode`
-- `/student/projects/:projectCode`
-- `/teacher/projects/:projectCode`
-- `/student/showcase`
-- `/teacher/showcase`
-
-后端文件：
-
-- `backend/src/main/java/com/cpt202/backend/module8/controller/WorkspaceController.java`
-- `backend/src/main/java/com/cpt202/backend/module8/controller/ProjectDetailController.java`
-- `backend/src/main/java/com/cpt202/backend/module8/controller/ShowcaseController.java`
-- `backend/src/main/java/com/cpt202/backend/module8/service/WorkspaceService.java`
-- `backend/src/main/java/com/cpt202/backend/module8/service/ProjectDetailService.java`
-- `backend/src/main/java/com/cpt202/backend/module8/service/ShowcaseService.java`
-
-后端逻辑：
-
-- student workspace read
-- teacher workspace read
-- Workspace artifact upload
-- poster upload
-- project summary save
-- final artifact selection
-- poster publication decision
-- closure survey
-- open evaluation stage
-- student/teacher project evaluation
-- accepted member termination request
-- teacher termination decision
-- project detail read
-- project Q&A read
-- student submit question
-- teacher answer question
-- showcase dashboard
-- like/unlike showcase project
-
-跨模块关系：
-
-- Workspace 的 accepted-member termination approval 会调用 shared `ApplicationMembershipSupportService` 同步 membership count。
-- admin second-round initialization、admin special-request approval、admin Q&A moderation 不属于 Module 8。
-
-### Module 9：Admin 控制台和管理员策略
-
-负责人：bce
-
-前端界面：
-
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminDashboard.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminWelcomeView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminAccountsView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminSecondRoundView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminBlindRecruitingView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminQaModerationView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminRecommendationView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminSpecialRequestsView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminOperationLogsView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/AdminSettingsView.vue`
-- `frontend/cpt202-frontend/src/views/module9/admin/useAdminDashboard.js`
-
-前端路由：
-
-- `/admin/overview`
-- `/admin/accounts`
-- `/admin/second-round`
-- `/admin/blind-recruiting`
-- `/admin/qa-moderation`
-- `/admin/recommendation`
-- `/admin/special-requests`
-- `/admin/logs`
-- `/admin/settings`
-
-后端文件：
-
-- `backend/src/main/java/com/cpt202/backend/module9/controller/AdminController.java`
-- `backend/src/main/java/com/cpt202/backend/module9/service/AdminPolicyService.java`
-- `backend/src/main/java/com/cpt202/backend/module9/service/EmergencyNoticeService.java`
-
-后端逻辑：
-
-- admin dashboard
-- account management
-- global second-round initialization entry point
-- blind recruiting policy
-- recommendation policy
-- Q&A moderation
-- special-request admin list and decision entry points
-- operation log view
-- emergency notice publish/state
-- CSV export entry points
-
-主要 API：
-
-- `/api/admin/...`
-
-跨模块关系：
-
-- Admin second-round route 属于 Module 9，但 second-round 状态变更委托 Module 7。
-- `NoticeController` 是学生/教师消费 notice 的 shared controller，但底层调用 Module 9-owned `EmergencyNoticeService`。
-
-## Shared 和暂未拆分区域
-
-下面这些区域目前有意保持 shared，或者还没有正式归给某个 Module：
-
-- `backend/src/main/java/com/cpt202/backend/shared/controller/FlowNotificationController.java`
-- `backend/src/main/java/com/cpt202/backend/shared/controller/NoticeController.java`
-- `backend/src/main/java/com/cpt202/backend/shared/controller/QaController.java`
-- `backend/src/main/java/com/cpt202/backend/shared/controller/SpecialProjectRequestController.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/ActionRateLimitService.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/ApplicationMembershipSupportService.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/ApplicationPhaseResolver.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/FlowNotificationService.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/OperationLogService.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/QaService.java`
-- `backend/src/main/java/com/cpt202/backend/shared/service/SpecialProjectRequestService.java`
-- `frontend/cpt202-frontend/src/views/StudentSupportView.vue`
-- `frontend/cpt202-frontend/src/views/TeacherSupportView.vue`
-- `frontend/cpt202-frontend/src/views/StudentSettingsView.vue`
-- `frontend/cpt202-frontend/src/views/TeacherSettingsView.vue`
-
-当前分类：
-
-- Flow notifications 是 TRUE_SHARED，因为多个 Module 都会写 OperationLog，最后映射成通知。
-- OperationLog、rate limit、application phase display、membership side effect 属于 shared support logic。
-- Public support Q&A 和 student special requests 还在 root/shared surface，admin 审核和决策入口在 Module 9。
-- Student/teacher settings 页面还在 root-level route target，没有正式纳入某个 Module。
-
-## 数据库归属状态
-
-数据库尚未按 Module 拆分。
-
-不要因为某个 Module 的 service 使用了某张表，就把这张表标记为该 Module 所有。以下区域目前仍然是共享基础设施：
+当前数据库相关目录：
 
 - `backend/src/main/java/com/cpt202/backend/entity/`
 - `backend/src/main/java/com/cpt202/backend/repository/`
-- `backend/src/main/java/com/cpt202/backend/enums/`
-- `backend/src/main/java/com/cpt202/backend/dto/`
 - `backend/src/main/resources/application.yml`
 - `backend/src/main/resources/init-data.json`
-- H2 runtime files under `backend/data/`
-- uploaded runtime files under `backend/uploads/`
 
-当前运行数据库：
+当前本地数据库：
 
 - H2 file database
 - JDBC URL: `jdbc:h2:file:./data/appdb;AUTO_SERVER=TRUE;MODE=MYSQL`
@@ -549,14 +268,163 @@ Module 拆分的目标是产品和业务归属清晰，不是数据库归属拆�
 - username: `sa`
 - password: empty
 
-除非团队明确批准某次 runtime-data 操作，否则不要 stage、删除、清理：
+如果你要理解数据库当前结构，请优先看：
 
-- `backend/data/appdb.*`
-- `backend/uploads/**`
+- `ai_memory/database_structure_current.md`
 
-当前数据库结构请看 `ai_memory/database_structure_current.md`。根目录的 `database.md` 和 `database_schema.md` 是历史参考，可能已经落后于当前实体和 Workspace/outcome 设计。
+不要只看根目录历史文档 `database.md` 和 `database_schema.md`，它们可能已经落后。
 
-## 新人文件结构速查
+---
+
+## 6. 推荐的“改一个需求”的实际流程
+
+如果老师、队友或自己想改一个需求，推荐按这个顺序走。
+
+### 情况 A：你只懂一点前端
+
+1. 先登录系统，走一遍对应页面
+2. 找到 route 和 `.vue` 文件
+3. 先看这个页面调了哪些 API
+4. 不懂后端时，至少先把接口路径和参数整理出来
+5. 再去找 controller/service，理解状态变化
+
+### 情况 B：你只懂一点后端
+
+1. 不要先从 service 猜业务
+2. 先看这个功能对应哪个前端页面
+3. 搞清楚这个按钮是从哪里点下来的
+4. 再追到 API path 和 controller
+5. 再看 service 和数据库逻辑
+
+### 情况 C：你几乎不懂全栈
+
+最推荐的第一步不是直接写代码，而是先做“追踪和解释”：
+
+1. 找到一个真实页面
+2. 找到它调用的 API
+3. 找到 controller
+4. 找到 service
+5. 用自己的话写出“这个功能是怎么跑通的”
+
+只要你能把这五步说清楚，你就已经比“只会瞎改代码”安全很多了。
+
+---
+
+## 7. 完全没头绪时，到底先看文档还是先用 Codex / AI
+
+最稳的答案是：**先看文档建立方向，再用 Codex / AI 帮你读代码和解释局部，不要一上来就让 AI 整个乱改。**
+
+### 7.1 先看的文档
+
+推荐阅读顺序：
+
+1. `README.md`
+2. `project_introduction_for_teammates/01_平台功能介绍与重构基线.md`
+3. `project_introduction_for_teammates/02_全流程功能线总结.md`
+4. `ai_memory/long_term.md`
+5. `ai_memory/short_term.md`
+6. `ai_memory/database_structure_current.md`
+
+如果你是负责报告或整理思路，还可以看：
+
+- `project_introduction_for_teammates/05_软件设计与工程实践_详细说明.md`
+- `project_introduction_for_teammates/06_软件设计与工程实践_提纲版.md`
+
+### 7.2 Codex / AI 最适合帮你的地方
+
+如果你不熟项目，AI 最适合帮你做这些事：
+
+- 解释某个页面的调用链
+- 帮你从 route 追到 controller/service
+- 帮你总结某个模块边界
+- 帮你检查某个改动可能影响哪些地方
+- 帮你先写测试思路、验证步骤、commit 描述
+
+### 7.3 不建议一上来就让 AI 做的事
+
+- 不要一句“帮我把整个模块重构了”
+- 不要在没搞清边界时让 AI 改 shared 或数据库
+- 不要不验证就直接接受 AI 输出
+
+### 7.4 比较安全的提问方式
+
+如果你要用 Codex / AI，尽量问小一点、明确一点。
+
+例如：
+
+- “帮我解释 `StudentWorkspaceView.vue` 到后端 service 的调用链”
+- “我负责 module4，学生点击申请按钮后，后端状态是怎么变化的”
+- “这个接口 `/api/flow/student/applications` 在 second-round 模式下和普通模式有什么区别”
+- “请只帮我分析，不要改代码”
+
+这种问法比“帮我把整个项目看懂”要高效很多。
+
+---
+
+## 8. 团队协作建议
+
+这个项目真实踩过一些坑，所以这里直接写得实用一点。
+
+### 8.1 改动前
+
+- 先确认你改的是哪个模块
+- 先确认这个功能是不是会碰到 shared
+- 先确认是不是会影响状态机
+
+### 8.2 分支建议
+
+- 一条分支只做一个小主题
+- 不要让分支活太久
+- 改共享热点文件前，先和相关人对齐
+
+### 8.3 commit 建议
+
+提交信息至少让别人看得懂你改了什么，例如：
+
+- `feat(module4): add student application validation`
+- `fix(module8): correct workspace exit status display`
+- `docs(readme): add teammate onboarding guide`
+
+### 8.4 状态机沟通建议
+
+application、interview、offer、second-round 这些流程，如果有争议，不要只靠聊天说。
+优先画流程图，用 Draw.io 这种工具把下面几件事画清楚：
+
+- 谁能点哪个按钮
+- 点完之后状态怎么变
+- 哪些角色会受到影响
+- 正常志愿和 second-round 下是否一样
+
+---
+
+## 9. 常用验证命令
+
+后端 compile：
+
+```powershell
+cd backend
+.\mvnw.cmd -DskipTests compile
+```
+
+前端 build：
+
+```powershell
+cd frontend/cpt202-frontend
+npm.cmd run build
+```
+
+查看当前改动：
+
+```powershell
+git status --short
+```
+
+对于复杂业务，build/compile 通过不等于功能正确。
+如果你改的是申请流程、second-round、Workspace、管理员策略这类核心逻辑，最好额外跑对应测试或做一次冒烟验证。
+
+---
+
+## 10. 项目结构速查
 
 ```text
 CPT202-Group-Work/
@@ -578,22 +446,22 @@ CPT202-Group-Work/
 |   |   |-- application.yml
 |   |   `-- init-data.json
 |   `-- src/main/java/com/cpt202/backend/
-|       |-- module1/                  # cj, auth/account entry
-|       |-- module2/                  # 胡, profile/dashboard
-|       |-- module3/                  # lby, BrowseProjects
-|       |-- module4/                  # hao, student applications
-|       |-- module5/                  # 徐, teacher decisions
-|       |-- module6/                  # lly, teacher secondary tools
-|       |-- module7/                  # 黄金龙, second round
-|       |-- module8/                  # 邹嘉豪, Workspace/detail/showcase
-|       |-- module9/                  # bce, admin
+|       |-- module1/
+|       |-- module2/
+|       |-- module3/
+|       |-- module4/
+|       |-- module5/
+|       |-- module6/
+|       |-- module7/
+|       |-- module8/
+|       |-- module9/
 |       |-- shared/
-|       |   |-- controller/            # shared consumer/support controllers
-|       |   `-- service/               # TRUE_SHARED/support services
-|       |-- entity/                   # shared database entities
-|       |-- repository/               # shared repositories
-|       |-- dto/                      # shared DTOs
-|       |-- enums/                    # shared enums
+|       |   |-- controller/
+|       |   `-- service/
+|       |-- entity/
+|       |-- repository/
+|       |-- dto/
+|       |-- enums/
 |       |-- config/
 |       |-- exception/
 |       `-- util/
@@ -603,8 +471,8 @@ CPT202-Group-Work/
 |       |-- vite.config.js
 |       |-- public/posters/
 |       `-- src/
-|           |-- router/index.js       # public frontend routes
-|           |-- lib/api.js            # Axios API client
+|           |-- router/index.js
+|           |-- lib/api.js
 |           |-- stores/
 |           |-- composables/
 |           `-- views/
@@ -621,42 +489,20 @@ CPT202-Group-Work/
 |               |-- StudentSettingsView.vue
 |               `-- TeacherSettingsView.vue
 |-- workflow/
-|-- project_introduction_for_teammates/
-`-- frontend/cpt202-frontend/website_template/student_web/
+`-- project_introduction_for_teammates/
 ```
 
-## 如何追踪一个功能
+---
 
-优先从真实可见页面开始，而不是从数据库或全局搜索开始：
+## 11. 最后一句给新人的建议
 
-```text
-frontend route -> Vue view -> API call -> backend controller -> backend service -> shared entity/repository
-```
+第一次接手这个项目时，不要想着“我先把整个仓库看懂”。
+更有效的方法是：
 
-常用入口：
+1. 先找到自己负责的模块
+2. 先跑起来并登录体验
+3. 先追一条小功能链
+4. 先知道边界，再动代码
+5. 文档看方向，Codex / AI 看局部解释，最后自己本地验证
 
-- 前端路由：`frontend/cpt202-frontend/src/router/index.js`
-- 前端 API client：`frontend/cpt202-frontend/src/lib/api.js`
-- 后端模块包：`backend/src/main/java/com/cpt202/backend/moduleX/`
-- 后端 shared support：`backend/src/main/java/com/cpt202/backend/shared/service/`
-- 数据库结构地图：`ai_memory/database_structure_current.md`
-- 当前交接板：`ai_memory/short_term.md`
-
-## Module 开发规则
-
-- 不要随意改 public frontend route path。
-- 不要随意改 public API path。
-- Module 拆分不等于数据库拆分。
-- 不要为了某个 Module 方便，就把 shared entity/repository/DTO 移到该 Module。
-- 优先使用 `backend/src/main/java/com/cpt202/backend/moduleX/controller/` 和 `moduleX/service/` 表达模块归属。
-- TRUE_SHARED service 要少而明确。
-- 改哪个业务流，就验证哪个业务流。
-
-## 参考文档
-
-- `AGENTS.md`：AI 进入项目时先读的入口说明。
-- `ai_memory/long_term.md`：稳定项目地图和约束。
-- `ai_memory/short_term.md`：当前交接板。
-- `ai_memory/development_workflow.md`：模块拆分和清理流程。
-- `ai_memory/database_structure_current.md`：当前数据库地图。
-- `ai_memory/legacy_docs.md`：旧根目录文档状态说明。
+这样上手速度会快很多，也更不容易把共享逻辑改坏。
