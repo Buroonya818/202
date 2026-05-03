@@ -1,15 +1,11 @@
 <template>
   <section class="workspace-page student-workspace">
-    <header class="workspace-hero">
-      <div class="hero-copy">
-        <span class="eyebrow">Student Workspace</span>
+    <section class="page-title action-title">
+      <div>
         <h2>Closure Workspace</h2>
         <p>Prepare the shared project outcome, wait for the supervisor decision, and complete final evaluation when it opens.</p>
       </div>
-      <button type="button" class="icon-button refresh-button" :disabled="loading" aria-label="Refresh workspace" @click="fetchWorkspace">
-        <el-icon><Refresh /></el-icon>
-      </button>
-    </header>
+    </section>
 
     <div v-if="loading" class="state-card">Loading workspace...</div>
 
@@ -30,9 +26,6 @@
         class="workspace-card project-card"
         :class="{ completed: isCompleted(project), pending: project.memberStatus === 'PENDING_TERMINATION' }"
       >
-        <div v-if="isCompleted(project)" class="stamp-overlay">
-          <span>Completed</span>
-        </div>
 
         <template v-if="project.memberStatus === 'PENDING_TERMINATION'">
           <div class="locked-state">
@@ -95,21 +88,43 @@
               <h4>{{ evaluationTitle(project) }}</h4>
               <p>{{ evaluationText(project) }}</p>
             </div>
-            <button
-              v-if="project.closure?.closureStatus === 'EVALUATION_OPEN' && !project.evaluation?.studentEvaluated"
-              type="button"
-              class="primary-btn"
-              @click="openEvaluationDialog(project)"
-            >
-              Submit Evaluation
-            </button>
-            <div v-if="project.evaluation?.teacherEvaluated" class="teacher-evaluation-note">
-              <strong>Supervisor Advice</strong>
-              <p>{{ project.evaluation?.teacherAdvice || 'Advice submitted.' }}</p>
+
+            <div class="evaluation-actions">
+              <button
+                v-if="project.closure?.closureStatus === 'EVALUATION_OPEN' && !project.evaluation?.studentEvaluated"
+                type="button"
+                class="primary-btn"
+                @click="openEvaluationDialog(project)"
+              >
+                Submit Evaluation
+              </button>
+
+              <button
+                v-else-if="project.evaluation?.studentEvaluated"
+                type="button"
+                class="secondary-btn"
+                @click="openMyEvaluationDialog(project)"
+              >
+                View My Evaluation
+              </button>
             </div>
           </section>
 
-          <section v-else-if="isEvaluationExempt(project)" class="flow-section evaluation-section muted-section">
+          <section class="flow-section evaluation-section teacher-advice-section">
+            <div>
+              <span class="tool-label">Supervisor Advice</span>
+              <h4>Teacher Evaluation</h4>
+              <p>
+                {{
+                  project.evaluation?.teacherEvaluated
+                    ? (project.evaluation?.teacherAdvice || 'Advice submitted.')
+                    : 'The teacher has not submitted an evaluation yet.'
+                }}
+              </p>
+            </div>
+          </section>
+
+          <section v-if="isEvaluationExempt(project)" class="flow-section evaluation-section muted-section">
             <div>
               <span class="tool-label">Evaluation</span>
               <h4>Exempt</h4>
@@ -165,32 +180,150 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="evaluationDialog" width="640px" title="Project Evaluation">
+    <el-dialog v-model="evaluationDialog" width="720px" title="Project Evaluation">
       <div class="dialog-copy">
         <h3>{{ selectedProject?.title }}</h3>
-        <p>Your rating and written review are required.</p>
+        <p>Your rating, written review, and questionnaire responses are required.</p>
       </div>
-      <el-form label-position="top">
+
+      <el-form label-position="top" class="evaluation-questionnaire">
         <el-form-item label="Teacher Rating" :class="{ 'is-error': evaluationError && !evaluationForm.rating }">
           <el-rate v-model="evaluationForm.rating" />
         </el-form-item>
+
         <el-form-item label="Written Review" :class="{ 'is-error': evaluationError && !evaluationForm.review.trim() }">
           <el-input v-model="evaluationForm.review" type="textarea" :rows="5" maxlength="2000" show-word-limit />
         </el-form-item>
-        <el-form-item label="Workflow Feedback">
-          <el-radio-group v-model="evaluationForm.survey.workflow">
-            <el-radio label="Smooth">Smooth</el-radio>
-            <el-radio label="Acceptable">Acceptable</el-radio>
-            <el-radio label="Needs improvement">Needs improvement</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="Suggestions">
-          <el-input v-model="evaluationForm.survey.suggestions" />
-        </el-form-item>
+
+        <div class="questionnaire-divider">
+          <span>Supervisor Feedback</span>
+          <p>Please choose the option that best reflects your experience.</p>
+        </div>
+
+        <template v-for="question in evaluationQuestions" :key="question.key">
+          <div
+            v-if="question.section === 'Project Team Feedback' && question.key === 'teamWorkDistribution'"
+            class="questionnaire-divider"
+          >
+            <span>Project Team Feedback</span>
+            <p>Please evaluate your team experience and the project process.</p>
+          </div>
+
+          <el-form-item
+            :label="question.label"
+            :class="{ 'is-error': evaluationError && !evaluationForm.survey[question.key] }"
+          >
+            <el-radio-group v-model="evaluationForm.survey[question.key]" class="survey-radio-group">
+              <el-radio
+                v-for="option in question.options"
+                :key="option"
+                :label="option"
+              >
+                {{ option }}
+              </el-radio>
+            </el-radio-group>
+
+            <div
+              v-if="question.key === 'departmentAttentionIssue' && evaluationForm.survey.departmentAttentionIssue === 'Other'"
+              class="followup-block"
+            >
+              <div class="followup-label">Additional comments</div>
+              <el-input
+                v-model="evaluationForm.survey.supervisionIssueComment"
+                type="textarea"
+                :rows="3"
+                maxlength="1000"
+                show-word-limit
+                placeholder="Optional"
+              />
+            </div>
+          </el-form-item>
+
+          <el-form-item
+            v-if="question.key === 'overallProjectExperience'"
+            label="Additional suggestions"
+          >
+            <el-input
+              v-model="evaluationForm.survey.projectSuggestion"
+              type="textarea"
+              :rows="3"
+              maxlength="1000"
+              show-word-limit
+              placeholder="Optional"
+            />
+          </el-form-item>
+        </template>
+
+        <div v-if="evaluationError" class="error-msg">
+          Please complete the teacher rating, written review, and all questionnaire questions.
+        </div>
       </el-form>
+
       <template #footer>
         <el-button @click="evaluationDialog = false">Cancel</el-button>
         <el-button type="primary" :loading="submittingEvaluation" @click="submitEvaluation">Submit</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="myEvaluationDialog" width="720px" title="My Evaluation">
+      <div class="dialog-copy">
+        <h3>{{ selectedProject?.title }}</h3>
+        <p>This is the evaluation you submitted for this project.</p>
+      </div>
+
+      <div class="my-evaluation-view">
+        <section class="readonly-section">
+          <span class="readonly-label">Teacher Rating</span>
+          <el-rate :model-value="submittedRating()" disabled />
+        </section>
+
+        <section class="readonly-section">
+          <span class="readonly-label">Written Review</span>
+          <p class="readonly-text">{{ submittedReview() || 'No written review available.' }}</p>
+        </section>
+
+        <section class="readonly-section">
+          <span class="readonly-label">Supervisor Feedback</span>
+
+          <div
+            v-for="question in evaluationQuestions.filter((item) => item.section === 'Supervisor Feedback')"
+            :key="question.key"
+            class="readonly-question"
+          >
+            <strong>{{ question.label }}</strong>
+            <p>{{ submittedSurveyAnswer(question.key) }}</p>
+          </div>
+
+          <div
+            v-if="submittedSurvey().departmentAttentionIssue === 'Other'"
+            class="readonly-question"
+          >
+            <strong>Additional comments</strong>
+            <p>{{ submittedSurvey().supervisionIssueComment || 'No additional comments.' }}</p>
+          </div>
+        </section>
+
+        <section class="readonly-section">
+          <span class="readonly-label">Project Team Feedback</span>
+
+          <div
+            v-for="question in evaluationQuestions.filter((item) => item.section === 'Project Team Feedback')"
+            :key="question.key"
+            class="readonly-question"
+          >
+            <strong>{{ question.label }}</strong>
+            <p>{{ submittedSurveyAnswer(question.key) }}</p>
+          </div>
+
+          <div class="readonly-question">
+            <strong>Additional suggestions</strong>
+            <p>{{ submittedSurvey().projectSuggestion || 'No additional suggestions.' }}</p>
+          </div>
+        </section>
+      </div>
+
+      <template #footer>
+        <el-button type="primary" @click="myEvaluationDialog = false">Close</el-button>
       </template>
     </el-dialog>
   </section>
@@ -215,15 +348,76 @@ const submittingTermination = ref(false)
 const evaluationDialog = ref(false)
 const evaluationError = ref(false)
 const submittingEvaluation = ref(false)
+const myEvaluationDialog = ref(false)
+const submittedEvaluationCache = reactive({})
 const uploadingPosterProjectCode = ref('')
 const savingSummaryProjectCode = ref('')
 const selectedProject = ref(null)
+const evaluationQuestions = [
+  {
+    key: 'supervisorGuidance',
+    section: 'Supervisor Feedback',
+    label: '1. Did your supervisor provide enough guidance during the project?',
+    options: ['Very sufficient', 'Sufficient', 'Neutral', 'Limited', 'Almost no guidance', 'Not applicable']
+  },
+  {
+    key: 'supervisorHelpTimely',
+    section: 'Supervisor Feedback',
+    label: '2. When you or your team encountered difficulties, did your supervisor respond and provide help in time?',
+    options: ['Always', 'Often', 'Sometimes', 'Rarely', 'Never', 'Not applicable']
+  },
+  {
+    key: 'supervisorWorkload',
+    section: 'Supervisor Feedback',
+    label: '3. Were the workload and expectations set by your supervisor reasonable?',
+    options: ['Very reasonable', 'Reasonable', 'Neutral', 'Slightly excessive', 'Clearly excessive', 'Not applicable']
+  },
+  {
+    key: 'supervisorRespect',
+    section: 'Supervisor Feedback',
+    label: '4. Did your supervisor respect students’ time, ability, and personal boundaries during the project?',
+    options: ['Strongly agree', 'Agree', 'Neutral', 'Disagree', 'Strongly disagree', 'Not applicable']
+  },
+  {
+    key: 'departmentAttentionIssue',
+    section: 'Supervisor Feedback',
+    label: '5. Are there any supervision issues that should be brought to the department’s attention?',
+    options: ['No major issue', 'Lack of guidance', 'Limited communication', 'Excessive workload', 'Unclear requirements', 'Other']
+  },
+  {
+    key: 'teamWorkDistribution',
+    section: 'Project Team Feedback',
+    label: '6. Was the work distribution within your project team clear and fair?',
+    options: ['Very clear and fair', 'Mostly clear and fair', 'Neutral', 'Somewhat unclear or unfair', 'Very unclear or unfair', 'Not applicable']
+  },
+  {
+    key: 'projectRequirementClarity',
+    section: 'Project Team Feedback',
+    label: '7. Were the project goals, tasks, and final outcome requirements clear?',
+    options: ['Very clear', 'Clear', 'Neutral', 'Unclear', 'Very unclear', 'Not applicable']
+  },
+  {
+    key: 'overallProjectExperience',
+    section: 'Project Team Feedback',
+    label: '8. Overall, how would you rate your project experience?',
+    options: ['Very positive', 'Positive', 'Neutral', 'Negative', 'Very negative']
+  }
+]
+
 const evaluationForm = reactive({
   rating: 0,
   review: '',
   survey: {
-    workflow: '',
-    suggestions: ''
+    supervisorGuidance: '',
+    supervisorHelpTimely: '',
+    supervisorWorkload: '',
+    supervisorRespect: '',
+    departmentAttentionIssue: '',
+    supervisionIssueComment: '',
+    teamWorkDistribution: '',
+    projectRequirementClarity: '',
+    overallProjectExperience: '',
+    projectSuggestion: ''
   }
 })
 
@@ -299,7 +493,15 @@ function evaluationText(project) {
 }
 
 function shouldShowEvaluation(project) {
-  return project?.closure?.closureStatus === 'EVALUATION_OPEN' && !isEvaluationExempt(project)
+  return !isEvaluationExempt(project) && (
+    project?.closure?.closureStatus === 'EVALUATION_OPEN' ||
+    project?.evaluation?.studentEvaluated ||
+    isCompleted(project)
+  )
+}
+
+function canViewTeacherEvaluation(project) {
+    return !!project?.evaluation?.teacherEvaluated
 }
 
 function canRequestTermination(project) {
@@ -368,28 +570,116 @@ async function submitTermination() {
   }
 }
 
-function openEvaluationDialog(project) {
-  selectedProject.value = project
+function resetEvaluationForm() {
   evaluationForm.rating = 0
   evaluationForm.review = ''
-  evaluationForm.survey.workflow = ''
-  evaluationForm.survey.suggestions = ''
+  evaluationForm.survey.supervisorGuidance = ''
+  evaluationForm.survey.supervisorHelpTimely = ''
+  evaluationForm.survey.supervisorWorkload = ''
+  evaluationForm.survey.supervisorRespect = ''
+  evaluationForm.survey.departmentAttentionIssue = ''
+  evaluationForm.survey.supervisionIssueComment = ''
+  evaluationForm.survey.teamWorkDistribution = ''
+  evaluationForm.survey.projectRequirementClarity = ''
+  evaluationForm.survey.overallProjectExperience = ''
+  evaluationForm.survey.projectSuggestion = ''
+}
+
+function openEvaluationDialog(project) {
+  selectedProject.value = project
+  resetEvaluationForm()
   evaluationError.value = false
   evaluationDialog.value = true
 }
 
+function openMyEvaluationDialog(project) {
+  selectedProject.value = project
+  myEvaluationDialog.value = true
+}
+
+function currentSubmittedEvaluation() {
+  const projectCode = selectedProject.value?.projectCode
+
+  if (projectCode && submittedEvaluationCache[projectCode]) {
+    return submittedEvaluationCache[projectCode]
+  }
+
+  return selectedProject.value?.evaluation || {}
+}
+
+function submittedSurvey() {
+  const evaluation = currentSubmittedEvaluation()
+  const rawSurvey = evaluation.survey || evaluation.studentSurvey || {}
+
+  if (typeof rawSurvey === 'string') {
+    try {
+      return JSON.parse(rawSurvey)
+    } catch {
+      return {}
+    }
+  }
+
+  return rawSurvey || {}
+}
+
+function submittedRating() {
+  const evaluation = currentSubmittedEvaluation()
+  return evaluation.rating || evaluation.studentRating || 0
+}
+
+function submittedReview() {
+  const evaluation = currentSubmittedEvaluation()
+  return evaluation.review || evaluation.studentReview || ''
+}
+
+function submittedSurveyAnswer(key) {
+  return submittedSurvey()[key] || '-'
+}
+
+function isEvaluationFormComplete() {
+  const allSurveyAnswered = evaluationQuestions.every((question) => {
+    return !!evaluationForm.survey[question.key]
+  })
+
+  return (
+    !!evaluationForm.rating &&
+    !!evaluationForm.review.trim() &&
+    allSurveyAnswered
+  )
+}
+
 async function submitEvaluation() {
-  if (!evaluationForm.rating || !evaluationForm.review.trim()) {
+  if (!isEvaluationFormComplete()) {
     evaluationError.value = true
     return
   }
+
   submittingEvaluation.value = true
+
   try {
-    const response = await api.post(`/flow/student/workspace/projects/${selectedProject.value.projectCode}/evaluation`, {
+    const payload = {
       rating: evaluationForm.rating,
       review: evaluationForm.review.trim(),
-      survey: { ...evaluationForm.survey }
-    })
+      survey: {
+        supervisorGuidance: evaluationForm.survey.supervisorGuidance,
+        supervisorHelpTimely: evaluationForm.survey.supervisorHelpTimely,
+        supervisorWorkload: evaluationForm.survey.supervisorWorkload,
+        supervisorRespect: evaluationForm.survey.supervisorRespect,
+        departmentAttentionIssue: evaluationForm.survey.departmentAttentionIssue,
+        supervisionIssueComment: evaluationForm.survey.supervisionIssueComment.trim(),
+        teamWorkDistribution: evaluationForm.survey.teamWorkDistribution,
+        projectRequirementClarity: evaluationForm.survey.projectRequirementClarity,
+        overallProjectExperience: evaluationForm.survey.overallProjectExperience,
+        projectSuggestion: evaluationForm.survey.projectSuggestion.trim()
+      }
+    }
+
+    const response = await api.post(
+      `/flow/student/workspace/projects/${selectedProject.value.projectCode}/evaluation`,
+      payload
+    )
+
+    submittedEvaluationCache[selectedProject.value.projectCode] = payload
     ElMessage.success(response.data?.message || 'Evaluation submitted.')
     evaluationDialog.value = false
     await fetchWorkspace()
@@ -433,18 +723,33 @@ onMounted(fetchWorkspace)
   color: var(--text);
 }
 
-.workspace-hero {
+.page-title {
+  padding: 4px 2px 2px;
+  margin: 0 0 22px;
+}
+
+.action-title {
   display: flex;
-  justify-content: space-between;
-  gap: 18px;
   align-items: flex-start;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(255, 241, 241, 0.84)),
-    repeating-linear-gradient(90deg, rgba(255, 103, 103, 0.06) 0 1px, transparent 1px 26px);
-  box-shadow: var(--shadow);
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-title h2 {
+  margin: 0 0 12px;
+  font-size: 45px;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -1px;
+  color: #23357a;
+}
+
+.page-title p {
+  margin: 0;
+  font-size: 18px;
+  color: #7f8fb0;
+  line-height: 1.6;
+  font-weight: 400;
 }
 
 .hero-copy {
@@ -473,9 +778,20 @@ onMounted(fetchWorkspace)
 }
 
 .workspace-hero h2 {
-  font-size: 38px;
-  line-height: 1.08;
+  margin: 0;
+  color: var(--heading);
+  font-size: 48px;
+  line-height: 1.12;
   font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.workspace-hero p {
+  max-width: 980px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.6;
 }
 
 .workspace-hero p,
@@ -728,6 +1044,10 @@ onMounted(fetchWorkspace)
   background: #f7f7fb;
 }
 
+.evaluation-section .primary-btn {
+  align-self: center;
+}
+
 .teacher-evaluation-note {
   min-width: min(100%, 320px);
   border: 1px solid var(--border);
@@ -896,6 +1216,176 @@ button:disabled {
   margin-top: 4px;
 }
 
+.evaluation-questionnaire {
+  display: grid;
+  gap: 6px;
+}
+
+.evaluation-questionnaire :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+.evaluation-questionnaire :deep(.el-form-item__label) {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.evaluation-questionnaire :deep(.el-rate) {
+  height: 28px;
+}
+
+.questionnaire-divider {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.questionnaire-divider span {
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.questionnaire-divider p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.evaluation-questionnaire {
+  display: grid;
+  gap: 6px;
+}
+
+.evaluation-questionnaire :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+.evaluation-questionnaire :deep(.el-form-item__label) {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.survey-radio-group {
+  display: grid;
+  gap: 8px;
+}
+
+.survey-radio-group :deep(.el-radio) {
+  height: auto;
+  margin-right: 0;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.questionnaire-divider {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.questionnaire-divider span {
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.questionnaire-divider p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.survey-radio-group {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.followup-block {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 12px;
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.followup-label {
+  margin-bottom: 8px;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.followup-block :deep(.el-textarea) {
+  width: 100%;
+}
+
+.evaluation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: center;
+}
+
+.my-evaluation-view {
+  display: grid;
+  gap: 18px;
+}
+
+.readonly-section {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+
+.readonly-label {
+  color: var(--coral);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.readonly-text,
+.readonly-question p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.readonly-question {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.readonly-question:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.readonly-question strong {
+  color: var(--heading);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 @media (max-width: 1180px) {
   .mini-status-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -903,13 +1393,20 @@ button:disabled {
 }
 
 @media (max-width: 760px) {
-  .workspace-hero,
   .card-top {
     flex-direction: column;
   }
 
-  .workspace-hero h2 {
-    font-size: 30px;
+  .page-title {
+    margin: 32px 0 30px;
+    padding: 0;
+  }
+  .page-title h2 {
+    font-size: 38px;
+  }
+
+  .page-title p {
+    font-size: 17px;
   }
 
   .mini-status-grid {
@@ -922,10 +1419,6 @@ button:disabled {
 
   .workspace-card {
     padding: 18px;
-  }
-
-  .stamp-overlay span {
-    font-size: 22px;
   }
 }
 </style>

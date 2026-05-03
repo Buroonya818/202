@@ -645,6 +645,7 @@ public class WorkspaceService {
         return TeacherWorkspaceResponse.MemberWorkspaceCard.builder()
             .id(member.getMemberId())
             .memberId(member.getMemberId())
+            .applicationId(resolveWorkspaceApplicationId(member))
             .studentId(student.getStudentId())
             .studentNo(student.getStudentNo())
             .studentName(student.getName())
@@ -807,13 +808,27 @@ public class WorkspaceService {
         Evaluation evaluation = evaluationRepository.findByProjectMemberMemberId(member.getMemberId()).orElse(null);
         return WorkspaceEvaluationResponse.builder()
             .studentEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsStudentEvaluated()))
-            .studentRating(null)
-            .studentReview(null)
-            .studentSurvey(null)
+            .studentRating(evaluation == null ? null : evaluation.getStudentRating())
+            .studentReview(evaluation == null ? null : evaluation.getStudentReview())
+            .studentSurvey(evaluation == null ? null : evaluation.getStudentSurvey())
             .teacherEvaluated(evaluation != null && Boolean.TRUE.equals(evaluation.getIsTeacherEvaluated()))
             .teacherAdvice(evaluation == null ? null : evaluation.getTeacherAdvice())
             .teacherSurvey(evaluation == null ? null : evaluation.getTeacherSurvey())
             .build();
+    }
+
+    private Long resolveWorkspaceApplicationId(ProjectMember member) {
+        if (member == null || member.getProject() == null || member.getStudent() == null) {
+            return null;
+        }
+        Long studentId = member.getStudent().getStudentId();
+        return applicationRepository.findByProjectProjectCode(member.getProject().getProjectCode()).stream()
+            .filter(application -> application.getStudent() != null && Objects.equals(application.getStudent().getStudentId(), studentId))
+            .filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED || application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED)
+            .sorted(Comparator.comparing(Application::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+            .map(Application::getApplicationId)
+            .findFirst()
+            .orElse(null);
     }
 
     private WorkspaceEvaluationResponse toTeacherWorkspaceEvaluationResponse(ProjectMember member) {

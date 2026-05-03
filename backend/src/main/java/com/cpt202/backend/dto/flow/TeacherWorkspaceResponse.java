@@ -37,6 +37,7 @@ public record TeacherWorkspaceResponse(
     public record MemberWorkspaceCard(
         Long id,
         Long memberId,
+        Long applicationId,
         Long studentId,
         String studentNo,
         String studentName,

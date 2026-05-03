@@ -24,6 +24,22 @@
 
 ---
 
+## 0. 必读：核心业务流程图
+
+所有参与这个项目的同学，尤其是负责学生申请、教师申请处理、征集志愿、Workspace、管理员控制台的同学，都应该先看下面两份流程图文档。
+
+- 通俗版：`workflow/ApplicationFlow/application_state_machine_readable_flowcharts.md`
+- 技术版：`workflow/ApplicationFlow/application_state_machine_flowcharts.md`
+
+建议阅读顺序：
+
+1. 先看通俗版，理解学生端、教师端、管理员端分别点了什么按钮，页面会跳到哪里，状态会怎么变。
+2. 再看技术版，理解数据库里的 `ApplicationStatus`、展示用的 `ApplicationPhase`、普通志愿、征集志愿、录取后退出之间的状态机关系。
+
+这两份文档是当前项目最核心的业务地图。以后改申请流、offer、面试、征集志愿、退出项目、Workspace 成员关系之前，先对照这两份图确认自己改的是哪条状态转移，不要只凭页面文案或单个接口猜业务规则。
+
+---
+
 ## 1. 如果你以前没写过全栈，先这样理解这个项目
 
 ### 1.1 这不是传统模板式 MVC，而是“前后端分离 + 分层后端”
@@ -150,17 +166,17 @@ npm run dev
 
 下面这张表是新人最该先看的表。
 
-| Module | 负责内容 | 前端主要目录 | 后端主要目录 |
-| --- | --- | --- | --- |
-| Module 1 | 登录、注册、账号认证、找回密码 | `frontend/cpt202-frontend/src/views/module1/` | `backend/src/main/java/com/cpt202/backend/module1/` |
-| Module 2 | Dashboard、Profile、学生/教师个人资料 | `frontend/cpt202-frontend/src/views/module2/` | `backend/src/main/java/com/cpt202/backend/module2/` |
-| Module 3 | 项目大厅、BrowseProjects、收藏 | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
-| Module 4 | 学生端正式申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
-| Module 5 | 教师端主申请处理、offer / reject | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
-| Module 6 | 教师端辅助工具：发布项目、面试安排、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
-| Module 7 | 第二轮征集志愿 / second round 规则 | 目前没有独立 `views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
-| Module 8 | Workspace、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
-| Module 9 | 管理员后台、全局策略、管理员治理 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
+| Module | 负责人 | 负责内容 | 前端主要目录 | 后端主要目录 |
+| --- | --- | --- | --- | --- |
+| Module 1 | cj | 登录、注册、账号认证、找回密码 | `frontend/cpt202-frontend/src/views/module1/` | `backend/src/main/java/com/cpt202/backend/module1/` |
+| Module 2 | 胡 | Dashboard、Profile、学生/教师个人资料 | `frontend/cpt202-frontend/src/views/module2/` | `backend/src/main/java/com/cpt202/backend/module2/` |
+| Module 3 | lby | 项目大厅、BrowseProjects、收藏 | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
+| Module 4 | hao | 学生端正式申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
+| Module 5 | 徐 | 教师端主申请处理、offer / reject | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
+| Module 6 | lly | 教师端辅助工具：发布项目、面试安排、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
+| Module 7 | 黄金龙 | 第二轮征集志愿 / second round 规则 | 目前没有独立 `views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
+| Module 8 | 邹嘉豪 | Workspace、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
+| Module 9 | bce | 管理员后台、全局策略、管理员治理 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
 
 ### 重要理解
 
