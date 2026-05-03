@@ -4,6 +4,8 @@ import api from '@/lib/api'
 const dashboard = ref({})
 const operationLogs = ref([])
 const specialRequests = ref([])
+const qaProjects = ref([])
+const projectQuestions = ref([])
 
 export function useAdminDashboard() {
   async function fetchDashboard() {
@@ -30,6 +32,26 @@ export function useAdminDashboard() {
 
   async function moderateQaPost(postId, payload) {
     return api.post(`/admin/qa/posts/${postId}/moderate`, payload)
+  }
+
+  async function fetchQaProjects() {
+    const response = await api.get('/admin/projects/qa')
+    qaProjects.value = response.data?.data || []
+    return qaProjects.value
+  }
+
+  async function fetchProjectQuestions(projectCode) {
+    if (!projectCode) {
+      projectQuestions.value = []
+      return projectQuestions.value
+    }
+    const response = await api.get(`/admin/projects/${encodeURIComponent(projectCode)}/questions`)
+    projectQuestions.value = response.data?.data || []
+    return projectQuestions.value
+  }
+
+  async function hideProjectQuestion(projectCode, questionId) {
+    return api.patch(`/admin/projects/${encodeURIComponent(projectCode)}/questions/${questionId}/hide`)
   }
 
   async function publishEmergencyNotice(payload) {
@@ -60,12 +82,17 @@ export function useAdminDashboard() {
     dashboard,
     operationLogs,
     specialRequests,
+    qaProjects,
+    projectQuestions,
     fetchDashboard,
     deleteAccount,
     initializeSecondRound,
     toggleBlindRecruiting,
     updateRecommendationPolicy,
     moderateQaPost,
+    fetchQaProjects,
+    fetchProjectQuestions,
+    hideProjectQuestion,
     publishEmergencyNotice,
     fetchOperationLogs,
     fetchSpecialRequests,

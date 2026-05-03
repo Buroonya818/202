@@ -2,6 +2,8 @@ package com.cpt202.backend.module9.service;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.AdminDashboardResponse;
+import com.cpt202.backend.dto.admin.AdminProjectQaProjectResponse;
+import com.cpt202.backend.dto.admin.AdminProjectQuestionResponse;
 import com.cpt202.backend.dto.admin.OperationLogResponse;
 import com.cpt202.backend.dto.admin.QaModerationRequest;
 import com.cpt202.backend.dto.admin.SpecialRequestResponse;
@@ -11,6 +13,7 @@ import com.cpt202.backend.entity.EmergencyNotice;
 import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.entity.ProjectQuestion;
 import com.cpt202.backend.entity.QaPost;
 import com.cpt202.backend.entity.SpecialProjectRequest;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -28,16 +31,18 @@ import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
 import com.cpt202.backend.repository.OperationLogRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.QaPostRepository;
 import com.cpt202.backend.repository.SpecialProjectRequestRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
-import com.cpt202.backend.service.ApplicationMembershipSupportService;
-import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +62,7 @@ public class AdminPolicyService {
 
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
+    private final ProjectQuestionRepository projectQuestionRepository;
     private final ApplicationRepository applicationRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
@@ -71,6 +77,7 @@ public class AdminPolicyService {
     public AdminPolicyService(
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
+        ProjectQuestionRepository projectQuestionRepository,
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
@@ -84,6 +91,7 @@ public class AdminPolicyService {
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
+        this.projectQuestionRepository = projectQuestionRepository;
         this.applicationRepository = applicationRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
@@ -355,6 +363,59 @@ public class AdminPolicyService {
     }
 
     @Transactional(readOnly = true)
+    public Result<List<AdminProjectQaProjectResponse>> getProjectQaProjects() {
+        List<ProjectQuestion> questions = projectQuestionRepository.findAll();
+        Map<String, Long> questionCounts = new LinkedHashMap<>();
+        Map<String, Long> hiddenCounts = new LinkedHashMap<>();
+        for (ProjectQuestion question : questions) {
+            questionCounts.merge(question.getProjectCode(), 1L, Long::sum);
+            if (Boolean.TRUE.equals(question.getHidden())) {
+                hiddenCounts.merge(question.getProjectCode(), 1L, Long::sum);
+            }
+        }
+
+        List<AdminProjectQaProjectResponse> projects = projectRepository.findAll().stream()
+            .sorted(Comparator
+                .comparing(Project::getTitle, Comparator.nullsLast(String::compareToIgnoreCase))
+                .thenComparing(Project::getProjectCode, Comparator.nullsLast(String::compareTo)))
+            .map(project -> AdminProjectQaProjectResponse.builder()
+                .projectCode(project.getProjectCode())
+                .title(project.getTitle())
+                .teacherName(project.getTeacher() == null ? "" : project.getTeacher().getName())
+                .questionCount(questionCounts.getOrDefault(project.getProjectCode(), 0L))
+                .hiddenQuestionCount(hiddenCounts.getOrDefault(project.getProjectCode(), 0L))
+                .build())
+            .toList();
+        return Result.success("Project Q&A projects fetched", projects);
+    }
+
+    @Transactional(readOnly = true)
+    public Result<List<AdminProjectQuestionResponse>> getProjectQuestionsForAdmin(String projectCode) {
+        if (!projectRepository.existsById(projectCode)) {
+            return Result.failure(404, "Project not found");
+        }
+
+        List<AdminProjectQuestionResponse> questions = projectQuestionRepository.findByProjectCodeOrderByCreatedAtDesc(projectCode).stream()
+            .map(this::toAdminProjectQuestion)
+            .toList();
+        return Result.success("Project Q&A fetched", questions);
+    }
+
+    @Transactional
+    public Result<Void> hideProjectQuestion(String projectCode, Long questionId) {
+        if (!projectRepository.existsById(projectCode)) {
+            return Result.failure(404, "Project not found");
+        }
+
+        ProjectQuestion question = projectQuestionRepository.findById(questionId)
+            .filter(item -> projectCode.equals(item.getProjectCode()))
+            .orElseThrow(() -> new IllegalArgumentException("Question not found"));
+        question.setHidden(true);
+        projectQuestionRepository.save(question);
+        return Result.success("Project Q&A item hidden", null);
+    }
+
+    @Transactional(readOnly = true)
     public Result<List<OperationLogResponse>> getOperationLogs() {
         return Result.success(
             "Operation logs fetched",
@@ -486,6 +547,20 @@ public class AdminPolicyService {
             .reportCount(post.getReportCount())
             .masked(Boolean.TRUE.equals(post.getMasked()))
             .updatedAt(post.getUpdatedAt())
+            .build();
+    }
+
+    private AdminProjectQuestionResponse toAdminProjectQuestion(ProjectQuestion question) {
+        return AdminProjectQuestionResponse.builder()
+            .id(question.getQuestionId())
+            .projectCode(question.getProjectCode())
+            .question(question.getQuestion())
+            .answer(question.getAnswer())
+            .studentName(question.getStudentName())
+            .teacherName(question.getTeacherName())
+            .createdAt(question.getCreatedAt())
+            .answeredAt(question.getAnsweredAt())
+            .hidden(Boolean.TRUE.equals(question.getHidden()))
             .build();
     }
 

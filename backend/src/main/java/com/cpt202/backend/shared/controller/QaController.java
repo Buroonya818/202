@@ -1,10 +1,10 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.shared.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.qa.QaPostRequest;
 import com.cpt202.backend.dto.qa.QaPostResponse;
 import com.cpt202.backend.dto.qa.QaReportRequest;
-import com.cpt202.backend.service.QaService;
+import com.cpt202.backend.shared.service.QaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;

@@ -8,7 +8,7 @@ import com.cpt202.backend.entity.EmergencyNotice;
 import com.cpt202.backend.enums.NoticeSeverity;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
-import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;

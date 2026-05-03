@@ -1,0 +1,137 @@
+package com.cpt202.backend.module4.service;
+
+import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
+import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.Student;
+import com.cpt202.backend.entity.SystemPolicySettings;
+import com.cpt202.backend.entity.Teacher;
+import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.RecommendationPolicy;
+import com.cpt202.backend.module7.service.SecondRoundCollectionService;
+import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.SystemPolicySettingsRepository;
+import com.cpt202.backend.shared.service.ActionRateLimitService;
+import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
+import com.cpt202.backend.shared.service.OperationLogService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class StudentApplicationServiceSecondRoundDelegationTest {
+
+    @Test
+    void shouldDelegateSecondRoundSubmissionWriteToModule7() {
+        Long accountId = 101L;
+        Long studentId = 202L;
+        String resumeUrl = "/uploads/resumes/second-round.pdf";
+
+        Student student = Student.builder()
+            .studentId(studentId)
+            .name("Second Round Student")
+            .resumeLinks(List.of(resumeUrl))
+            .build();
+        Account account = Account.builder()
+            .accountId(accountId)
+            .identity(AccountIdentity.STUDENT)
+            .student(student)
+            .isActive(true)
+            .build();
+        Teacher teacher = Teacher.builder()
+            .teacherId(303L)
+            .name("Second Round Teacher")
+            .build();
+        Project project = Project.builder()
+            .projectCode("PROJ-SECOND")
+            .title("Second Round Project")
+            .teacher(teacher)
+            .capacity(2)
+            .currentMembers(0)
+            .secondRoundRequested(true)
+            .build();
+        SystemPolicySettings settings = SystemPolicySettings.builder()
+            .settingsId(1L)
+            .secondRoundEnabled(true)
+            .secondRoundInitializedAt(LocalDateTime.now().minusMinutes(5))
+            .recommendationPolicy(RecommendationPolicy.DEFAULT)
+            .build();
+        SubmitApplicationRequest request = new SubmitApplicationRequest();
+        request.setProjectCode(project.getProjectCode());
+        request.setSelectedResumeUrl(resumeUrl);
+        request.setMotivation("I want to use my second-round preference for this project.");
+        request.setGroupLeaderRequest(false);
+
+        AccountRepository accountRepository = mock(AccountRepository.class);
+        ProjectRepository projectRepository = mock(ProjectRepository.class);
+        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        ProjectMemberRepository projectMemberRepository = mock(ProjectMemberRepository.class);
+        SystemPolicySettingsRepository settingsRepository = mock(SystemPolicySettingsRepository.class);
+        ActionRateLimitService actionRateLimitService = mock(ActionRateLimitService.class);
+        OperationLogService operationLogService = mock(OperationLogService.class);
+        ApplicationMembershipSupportService membershipSupportService = mock(ApplicationMembershipSupportService.class);
+        SecondRoundCollectionService secondRoundCollectionService = mock(SecondRoundCollectionService.class);
+        ApplicationPhaseResolver applicationPhaseResolver = mock(ApplicationPhaseResolver.class);
+
+        when(accountRepository.findById(accountId)).thenReturn(Optional.of(account));
+        when(applicationRepository.existsByStudentStudentIdAndStatus(studentId, ApplicationStatus.ACCEPTED)).thenReturn(false);
+        when(settingsRepository.findAll()).thenReturn(List.of(settings));
+        when(projectRepository.findById(project.getProjectCode())).thenReturn(Optional.of(project));
+        when(applicationRepository.findByStudentStudentId(studentId)).thenReturn(List.of());
+        when(projectMemberRepository.findByStudentStudentId(studentId)).thenReturn(List.of());
+        when(secondRoundCollectionService.isSecondRoundActive(settings, true)).thenReturn(true);
+        Result<Void> delegatedResult = Result.success("Application submitted", null);
+        when(secondRoundCollectionService.submitStudentSecondRoundApplication(
+            eq(accountId),
+            same(student),
+            same(project),
+            same(request),
+            anyList()
+        )).thenReturn(delegatedResult);
+
+        StudentApplicationService service = new StudentApplicationService(
+            accountRepository,
+            projectRepository,
+            applicationRepository,
+            projectMemberRepository,
+            settingsRepository,
+            actionRateLimitService,
+            operationLogService,
+            membershipSupportService,
+            secondRoundCollectionService,
+            applicationPhaseResolver
+        );
+
+        Result<Void> result = service.submitApplication(accountId, request);
+
+        assertThat(result).isSameAs(delegatedResult);
+        verify(secondRoundCollectionService).submitStudentSecondRoundApplication(
+            eq(accountId),
+            same(student),
+            same(project),
+            same(request),
+            anyList()
+        );
+        verify(applicationRepository, never()).save(any(Application.class));
+    }
+}

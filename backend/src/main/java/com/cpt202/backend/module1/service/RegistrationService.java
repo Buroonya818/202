@@ -10,7 +10,7 @@ import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.TeacherRepository;
-import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -5,7 +5,7 @@ import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.StudentMessagesResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
-import com.cpt202.backend.service.FlowNotificationService;
+import com.cpt202.backend.shared.service.FlowNotificationService;
 import org.springframework.stereotype.Service;
 
 @Service

@@ -1,4 +1,4 @@
-package com.cpt202.backend.service;
+package com.cpt202.backend.shared.service;
 
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.enums.ApplicationPhase;

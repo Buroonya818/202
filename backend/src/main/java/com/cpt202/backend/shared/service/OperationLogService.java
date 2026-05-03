@@ -1,4 +1,4 @@
-package com.cpt202.backend.service;
+package com.cpt202.backend.shared.service;
 
 import com.cpt202.backend.dto.admin.OperationLogResponse;
 import com.cpt202.backend.entity.Account;

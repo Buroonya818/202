@@ -59,7 +59,7 @@ const menuItems = computed(() => [
   { label: isChinese.value ? '账号管理' : 'Accounts', path: '/admin/accounts', icon: UserFilled },
   { label: isChinese.value ? '二轮征集' : 'Second Round', path: '/admin/second-round', icon: SwitchButton },
   { label: isChinese.value ? '盲审设置' : 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
-  { label: isChinese.value ? '问答审核' : 'Q&A Moderation', path: '/admin/qa-moderation', icon: Connection },
+  { label: isChinese.value ? '项目问答' : 'Project Q&A', path: '/admin/qa-moderation', icon: Connection },
   { label: isChinese.value ? '推荐策略' : 'Recommendation', path: '/admin/recommendation', icon: Promotion },
   { label: isChinese.value ? '特殊请求' : 'Special Requests', path: '/admin/special-requests', icon: Bell },
   { label: isChinese.value ? '全局日志' : 'Operation Logs', path: '/admin/logs', icon: Document },

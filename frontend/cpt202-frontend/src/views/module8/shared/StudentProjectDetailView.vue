@@ -176,6 +176,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import api from '@/lib/api'
+import { apiErrorMessage, ensureApiSuccess } from '@/lib/result'
 import ProjectOutcomePanel from '@/components/ProjectOutcomePanel.vue'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 
@@ -283,14 +284,14 @@ async function fetchProjectDetail() {
 
   try {
     const response = await api.get(`/flow/student/projects/${route.params.projectCode}`)
-    project.value = response.data?.data || response.data || null
+    project.value = ensureApiSuccess(response) || null
     if (project.value) {
       saveProjectToSession(project.value)
     }
   } catch (error) {
     if (!project.value) {
       project.value = null
-      ElMessage.error(error.response?.data?.message || 'Failed to load project detail.')
+      ElMessage.error(apiErrorMessage(error, 'Failed to load project detail.'))
     }
   } finally {
     loading.value = false
@@ -332,7 +333,7 @@ function primeAnswerDrafts() {
 async function fetchProjectQa() {
   try {
     const response = await api.get(`/flow/student/projects/${route.params.projectCode}/questions`)
-    qaList.value = response.data?.data || response.data || []
+    qaList.value = ensureApiSuccess(response) || []
     saveQaToSession()
   } catch {
     loadQaFromSession()
@@ -355,15 +356,16 @@ async function submitQuestion() {
   submittingQuestion.value = true
 
   try {
-    await api.post(`/flow/student/projects/${route.params.projectCode}/questions`, {
+    const response = await api.post(`/flow/student/projects/${route.params.projectCode}/questions`, {
       question: questionText
     })
+    ensureApiSuccess(response)
 
     ElMessage.success('Question submitted.')
     newQuestion.value = ''
     await fetchProjectQa()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to submit question.')
+    ElMessage.error(apiErrorMessage(error, 'Failed to submit question.'))
   } finally {
     submittingQuestion.value = false
   }
@@ -383,15 +385,16 @@ async function submitAnswer(item) {
   submittingAnswers[item.id] = true
 
   try {
-    await api.post(`/flow/teacher/projects/${route.params.projectCode}/questions/${item.id}/answer`, {
+    const response = await api.post(`/flow/teacher/projects/${route.params.projectCode}/questions/${item.id}/answer`, {
       answer: answerText
     })
+    ensureApiSuccess(response)
 
     ElMessage.success('Answer submitted.')
     answerDrafts[item.id] = ''
     await fetchProjectQa()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to submit answer.')
+    ElMessage.error(apiErrorMessage(error, 'Failed to submit answer.'))
   } finally {
     submittingAnswers[item.id] = false
   }

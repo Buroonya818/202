@@ -24,10 +24,10 @@ import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
-import com.cpt202.backend.service.ActionRateLimitService;
-import com.cpt202.backend.service.ApplicationPhaseResolver;
-import com.cpt202.backend.service.ApplicationMembershipSupportService;
-import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.shared.service.ActionRateLimitService;
+import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
+import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -162,6 +162,16 @@ public class StudentApplicationService {
             return Result.failure(400, "Motivation must be fewer than 150 words");
         }
 
+        if (secondRoundMode) {
+            return secondRoundCollectionService.submitStudentSecondRoundApplication(
+                accountId,
+                student,
+                project,
+                request,
+                existingApplications
+            );
+        }
+
         Application application = Application.builder()
             .project(project)
             .teacher(project.getTeacher())
@@ -172,7 +182,7 @@ public class StudentApplicationService {
             .selectedResumeUrl(request.getSelectedResumeUrl().trim())
             .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
             .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
-            .secondRoundApplication(secondRoundMode)
+            .secondRoundApplication(false)
             .build();
         applicationRepository.save(application);
         logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application", null, null);

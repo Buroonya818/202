@@ -48,6 +48,25 @@ There is no active `PROJECT_OUTCOME`, `PAST_SHOWCASE`, or `SHOWCASE_ENTRY` table
 
 The old unique constraint on `APPLICATION(student_id, project_code)` is intentionally dropped by `LegacySchemaPatch`, because the flow now needs separate historical/current applications such as withdrawn records and second-round records.
 
+## Project Detail Q&A Contract
+
+`PROJECT_QUESTION` is the approved project-detail Q&A table. Students ask questions from a concrete project detail page, the project supervisor answers, and normal student/teacher project-detail reads return only non-hidden rows.
+
+Important `PROJECT_QUESTION` fields:
+
+- `question_id`
+- `project_code`
+- `student_account_id`
+- `student_name`
+- `question`
+- `answer`
+- `teacher_name`
+- `hidden`: boolean admin-hide flag, default `false`; when `true`, the row remains stored and visible to admin project-Q&A management but disappears from normal project-detail Q&A lists.
+- `created_at`
+- `answered_at`
+
+`QA_POST` is still the separate legacy Support/forum-style table and should not be treated as the official project-detail Q&A model.
+
 ## Workspace Outcome Contract
 
 The current completed design is the simple single-outcome model:

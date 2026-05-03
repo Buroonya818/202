@@ -271,6 +271,7 @@ Module 拆分的目标是产品和业务归属清晰，不是数据库归属拆�
 
 - BrowseProjects quick apply 调用 Module 4 创建申请。
 - second-round mode 和 one-preference 规则调用 Module 7。
+- second-round application creation/write 委托 Module 7，public path 仍然是 `/api/flow/student/applications`。
 - 接受 offer 后的 membership side effect 调用 shared `ApplicationMembershipSupportService`。
 
 ### Module 5：教师主申请处理
@@ -369,6 +370,7 @@ Module 拆分的目标是产品和业务归属清晰，不是数据库归属拆�
 - 管理员初始化 second-round 时，实际状态变更逻辑由 Module 7 执行
 - 学生 second-round eligibility
 - 学生 one-preference 规则
+- student second-round application creation/write delegated from Module 4
 - BrowseProjects 使用的 second-round 项目可见性判断
 - vacancy count
 - 教师 direct acceptance of second-round applications
@@ -501,17 +503,17 @@ Module 拆分的目标是产品和业务归属清晰，不是数据库归属拆�
 
 下面这些区域目前有意保持 shared，或者还没有正式归给某个 Module：
 
-- `backend/src/main/java/com/cpt202/backend/controller/FlowNotificationController.java`
-- `backend/src/main/java/com/cpt202/backend/controller/NoticeController.java`
-- `backend/src/main/java/com/cpt202/backend/controller/QaController.java`
-- `backend/src/main/java/com/cpt202/backend/controller/SpecialProjectRequestController.java`
-- `backend/src/main/java/com/cpt202/backend/service/ActionRateLimitService.java`
-- `backend/src/main/java/com/cpt202/backend/service/ApplicationMembershipSupportService.java`
-- `backend/src/main/java/com/cpt202/backend/service/ApplicationPhaseResolver.java`
-- `backend/src/main/java/com/cpt202/backend/service/FlowNotificationService.java`
-- `backend/src/main/java/com/cpt202/backend/service/OperationLogService.java`
-- `backend/src/main/java/com/cpt202/backend/service/QaService.java`
-- `backend/src/main/java/com/cpt202/backend/service/SpecialProjectRequestService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/controller/FlowNotificationController.java`
+- `backend/src/main/java/com/cpt202/backend/shared/controller/NoticeController.java`
+- `backend/src/main/java/com/cpt202/backend/shared/controller/QaController.java`
+- `backend/src/main/java/com/cpt202/backend/shared/controller/SpecialProjectRequestController.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/ActionRateLimitService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/ApplicationMembershipSupportService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/ApplicationPhaseResolver.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/FlowNotificationService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/OperationLogService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/QaService.java`
+- `backend/src/main/java/com/cpt202/backend/shared/service/SpecialProjectRequestService.java`
 - `frontend/cpt202-frontend/src/views/StudentSupportView.vue`
 - `frontend/cpt202-frontend/src/views/TeacherSupportView.vue`
 - `frontend/cpt202-frontend/src/views/StudentSettingsView.vue`
@@ -585,8 +587,9 @@ CPT202-Group-Work/
 |       |-- module7/                  # 黄金龙, second round
 |       |-- module8/                  # 邹嘉豪, Workspace/detail/showcase
 |       |-- module9/                  # bce, admin
-|       |-- controller/               # shared/root controllers
-|       |-- service/                  # shared/root services
+|       |-- shared/
+|       |   |-- controller/            # shared consumer/support controllers
+|       |   `-- service/               # TRUE_SHARED/support services
 |       |-- entity/                   # shared database entities
 |       |-- repository/               # shared repositories
 |       |-- dto/                      # shared DTOs
@@ -635,7 +638,7 @@ frontend route -> Vue view -> API call -> backend controller -> backend service 
 - 前端路由：`frontend/cpt202-frontend/src/router/index.js`
 - 前端 API client：`frontend/cpt202-frontend/src/lib/api.js`
 - 后端模块包：`backend/src/main/java/com/cpt202/backend/moduleX/`
-- 后端 shared support：`backend/src/main/java/com/cpt202/backend/service/`
+- 后端 shared support：`backend/src/main/java/com/cpt202/backend/shared/service/`
 - 数据库结构地图：`ai_memory/database_structure_current.md`
 - 当前交接板：`ai_memory/short_term.md`
 

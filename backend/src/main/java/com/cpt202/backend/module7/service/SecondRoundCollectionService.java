@@ -1,14 +1,17 @@
 package com.cpt202.backend.module7.service;
 
 import com.cpt202.backend.dto.Result;
+import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
@@ -16,9 +19,12 @@ import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
-import com.cpt202.backend.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -41,6 +47,7 @@ public class SecondRoundCollectionService {
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
+    private final OperationLogService operationLogService;
 
     public SecondRoundCollectionService(
         AccountRepository accountRepository,
@@ -48,7 +55,8 @@ public class SecondRoundCollectionService {
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
-        ApplicationMembershipSupportService applicationMembershipSupportService
+        ApplicationMembershipSupportService applicationMembershipSupportService,
+        OperationLogService operationLogService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -56,6 +64,7 @@ public class SecondRoundCollectionService {
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
+        this.operationLogService = operationLogService;
     }
 
     @Transactional
@@ -161,6 +170,36 @@ public class SecondRoundCollectionService {
         return null;
     }
 
+    @Transactional
+    public Result<Void> submitStudentSecondRoundApplication(
+        Long actorAccountId,
+        Student student,
+        Project project,
+        SubmitApplicationRequest request,
+        List<Application> existingApplications
+    ) {
+        String validationMessage = validateStudentSecondRoundSubmission(project, existingApplications);
+        if (validationMessage != null) {
+            return Result.failure(400, validationMessage);
+        }
+
+        Application application = Application.builder()
+            .project(project)
+            .teacher(project.getTeacher())
+            .student(student)
+            .applyTime(LocalDateTime.now())
+            .status(ApplicationStatus.PENDING)
+            .coverLetter(request.getMotivation().trim())
+            .selectedResumeUrl(request.getSelectedResumeUrl().trim())
+            .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
+            .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
+            .secondRoundApplication(true)
+            .build();
+        applicationRepository.save(application);
+        logFlowEvent(actorAccountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted a second-round application");
+        return Result.success("Application submitted", null);
+    }
+
     public void acceptSecondRoundApplication(Application application) {
         application.setStatus(ApplicationStatus.ACCEPTED);
         application.setWaitingRank(null);
@@ -185,5 +224,25 @@ public class SecondRoundCollectionService {
         return systemPolicySettingsRepository.findAll().stream()
             .findFirst()
             .orElseGet(() -> systemPolicySettingsRepository.save(SystemPolicySettings.builder().recommendationPolicy(RecommendationPolicy.DEFAULT).build()));
+    }
+
+    private void logFlowEvent(
+        Long actorAccountId,
+        String actionType,
+        Application application,
+        Project project,
+        String description
+    ) {
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("applicationId", application.getApplicationId());
+        metadata.put("projectCode", project.getProjectCode());
+        metadata.put("projectTitle", project.getTitle());
+        metadata.put("teacherId", application.getTeacher().getTeacherId());
+        metadata.put("teacherName", application.getTeacher().getName());
+        metadata.put("studentId", application.getStudent().getStudentId());
+        metadata.put("studentName", application.getStudent().getName());
+        metadata.put("selectedSlot", null);
+        metadata.put("interviewSlots", application.getInterviewSlots());
+        operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
     }
 }

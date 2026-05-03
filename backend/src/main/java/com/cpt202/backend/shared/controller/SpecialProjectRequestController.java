@@ -1,9 +1,9 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.shared.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.special.SpecialProjectRequestCreateRequest;
 import com.cpt202.backend.dto.special.SpecialProjectRequestResponse;
-import com.cpt202.backend.service.SpecialProjectRequestService;
+import com.cpt202.backend.shared.service.SpecialProjectRequestService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;

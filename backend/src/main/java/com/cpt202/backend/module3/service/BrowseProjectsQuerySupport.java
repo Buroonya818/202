@@ -22,7 +22,7 @@ import com.cpt202.backend.repository.FavoriteProjectRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
-import com.cpt202.backend.service.ApplicationPhaseResolver;
+import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import com.cpt202.backend.util.ResumeMetadataUtils;
 import java.time.LocalDateTime;
 import java.util.Collection;

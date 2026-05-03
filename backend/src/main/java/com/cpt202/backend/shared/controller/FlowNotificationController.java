@@ -1,8 +1,8 @@
-package com.cpt202.backend.controller;
+package com.cpt202.backend.shared.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.FlowNotificationResponse;
-import com.cpt202.backend.service.FlowNotificationService;
+import com.cpt202.backend.shared.service.FlowNotificationService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

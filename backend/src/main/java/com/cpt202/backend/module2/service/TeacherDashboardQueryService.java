@@ -17,7 +17,7 @@ import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
-import com.cpt202.backend.service.ApplicationPhaseResolver;
+import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;

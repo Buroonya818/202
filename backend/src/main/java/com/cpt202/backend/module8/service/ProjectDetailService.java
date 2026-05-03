@@ -85,7 +85,7 @@ public class ProjectDetailService {
 
     @Transactional(readOnly = true)
     public Result<List<ProjectQuestionResponse>> getProjectQuestions(String projectCode) {
-        List<ProjectQuestionResponse> responses = projectQuestionRepository.findByProjectCodeOrderByCreatedAtDesc(projectCode).stream()
+        List<ProjectQuestionResponse> responses = projectQuestionRepository.findVisibleByProjectCodeOrderByCreatedAtDesc(projectCode).stream()
             .map(q -> ProjectQuestionResponse.builder()
                 .id(q.getQuestionId())
                 .question(q.getQuestion())

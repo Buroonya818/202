@@ -31,6 +31,10 @@ public class LegacySchemaPatch {
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
         jdbcTemplate.execute("update system_policy_settings set student_population_target = 4000 where student_population_target is null");
+
+        applyIfMissing("PROJECT_QUESTION", "HIDDEN", "alter table project_question add column hidden boolean default false");
+        jdbcTemplate.execute("update project_question set hidden = false where hidden is null");
+        applySilently("alter table project_question alter column hidden set not null", "Ensured PROJECT_QUESTION.HIDDEN is not null");
     }
 
     private void applyIfMissing(String tableName, String columnName, String sql) {

@@ -5,6 +5,8 @@ import com.cpt202.backend.dto.admin.AdminDashboardResponse;
 import com.cpt202.backend.dto.admin.BlindRecruitingToggleRequest;
 import com.cpt202.backend.dto.admin.EmergencyNoticePublishRequest;
 import com.cpt202.backend.dto.admin.EmergencyNoticeResponse;
+import com.cpt202.backend.dto.admin.AdminProjectQaProjectResponse;
+import com.cpt202.backend.dto.admin.AdminProjectQuestionResponse;
 import com.cpt202.backend.dto.admin.OperationLogResponse;
 import com.cpt202.backend.dto.admin.QaModerationRequest;
 import com.cpt202.backend.dto.admin.RecommendationPolicyRequest;
@@ -12,7 +14,7 @@ import com.cpt202.backend.dto.admin.SpecialRequestDecisionRequest;
 import com.cpt202.backend.dto.admin.SpecialRequestResponse;
 import com.cpt202.backend.module9.service.AdminPolicyService;
 import com.cpt202.backend.module9.service.EmergencyNoticeService;
-import com.cpt202.backend.service.SpecialProjectRequestService;
+import com.cpt202.backend.shared.service.SpecialProjectRequestService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -21,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -83,6 +86,31 @@ public class AdminController {
     ) {
         ensureAdmin(request);
         return adminPolicyService.moderateQaPost(postId, body);
+    }
+
+    @GetMapping("/projects/qa")
+    public Result<List<AdminProjectQaProjectResponse>> getProjectQaProjects(HttpServletRequest request) {
+        ensureAdmin(request);
+        return adminPolicyService.getProjectQaProjects();
+    }
+
+    @GetMapping("/projects/{projectCode}/questions")
+    public Result<List<AdminProjectQuestionResponse>> getProjectQuestionsForAdmin(
+        HttpServletRequest request,
+        @PathVariable String projectCode
+    ) {
+        ensureAdmin(request);
+        return adminPolicyService.getProjectQuestionsForAdmin(projectCode);
+    }
+
+    @PatchMapping("/projects/{projectCode}/questions/{questionId}/hide")
+    public Result<Void> hideProjectQuestion(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @PathVariable Long questionId
+    ) {
+        ensureAdmin(request);
+        return adminPolicyService.hideProjectQuestion(projectCode, questionId);
     }
 
     @PostMapping("/emergency-notices")

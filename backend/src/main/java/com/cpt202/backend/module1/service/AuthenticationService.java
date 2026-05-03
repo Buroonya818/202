@@ -7,7 +7,7 @@ import com.cpt202.backend.dto.auth.UserInfoResponseDTO;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.module2.service.ProfileService;
 import com.cpt202.backend.repository.AccountRepository;
-import com.cpt202.backend.service.OperationLogService;
+import com.cpt202.backend.shared.service.OperationLogService;
 import com.cpt202.backend.util.JwtUtils;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
