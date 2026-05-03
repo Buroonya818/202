@@ -2,3 +2,4 @@ node_modules/
 _local_artifacts/
 .claude/
 /.vscode/
+backend/data/appdb.*

@@ -9,7 +9,7 @@ This file captures the current backend database shape after the Workspace final-
 - Entity definitions: `backend/src/main/java/com/cpt202/backend/entity/`
 - Enums: `backend/src/main/java/com/cpt202/backend/enums/`
 - Flow logic: module-owned controllers/services under `backend/src/main/java/com/cpt202/backend/module*/`, plus TRUE_SHARED support services under `backend/src/main/java/com/cpt202/backend/shared/service/`
-- Runtime database: `backend/data/appdb.mv.db`
+- Runtime database path: `backend/data/appdb.mv.db` when the backend is run locally. This file is generated runtime data and is ignored by Git.
 - Config: `backend/src/main/resources/application.yml`
 
 Root `database.md` and `database_schema.md` are historical references. They are not authoritative for the current table set, constraints, or status semantics.
@@ -20,6 +20,7 @@ Root `database.md` and `database_schema.md` are historical references. They are 
 - JPA mode: `spring.jpa.hibernate.ddl-auto=update`
 - Seed reset: `app.seed.reset-on-startup=true`
 - Legacy patches run at startup in `LegacySchemaPatch`.
+- `backend/data/.gitkeep` preserves the data directory in Git; `backend/data/appdb.*` files are local generated state.
 
 Current cleanup behavior:
 
