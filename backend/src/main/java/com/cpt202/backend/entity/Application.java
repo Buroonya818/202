@@ -87,9 +87,6 @@ public class Application {
     @Column(name = "offer_expire_at")
     private LocalDateTime offerExpireAt;
 
-    @Column(name = "waiting_rank")
-    private Integer waitingRank;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "assigned_role", length = 20)
     private ProjectMemberRole assignedRole;

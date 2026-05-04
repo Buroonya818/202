@@ -119,7 +119,6 @@ public record StudentDashboardResponse(
         Boolean interviewAccepted,
         String interviewMode,
         String interviewLocationOrLink,
-        Integer waitingRank,
         boolean secondRoundApplication,
         String withdrawnDisplayType,
         String exitRequestStatus,

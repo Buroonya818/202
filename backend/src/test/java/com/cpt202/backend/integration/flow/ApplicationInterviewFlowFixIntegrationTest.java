@@ -2,8 +2,10 @@ package com.cpt202.backend.integration.flow;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,6 +42,9 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private AccountRepository accountRepository;
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
 
     @Autowired
     private ProjectRepository projectRepository;
@@ -127,6 +132,44 @@ class ApplicationInterviewFlowFixIntegrationTest {
             )
         );
         assertBusinessSuccess(ownerOfferResult);
+    }
+
+    @Test
+    @DisplayName("Teacher waitlist requests stay rejected without exposing waitlist rank state")
+    void shouldRejectTeacherWaitlistRequestWithoutWaitlistRankState() throws Exception {
+        String studentToken = loginAndGetToken("li.hua24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("li.hua24"),
+            "Waitlist retirement regression"
+        );
+
+        JsonNode waitlistResult = postJson(
+            "/api/flow/teacher/offers",
+            teacherToken,
+            Map.of(
+                "projectCode", projectCode,
+                "waitlistApplicationIds", List.of(applicationId)
+            )
+        );
+        assertBusinessFailure(waitlistResult, 400, "Waiting list is not supported in the current workflow");
+
+        ApplicationStatus status = applicationRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId))
+            .getStatus();
+        assertThat(status).isEqualTo(ApplicationStatus.PENDING);
+
+        JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
+        JsonNode teacherApplication = findApplicationById(teacherDashboard.path("data").path("applications"), applicationId);
+        assertThat(teacherApplication.has("waitingRank")).isFalse();
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode studentApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+        assertThat(studentApplication.has("waitingRank")).isFalse();
     }
 
     @Test

@@ -463,7 +463,6 @@ public class WorkspaceService {
             acceptedApplication.setStatus(ApplicationStatus.WITHDRAWN);
             acceptedApplication.setWithdrawnAt(LocalDateTime.now());
             acceptedApplication.setOfferExpireAt(null);
-            acceptedApplication.setWaitingRank(null);
             acceptedApplication.setNote(WITHDRAWN_AFTER_APPROVED_EXIT);
             applicationRepository.save(acceptedApplication);
 

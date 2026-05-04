@@ -35,8 +35,7 @@ public record TeacherDashboardResponse(
     public record TeacherFlowSummary(
         int totalApplications,
         int totalOffers,
-        int totalAccepted,
-        int totalWaitlisted
+        int totalAccepted
     ) {}
 
     @Builder
@@ -56,8 +55,7 @@ public record TeacherDashboardResponse(
         boolean secondRoundRequested,
         LocalDateTime secondRoundRequestedAt,
         int offerLimit,
-        int activeOfferCount,
-        int waitlistCount
+        int activeOfferCount
     ) {}
 
     @Builder
@@ -69,7 +67,6 @@ public record TeacherDashboardResponse(
         ApplicationStatus status,
         boolean visibleInProcessingList,
         ProjectMemberRole assignedRole,
-        Integer waitingRank,
         LocalDateTime offerExpireAt,
         LocalDateTime applyTime,
         StudentCard student,

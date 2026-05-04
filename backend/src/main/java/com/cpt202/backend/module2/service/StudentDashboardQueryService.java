@@ -406,7 +406,6 @@ public class StudentDashboardQueryService {
             .interviewAccepted(application.getInterviewAccepted())
             .interviewMode(application.getInterviewMode())
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
-            .waitingRank(application.getWaitingRank())
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
@@ -445,7 +444,6 @@ public class StudentDashboardQueryService {
         for (Application application : expiredApplications) {
             application.setStatus(ApplicationStatus.REJECTED);
             application.setOfferExpireAt(null);
-            application.setWaitingRank(null);
         }
         applicationRepository.saveAll(expiredApplications);
     }

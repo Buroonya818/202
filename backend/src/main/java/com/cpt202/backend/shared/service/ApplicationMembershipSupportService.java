@@ -48,7 +48,6 @@ public class ApplicationMembershipSupportService {
             if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
                 application.setStatus(ApplicationStatus.REJECTED);
                 application.setOfferExpireAt(null);
-                application.setWaitingRank(null);
                 application.setInterviewSlots(null);
                 application.setSelectedInterviewSlot(null);
                 application.setInterviewAccepted(null);

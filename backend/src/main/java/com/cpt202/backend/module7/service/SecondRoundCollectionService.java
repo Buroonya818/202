@@ -101,7 +101,6 @@ public class SecondRoundCollectionService {
             application.setStatus(ApplicationStatus.WITHDRAWN);
             application.setWithdrawnAt(now);
             application.setOfferExpireAt(null);
-            application.setWaitingRank(null);
             application.setInterviewSlots(null);
             application.setSelectedInterviewSlot(null);
             application.setInterviewAccepted(null);
@@ -221,7 +220,6 @@ public class SecondRoundCollectionService {
 
     public void acceptSecondRoundApplication(Application application) {
         application.setStatus(ApplicationStatus.ACCEPTED);
-        application.setWaitingRank(null);
         application.setOfferExpireAt(null);
         applicationRepository.save(application);
         applicationMembershipSupportService.acceptApplicationIntoMembership(application);

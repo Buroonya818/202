@@ -176,7 +176,6 @@ public class TeacherApplicationDecisionService {
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
-                application.setWaitingRank(null);
                 application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", application.getSelectedInterviewSlot(), null);
             }
@@ -195,7 +194,6 @@ public class TeacherApplicationDecisionService {
                 return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
             }
             application.setStatus(ApplicationStatus.REJECTED);
-            application.setWaitingRank(null);
             application.setOfferExpireAt(null);
             logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", application.getSelectedInterviewSlot(), null);
         }
@@ -237,7 +235,6 @@ public class TeacherApplicationDecisionService {
         for (Application application : expiredApplications) {
             application.setStatus(ApplicationStatus.REJECTED);
             application.setOfferExpireAt(null);
-            application.setWaitingRank(null);
         }
         applicationRepository.saveAll(expiredApplications);
     }

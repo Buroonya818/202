@@ -29,6 +29,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` backfills `PROJECT_CLOSURE.poster_publication_state` from old local H2 `PROJECT_CLOSURE.poster_publish_decision` and `PROJECT_CLOSURE.poster_published` columns when they still exist, then drops those old double-boolean publication columns.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
+- `LegacySchemaPatch` drops retired waitlist storage if it is still present in a local H2 file: `APPLICATION.waiting_rank`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
 - `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/closure/profile rows behind.
 
@@ -73,6 +74,11 @@ Retired local H2 columns:
 
 - `APPLICATION.selected_resume_ref`
 - `APPLICATION.motivation`
+- `APPLICATION.waiting_rank`
+
+## Retired Waitlist Contract
+
+The old waiting-list feature is retired. `APPLICATION.waiting_rank` is no longer an active entity field or DTO field. Teacher batch decision requests that include `waitlistApplicationIds` are still rejected with `Waiting list is not supported in the current workflow` so old clients receive a clear failure instead of silently changing application state.
 
 ## Application Form Question Contract
 

@@ -108,7 +108,6 @@ public class TeacherDashboardQueryService {
                     .totalApplications(applications.size())
                     .totalOffers((int) allVisibleApplications.stream().filter(this::isActiveOffer).count())
                     .totalAccepted((int) allVisibleApplications.stream().filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED).count())
-                    .totalWaitlisted(0)
                     .build()
             )
             .policy(
@@ -149,7 +148,6 @@ public class TeacherDashboardQueryService {
             .secondRoundRequestedAt(project.getSecondRoundRequestedAt())
             .offerLimit(calculateOfferLimit(project.getCapacity()))
             .activeOfferCount((int) applications.stream().filter(this::isActiveOffer).count())
-            .waitlistCount(0)
             .build();
     }
 
@@ -169,7 +167,6 @@ public class TeacherDashboardQueryService {
             .status(application.getStatus())
             .visibleInProcessingList(isTeacherProcessingListVisible(application))
             .assignedRole(application.getAssignedRole())
-            .waitingRank(application.getWaitingRank())
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
             .selectedResumeUrl(application.getSelectedResumeUrl())
@@ -227,7 +224,6 @@ public class TeacherDashboardQueryService {
         for (Application application : expiredApplications) {
             application.setStatus(ApplicationStatus.REJECTED);
             application.setOfferExpireAt(null);
-            application.setWaitingRank(null);
         }
         applicationRepository.saveAll(expiredApplications);
     }

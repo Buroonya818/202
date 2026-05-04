@@ -127,7 +127,7 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h3>Offers & Waiting List</h3>
+            <h3>Offers</h3>
             <p>Track final decisions and respond before deadlines.</p>
           </div>
         </div>
