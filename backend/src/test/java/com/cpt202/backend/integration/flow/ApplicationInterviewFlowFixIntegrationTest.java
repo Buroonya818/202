@@ -1,15 +1,20 @@
 package com.cpt202.backend.integration.flow;
 
 import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.SystemPolicySettings;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -48,6 +53,9 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private SystemPolicySettingsRepository settingsRepository;
 
     @Test
     @DisplayName("学生提交申请后教师应能在处理列表和通知中心收到申请")
@@ -170,6 +178,58 @@ class ApplicationInterviewFlowFixIntegrationTest {
         JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
         JsonNode studentApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
         assertThat(studentApplication.has("waitingRank")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Second-round applications persist enum round and skip teacher interview scheduling")
+    void shouldPersistSecondRoundRoundAndSkipTeacherInterviewScheduling() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        openSecondRoundForProject(projectCode);
+
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Second-round application round enum regression"
+        );
+
+        Application savedApplication = applicationRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId));
+        assertThat(savedApplication.getApplicationRound()).isEqualTo(ApplicationRound.SECOND_ROUND);
+        assertThat(savedApplication.getInterviewSlots()).isNull();
+
+        JsonNode singleInviteResult = postJson(
+            "/api/flow/teacher/applications/" + applicationId + "/interview",
+            teacherToken,
+            Map.of("slots", List.of("2026-05-07 10:00:00", "2026-05-07 10:30:00"))
+        );
+        assertBusinessFailure(singleInviteResult, 400, "Second-round applications skip the interview stage");
+
+        JsonNode batchScheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/second-round-skip",
+                "slots", List.of("2026-05-07 10:00:00", "2026-05-07 10:30:00")
+            )
+        );
+        assertBusinessSuccess(batchScheduleResult);
+
+        Application afterSchedule = applicationRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId));
+        assertThat(afterSchedule.getApplicationRound()).isEqualTo(ApplicationRound.SECOND_ROUND);
+        assertThat(afterSchedule.getInterviewSlots()).isNull();
+        assertThat(afterSchedule.getInterviewMode()).isNull();
+        assertThat(afterSchedule.getInterviewLocationOrLink()).isNull();
+
+        JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
+        JsonNode teacherApplication = findApplicationById(teacherDashboard.path("data").path("applications"), applicationId);
+        assertThat(teacherApplication.path("secondRoundApplication").asBoolean()).isTrue();
+        assertThat(teacherApplication.path("phase").asText()).isEqualTo("SUBMITTED");
     }
 
     @Test
@@ -585,6 +645,25 @@ class ApplicationInterviewFlowFixIntegrationTest {
             .map(Project::getProjectCode)
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("No available project found for " + teacherUsername));
+    }
+
+    private void openSecondRoundForProject(String projectCode) {
+        SystemPolicySettings settings = settingsRepository.findAll().stream()
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("System policy settings not found"));
+        settings.setSecondRoundEnabled(true);
+        settings.setSecondRoundInitializedAt(LocalDateTime.now().minusMinutes(5));
+        settingsRepository.saveAndFlush(settings);
+
+        Project project = projectRepository.findById(projectCode)
+            .orElseThrow(() -> new IllegalStateException("Project not found: " + projectCode));
+        int currentMembers = project.getCurrentMembers() == null ? 0 : project.getCurrentMembers();
+        if (project.getCapacity() == null || project.getCapacity() <= currentMembers) {
+            project.setCapacity(currentMembers + 1);
+        }
+        project.setSecondRoundRequested(true);
+        project.setSecondRoundRequestedAt(LocalDateTime.now().minusMinutes(1));
+        projectRepository.saveAndFlush(project);
     }
 
     private String resumeUrlOf(String studentUsername) {

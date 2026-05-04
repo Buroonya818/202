@@ -1,8 +1,8 @@
 # Current Database Structure
 
-Last verified: 2026-05-04
+Last verified: 2026-05-05
 
-This file captures the current backend database shape after Pass 6 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 4 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -30,6 +30,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
 - `LegacySchemaPatch` drops retired waitlist storage if it is still present in a local H2 file: `APPLICATION.waiting_rank`.
+- `LegacySchemaPatch` backfills `APPLICATION.application_round` from old local H2 `APPLICATION.second_round_application`, defaults null/false values to `NORMAL`, maps true values to `SECOND_ROUND`, then drops the old boolean column.
 - `LegacySchemaPatch` drops retired teacher contact duplicates if they are still present in a local H2 file: `TEACHER.email` and `TEACHER.phone`.
 - `LegacySchemaPatch` drops retired student resume-link storage if it is still present in a local H2 file: `STUDENT.resume_links`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
@@ -98,17 +99,21 @@ Retired local H2 columns:
 
 `APPLICATION` stores the active normal and second-round application payload:
 
+- `application_round`: enum/string `NORMAL` or `SECOND_ROUND`; this is the only active persisted round marker.
 - `selected_resume_url`: application-time snapshot of the selected resume file URL used for preview/download. Submit flows require this URL to exist in `STUDENT.resume_metadata` at submission time.
 - `selected_resume_label`: human-readable resume filename/name shown in student application cards and teacher candidate review. Submit flows prefer the request label and fall back to a URL-derived filename.
 - `cover_letter`: application reason/motivation text.
 
 The frontend/backend request transport still uses a field named `motivation`, but it is persisted as `APPLICATION.cover_letter`.
 
+DTO response JSON may still expose `secondRoundApplication` as a temporary compatibility field, but it is derived from `application_round`; there is no active database boolean.
+
 Retired local H2 columns:
 
 - `APPLICATION.selected_resume_ref`
 - `APPLICATION.motivation`
 - `APPLICATION.waiting_rank`
+- `APPLICATION.second_round_application`
 
 ## Retired Waitlist Contract
 
@@ -248,6 +253,7 @@ Do not put future completed-project display fields into `PROJECT` by default. If
 
 ## Status Enums To Preserve
 
+- `ApplicationRound`: `NORMAL`, `SECOND_ROUND`
 - `ApplicationStatus`: `PENDING`, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`
 - `ProjectMemberStatus`: `ACTIVE`, `PENDING_TERMINATION`
 - `ProjectClosureStatus`: `OPEN`, `EVALUATION_OPEN`, `COMPLETED`

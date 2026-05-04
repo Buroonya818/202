@@ -12,6 +12,7 @@ import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
@@ -95,7 +96,7 @@ public class SecondRoundCollectionService {
         projectMemberRepository.saveAll(expiredTerminationRequests);
 
         List<Application> closedOrdinaryApplications = applicationRepository.findAll().stream()
-            .filter(application -> !Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .filter(application -> application.getApplicationRound() != ApplicationRound.SECOND_ROUND)
             .filter(application -> Set.of(ApplicationStatus.PENDING, ApplicationStatus.PROVISIONAL_ACCEPTED).contains(application.getStatus()))
             .toList();
         for (Application application : closedOrdinaryApplications) {
@@ -174,7 +175,7 @@ public class SecondRoundCollectionService {
         if (!isEligibleSecondRoundProject(project)) {
             return "This project is not open for second-round selection";
         }
-        if (existingApplications.stream().anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()))) {
+        if (existingApplications.stream().anyMatch(application -> application.getApplicationRound() == ApplicationRound.SECOND_ROUND)) {
             return "Students can only submit one second-round preference";
         }
         return null;
@@ -214,7 +215,7 @@ public class SecondRoundCollectionService {
             .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
             .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
             .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
-            .secondRoundApplication(true)
+            .applicationRound(ApplicationRound.SECOND_ROUND)
             .build();
         applicationRepository.save(application);
         saveQuestionAnswers(application, projectQuestions, request);

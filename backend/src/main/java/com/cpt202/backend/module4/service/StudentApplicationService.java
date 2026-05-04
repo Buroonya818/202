@@ -16,6 +16,7 @@ import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
@@ -202,7 +203,7 @@ public class StudentApplicationService {
             .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
             .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
             .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
-            .secondRoundApplication(false)
+            .applicationRound(ApplicationRound.NORMAL)
             .build();
         applicationRepository.save(application);
         saveQuestionAnswers(application, projectQuestions, request);
@@ -355,7 +356,7 @@ public class StudentApplicationService {
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
         boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
         boolean secondRoundChanceUsed = applications.stream()
-            .anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()));
+            .anyMatch(application -> application.getApplicationRound() == ApplicationRound.SECOND_ROUND);
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
 
         return new StudentApplicationReadSnapshot(
@@ -418,7 +419,7 @@ public class StudentApplicationService {
             .interviewAccepted(application.getInterviewAccepted())
             .interviewMode(application.getInterviewMode())
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
-            .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
             .offerExpireAt(application.getOfferExpireAt())

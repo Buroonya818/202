@@ -2,6 +2,7 @@ package com.cpt202.backend.shared.service;
 
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.enums.ApplicationPhase;
+import com.cpt202.backend.enums.ApplicationRound;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +24,7 @@ public class ApplicationPhaseResolver {
     }
 
     private ApplicationPhase resolvePending(Application application) {
-        if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+        if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
             return ApplicationPhase.SUBMITTED;
         }
         List<String> interviewSlots = application.getInterviewSlots();

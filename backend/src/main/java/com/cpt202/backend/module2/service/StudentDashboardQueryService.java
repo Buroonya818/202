@@ -12,6 +12,7 @@ import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
@@ -190,7 +191,7 @@ public class StudentDashboardQueryService {
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
         boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
         boolean secondRoundChanceUsed = applications.stream()
-            .anyMatch(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()));
+            .anyMatch(application -> application.getApplicationRound() == ApplicationRound.SECOND_ROUND);
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
 
         return new StudentFlowSnapshot(
@@ -406,7 +407,7 @@ public class StudentDashboardQueryService {
             .interviewAccepted(application.getInterviewAccepted())
             .interviewMode(application.getInterviewMode())
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
-            .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
             .offerExpireAt(application.getOfferExpireAt())

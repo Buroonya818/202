@@ -2,6 +2,7 @@ package com.cpt202.backend.shared.service;
 
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.enums.ApplicationPhase;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,7 @@ class ApplicationPhaseResolverTest {
         assertThat(resolver.resolve(Application.builder()
             .status(ApplicationStatus.PENDING)
             .interviewSlots(List.of("2026-05-03 10:00:00"))
-            .secondRoundApplication(true)
+            .applicationRound(ApplicationRound.SECOND_ROUND)
             .build()))
             .isEqualTo(ApplicationPhase.SUBMITTED);
     }

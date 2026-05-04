@@ -27,6 +27,10 @@ public class LegacySchemaPatch {
 
         applyIfMissing("APPLICATION", "INTERVIEW_MODE", "alter table application add column interview_mode varchar(20)");
         applyIfMissing("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application add column interview_location_or_link varchar(500)");
+        applyIfMissing("APPLICATION", "APPLICATION_ROUND", "alter table application add column application_round varchar(20)");
+        backfillApplicationRound();
+        applySilently("update application set application_round = 'NORMAL' where application_round is null", "Ensured APPLICATION.APPLICATION_ROUND has defaults");
+        applySilently("alter table application alter column application_round set not null", "Ensured APPLICATION.APPLICATION_ROUND is not null");
         dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
@@ -60,6 +64,7 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "SELECTED_RESUME_REF", "alter table application drop column selected_resume_ref");
         dropColumnIfExists("APPLICATION", "MOTIVATION", "alter table application drop column motivation");
         dropColumnIfExists("APPLICATION", "WAITING_RANK", "alter table application drop column waiting_rank");
+        dropColumnIfExists("APPLICATION", "SECOND_ROUND_APPLICATION", "alter table application drop column second_round_application");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
         dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
@@ -164,6 +169,24 @@ public class LegacySchemaPatch {
                 likesCondition,
                 excellentCondition
             ), "Backfilled PROJECT_SHOWCASE_PROFILE from legacy PROJECT showcase columns");
+    }
+
+    private void backfillApplicationRound() {
+        if (!tableExists("APPLICATION")
+            || !columnExists("APPLICATION", "APPLICATION_ROUND")
+            || !columnExists("APPLICATION", "SECOND_ROUND_APPLICATION")) {
+            return;
+        }
+
+        applySilently("""
+            update application
+            set application_round =
+                case
+                    when coalesce(second_round_application, false) = true then 'SECOND_ROUND'
+                    else 'NORMAL'
+                end
+            where application_round is null
+            """, "Backfilled APPLICATION.APPLICATION_ROUND from legacy second-round boolean");
     }
 
     private boolean tableExists(String tableName) {

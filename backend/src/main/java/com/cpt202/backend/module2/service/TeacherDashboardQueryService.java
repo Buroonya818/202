@@ -9,6 +9,7 @@ import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -178,7 +179,7 @@ public class TeacherDashboardQueryService {
             .interviewAccepted(application.getInterviewAccepted())
             .interviewMode(application.getInterviewMode())
             .interviewLocationOrLink(application.getInterviewLocationOrLink())
-            .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
+            .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .note(application.getNote())
             .additionalQuestionAnswers(toAdditionalQuestionAnswers(application))

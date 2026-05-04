@@ -9,6 +9,7 @@ import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
@@ -211,6 +212,7 @@ class ApplicationQuestionFlowIntegrationTest {
         ));
 
         Application savedApplication = onlyApplication();
+        assertThat(savedApplication.getApplicationRound()).isEqualTo(ApplicationRound.NORMAL);
         List<ApplicationQuestionAnswer> answers = applicationQuestionAnswerRepository
             .findByApplicationApplicationIdOrderByQuestionSortOrderAsc(savedApplication.getApplicationId());
         assertThat(answers)
@@ -225,6 +227,7 @@ class ApplicationQuestionFlowIntegrationTest {
 
         JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
         JsonNode teacherApplication = onlyApplicationCard(teacherDashboard);
+        assertThat(teacherApplication.path("secondRoundApplication").asBoolean()).isFalse();
         assertThat(teacherApplication.path("additionalQuestionAnswers").findValuesAsText("question"))
             .containsExactly(INTEREST_QUESTION, EXPERIENCE_QUESTION);
         assertThat(teacherApplication.path("additionalQuestionAnswers").findValuesAsText("answer"))

@@ -9,6 +9,7 @@ import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
@@ -55,7 +56,7 @@ public class TeacherApplicationDecisionService {
     public Result<Void> inviteInterview(Long accountId, Long applicationId, InterviewInviteRequest request) {
         Teacher teacher = getTeacherByAccount(accountId);
         Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-        if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+        if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
             return Result.failure(400, "Second-round applications skip the interview stage");
         }
         String slotValidationMessage = validateInterviewSlotRequest(request.getSlots());
@@ -100,7 +101,7 @@ public class TeacherApplicationDecisionService {
 
         for (Long applicationId : applicationIds) {
             Application application = getTeacherOwnedApplication(teacher.getTeacherId(), applicationId);
-            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+            if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
                 continue;
             }
             String processingStateMessage = validateTeacherProcessingState(application, "be scheduled again");
@@ -168,10 +169,10 @@ public class TeacherApplicationDecisionService {
             if (processingStateMessage != null) {
                 return Result.failure(400, processingStateMessage);
             }
-            if (!Boolean.TRUE.equals(application.getSecondRoundApplication()) && !Boolean.TRUE.equals(application.getInterviewAccepted())) {
+            if (application.getApplicationRound() != ApplicationRound.SECOND_ROUND && !Boolean.TRUE.equals(application.getInterviewAccepted())) {
                 return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
             }
-            if (Boolean.TRUE.equals(application.getSecondRoundApplication())) {
+            if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
                 secondRoundCollectionService.acceptSecondRoundApplication(application);
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
             } else {

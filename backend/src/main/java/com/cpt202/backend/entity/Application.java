@@ -1,6 +1,7 @@
 package com.cpt202.backend.entity;
 
 import com.cpt202.backend.config.JpaConverterJson;
+import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import jakarta.persistence.Column;
@@ -92,8 +93,9 @@ public class Application {
     private ProjectMemberRole assignedRole;
 
     @Builder.Default
-    @Column(name = "second_round_application", nullable = false)
-    private Boolean secondRoundApplication = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "application_round", nullable = false, length = 20)
+    private ApplicationRound applicationRound = ApplicationRound.NORMAL;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_code", nullable = false)
@@ -130,8 +132,8 @@ public class Application {
         if (assignedRole == null) {
             assignedRole = ProjectMemberRole.MEMBER;
         }
-        if (secondRoundApplication == null) {
-            secondRoundApplication = false;
+        if (applicationRound == null) {
+            applicationRound = ApplicationRound.NORMAL;
         }
     }
 }
