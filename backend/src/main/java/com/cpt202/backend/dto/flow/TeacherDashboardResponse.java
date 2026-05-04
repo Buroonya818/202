@@ -55,9 +55,6 @@ public record TeacherDashboardResponse(
         Integer currentMembers,
         boolean secondRoundRequested,
         LocalDateTime secondRoundRequestedAt,
-        Long delegatedReviewerAccountId,
-        String delegatedReviewerName,
-        List<ReviewerOption> reviewerOptions,
         int offerLimit,
         int activeOfferCount,
         int waitlistCount
@@ -108,10 +105,4 @@ public record TeacherDashboardResponse(
         String profileSummary
     ) {}
 
-    @Builder
-    public record ReviewerOption(
-        Long accountId,
-        String displayName,
-        String role
-    ) {}
 }

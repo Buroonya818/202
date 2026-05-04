@@ -66,8 +66,7 @@ public record AdminDashboardResponse(
         int currentMembers,
         int vacancies,
         boolean secondRoundRequested,
-        LocalDateTime secondRoundRequestedAt,
-        String delegatedReviewerName
+        LocalDateTime secondRoundRequestedAt
     ) {}
 
     @Builder

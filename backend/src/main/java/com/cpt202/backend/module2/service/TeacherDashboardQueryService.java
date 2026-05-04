@@ -6,7 +6,6 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.Project;
-import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
@@ -16,7 +15,6 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
-import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
@@ -41,7 +39,6 @@ public class TeacherDashboardQueryService {
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
-    private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ApplicationPhaseResolver applicationPhaseResolver;
 
@@ -50,7 +47,6 @@ public class TeacherDashboardQueryService {
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
-        ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ApplicationPhaseResolver applicationPhaseResolver
     ) {
@@ -58,7 +54,6 @@ public class TeacherDashboardQueryService {
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
-        this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.applicationPhaseResolver = applicationPhaseResolver;
     }
@@ -152,9 +147,6 @@ public class TeacherDashboardQueryService {
             .currentMembers(project.getCurrentMembers())
             .secondRoundRequested(Boolean.TRUE.equals(project.getSecondRoundRequested()))
             .secondRoundRequestedAt(project.getSecondRoundRequestedAt())
-            .delegatedReviewerAccountId(project.getDelegatedReviewerAccountId())
-            .delegatedReviewerName(resolveAccountDisplayName(project.getDelegatedReviewerAccountId()))
-            .reviewerOptions(buildReviewerOptions(project))
             .offerLimit(calculateOfferLimit(project.getCapacity()))
             .activeOfferCount((int) applications.stream().filter(this::isActiveOffer).count())
             .waitlistCount(0)
@@ -222,19 +214,6 @@ public class TeacherDashboardQueryService {
         );
     }
 
-    private List<TeacherDashboardResponse.ReviewerOption> buildReviewerOptions(Project project) {
-        return projectMemberRepository.findByProjectProjectCode(project.getProjectCode()).stream()
-            .map(ProjectMember::getStudent)
-            .map(student -> accountRepository.findByStudentStudentId(student.getStudentId()).orElse(null))
-            .filter(Objects::nonNull)
-            .map(account -> TeacherDashboardResponse.ReviewerOption.builder()
-                .accountId(account.getAccountId())
-                .displayName(account.getStudent().getName())
-                .role("ACCEPTED_STUDENT")
-                .build())
-            .toList();
-    }
-
     private void expireOverdueOffers(List<Application> applications) {
         LocalDateTime now = LocalDateTime.now();
         List<Application> expiredApplications = applications.stream()
@@ -293,26 +272,6 @@ public class TeacherDashboardQueryService {
         }
         String normalized = value.trim();
         return normalized.isEmpty() ? null : normalized;
-    }
-
-    private String resolveAccountDisplayName(Long accountId) {
-        if (accountId == null) {
-            return null;
-        }
-        return accountRepository.findById(accountId).map(this::resolveActorName).orElse(null);
-    }
-
-    private String resolveActorName(Account account) {
-        if (account == null) {
-            return "System";
-        }
-        if (account.getTeacher() != null && !isBlank(account.getTeacher().getName())) {
-            return account.getTeacher().getName();
-        }
-        if (account.getStudent() != null && !isBlank(account.getStudent().getName())) {
-            return account.getStudent().getName();
-        }
-        return account.getUsername();
     }
 
     private boolean containsIgnoreCase(String source, String needle) {

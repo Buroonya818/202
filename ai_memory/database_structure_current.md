@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-04
 
-This file captures the current backend database shape after Pass 4 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 5 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -28,6 +28,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
+- `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
 - `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/closure/profile rows behind.
 
 ## Current Tables
@@ -185,6 +186,12 @@ Display behavior:
 - Capacity/status: `capacity`, `current_members`, `ra_positions`, `status`
 - Second round: `second_round_requested`, `second_round_requested_at`
 - Owner/audit: `teacher_id`, `created_at`, `updated_at`, `version`
+
+Retired delegated reviewer behavior:
+
+- `PROJECT.delegated_reviewer_account_id` is no longer an active entity field or database contract.
+- Teacher application decisions are owner-only: only the project supervisor can issue offers/rejections through Module 5.
+- Module 2 teacher dashboard project cards and Module 9 admin vacancy project cards no longer expose delegated reviewer fields. The old student delegated-review compatibility response remains empty because there is no delegated reviewer source field.
 
 `PROJECT_SHOWCASE_PROFILE` is the Module 8 Past Showcase display extension:
 

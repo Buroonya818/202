@@ -94,9 +94,6 @@ public class Project {
     @Column(name = "second_round_requested_at")
     private LocalDateTime secondRoundRequestedAt;
 
-    @Column(name = "delegated_reviewer_account_id")
-    private Long delegatedReviewerAccountId;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher teacher;

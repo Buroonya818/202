@@ -128,9 +128,8 @@ public class TeacherApplicationDecisionService {
         Project project = projectRepository.findById(request.getProjectCode())
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
         boolean teacherOwner = account.getTeacher() != null && Objects.equals(project.getTeacher().getTeacherId(), account.getTeacher().getTeacherId());
-        boolean delegatedReviewer = Objects.equals(project.getDelegatedReviewerAccountId(), accountId);
-        if (!teacherOwner && !delegatedReviewer) {
-            return Result.failure(403, "You can only manage your own delegated second-round projects");
+        if (!teacherOwner) {
+            return Result.failure(403, "Only the project supervisor can decide applications");
         }
 
         List<Application> projectApplications = applicationRepository.findByProjectProjectCode(project.getProjectCode()).stream()

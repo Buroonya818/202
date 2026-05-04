@@ -462,7 +462,6 @@ public class AdminPolicyService {
             .vacancies(Math.max(0, capacity - currentMembers))
             .secondRoundRequested(Boolean.TRUE.equals(project.getSecondRoundRequested()))
             .secondRoundRequestedAt(project.getSecondRoundRequestedAt())
-            .delegatedReviewerName(resolveAccountDisplayName(project.getDelegatedReviewerAccountId()))
             .build();
     }
 
@@ -531,19 +530,6 @@ public class AdminPolicyService {
             return false;
         }
         return availableProjects.stream().allMatch(project -> vacancyCount(project) == 0);
-    }
-
-    private String resolveAccountDisplayName(Long accountId) {
-        if (accountId == null) {
-            return null;
-        }
-        return accountRepository.findById(accountId)
-            .map(account -> {
-                if (account.getStudent() != null) return account.getStudent().getName();
-                if (account.getTeacher() != null) return account.getTeacher().getName();
-                return account.getUsername();
-            })
-            .orElse(null);
     }
 
     private String buildDeletedUsername(Long accountId) {

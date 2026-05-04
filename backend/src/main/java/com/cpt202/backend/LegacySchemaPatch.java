@@ -46,6 +46,7 @@ public class LegacySchemaPatch {
         dropColumnIfExists("PROJECT", "ACADEMIC_YEAR", "alter table project drop column academic_year");
         dropColumnIfExists("PROJECT", "LIKES_COUNT", "alter table project drop column likes_count");
         dropColumnIfExists("PROJECT", "IS_EXCELLENT", "alter table project drop column is_excellent");
+        dropColumnIfExists("PROJECT", "DELEGATED_REVIEWER_ACCOUNT_ID", "alter table project drop column delegated_reviewer_account_id");
         dropTableIfExists("PROJECT_ARTIFACT", "drop table project_artifact");
         dropColumnIfExists("APPLICATION", "SPECIAL_APPROVAL", "alter table application drop column special_approval");
         dropColumnIfExists("APPLICATION", "SPECIAL_REQUEST_ID", "alter table application drop column special_request_id");

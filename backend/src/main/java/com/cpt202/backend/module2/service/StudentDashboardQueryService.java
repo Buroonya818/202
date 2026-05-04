@@ -429,34 +429,7 @@ public class StudentDashboardQueryService {
     }
 
     private List<StudentDashboardResponse.DelegatedReviewProject> buildDelegatedReviewProjects(Long accountId) {
-        return projectRepository.findAll().stream()
-            .filter(project -> Objects.equals(project.getDelegatedReviewerAccountId(), accountId))
-            .map(project -> StudentDashboardResponse.DelegatedReviewProject.builder()
-                .projectCode(project.getProjectCode())
-                .projectTitle(project.getTitle())
-                .applications(
-                    applicationRepository.findByProjectProjectCode(project.getProjectCode()).stream()
-                        .filter(application -> Boolean.TRUE.equals(application.getSecondRoundApplication()))
-                        .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
-                        .sorted(applicationRecencyComparator())
-                        .map(application -> StudentDashboardResponse.DelegatedApplicationCard.builder()
-                            .applicationId(application.getApplicationId())
-                            .studentId(application.getStudent().getStudentId())
-                            .studentName(application.getStudent().getName())
-                            .department(application.getStudent().getDepartment())
-                            .major(application.getStudent().getMajor())
-                            .grade(application.getStudent().getGrade())
-                            .selectedResumeUrl(application.getSelectedResumeUrl())
-                            .selectedResumeLabel(application.getSelectedResumeLabel())
-                            .coverLetter(application.getCoverLetter())
-                            .applyTime(application.getApplyTime())
-                            .status(application.getStatus())
-                            .build())
-                        .toList()
-                )
-                .build())
-            .filter(project -> !project.applications().isEmpty())
-            .toList();
+        return List.of();
     }
 
     private void expireOverdueOffers(List<Application> applications) {

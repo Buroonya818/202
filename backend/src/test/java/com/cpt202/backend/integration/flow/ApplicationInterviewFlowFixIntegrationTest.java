@@ -71,6 +71,80 @@ class ApplicationInterviewFlowFixIntegrationTest {
     }
 
     @Test
+    @DisplayName("Only the project owner teacher can make application decisions")
+    void shouldRestrictApplicationDecisionsToProjectOwnerTeacher() throws Exception {
+        String studentToken = loginAndGetToken("li.hua24", "Password123!");
+        String ownerTeacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String nonOwnerTeacherToken = loginAndGetToken("prof.wang", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        String selectedSlot = "2026-05-06 10:00:00";
+
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("li.hua24"),
+            "Owner-only teacher decision coverage"
+        );
+
+        JsonNode scheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            ownerTeacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/owner-only",
+                "slots", List.of(selectedSlot, "2026-05-06 10:30:00")
+            )
+        );
+        assertBusinessSuccess(scheduleResult);
+
+        JsonNode interviewResponseResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/interview-response",
+            studentToken,
+            Map.of(
+                "accepted", true,
+                "selectedSlot", selectedSlot
+            )
+        );
+        assertBusinessSuccess(interviewResponseResult);
+
+        JsonNode nonOwnerOfferResult = postJson(
+            "/api/flow/teacher/offers",
+            nonOwnerTeacherToken,
+            Map.of(
+                "projectCode", projectCode,
+                "offerApplicationIds", List.of(applicationId)
+            )
+        );
+        assertBusinessFailure(nonOwnerOfferResult, 403, "Only the project supervisor can decide applications");
+
+        JsonNode ownerOfferResult = postJson(
+            "/api/flow/teacher/offers",
+            ownerTeacherToken,
+            Map.of(
+                "projectCode", projectCode,
+                "offerApplicationIds", List.of(applicationId)
+            )
+        );
+        assertBusinessSuccess(ownerOfferResult);
+    }
+
+    @Test
+    @DisplayName("Admin dashboard no longer exposes delegated reviewer fields")
+    void shouldReadAdminDashboardWithoutDelegatedReviewerFields() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        JsonNode dashboard = getJson("/api/admin/dashboard", adminToken);
+
+        assertBusinessSuccess(dashboard);
+        JsonNode vacancyProjects = dashboard.path("data").path("vacancyProjects");
+        assertThat(vacancyProjects).isNotEmpty();
+        for (JsonNode vacancyProject : vacancyProjects) {
+            assertThat(vacancyProject.has("delegatedReviewerName")).isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("学生提交退出申请后教师应能在 Workspace 和通知中心收到申请")
     void shouldExposeTerminationRequestToTeacherWorkspaceAndNotifications() throws Exception {
         String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
@@ -393,6 +467,11 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     private void assertBusinessFailure(JsonNode response, String message) {
         assertThat(response.path("code").asInt()).isEqualTo(400);
+        assertThat(response.path("message").asText()).isEqualTo(message);
+    }
+
+    private void assertBusinessFailure(JsonNode response, int code, String message) {
+        assertThat(response.path("code").asInt()).isEqualTo(code);
         assertThat(response.path("message").asText()).isEqualTo(message);
     }
 
