@@ -35,7 +35,6 @@ public record StudentDashboardResponse(
         String studentNo,
         String contactAddress,
         List<String> skills,
-        List<String> resumeLinks,
         List<Map<String, Object>> resumeMetadata,
         String avatarUrl,
         String profileSummary,

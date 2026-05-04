@@ -14,12 +14,10 @@ import java.util.UUID;
 
 public final class ResumeMetadataUtils {
 
-    private static final String LEGACY_ID_PREFIX = "legacy-";
-
     private ResumeMetadataUtils() {
     }
 
-    public static List<Map<String, Object>> normalize(List<Map<String, Object>> metadata, List<String> links) {
+    public static List<Map<String, Object>> normalize(List<Map<String, Object>> metadata) {
         List<Map<String, Object>> normalized = new ArrayList<>();
         Set<String> knownUrls = new HashSet<>();
         boolean hasDefault = false;
@@ -32,9 +30,14 @@ public final class ResumeMetadataUtils {
                 Map<String, Object> copy = new LinkedHashMap<>(item);
                 Object urlValue = copy.get("url");
                 if (urlValue instanceof String url && !url.isBlank()) {
+                    if (knownUrls.contains(url)) {
+                        continue;
+                    }
                     knownUrls.add(url);
-                    copy.putIfAbsent("resumeId", legacyResumeId(url));
+                    copy.putIfAbsent("resumeId", resumeIdForUrl(url));
                     copy.putIfAbsent("name", filenameFromUrl(url));
+                } else {
+                    continue;
                 }
                 if (Boolean.TRUE.equals(copy.get("isDefault"))) {
                     hasDefault = true;
@@ -43,24 +46,8 @@ public final class ResumeMetadataUtils {
             }
         }
 
-        if (links != null) {
-            for (String url : links) {
-                if (url == null || url.isBlank() || knownUrls.contains(url)) {
-                    continue;
-                }
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("resumeId", legacyResumeId(url));
-                item.put("name", filenameFromUrl(url));
-                item.put("url", url);
-                item.put("uploadedAt", null);
-                item.put("size", null);
-                item.put("isDefault", !hasDefault && normalized.isEmpty());
-                normalized.add(item);
-                knownUrls.add(url);
-                if (Boolean.TRUE.equals(item.get("isDefault"))) {
-                    hasDefault = true;
-                }
-            }
+        if (!hasDefault && !normalized.isEmpty()) {
+            normalized.getFirst().put("isDefault", true);
         }
 
         return normalized;
@@ -74,12 +61,11 @@ public final class ResumeMetadataUtils {
         if (resumeId.equals(itemResumeId)) {
             return true;
         }
-        Object url = item.get("url");
-        return url instanceof String urlText && resumeId.equals(legacyResumeId(urlText));
+        return false;
     }
 
-    public static String legacyResumeId(String url) {
-        return LEGACY_ID_PREFIX + UUID.nameUUIDFromBytes(
+    private static String resumeIdForUrl(String url) {
+        return "metadata-" + UUID.nameUUIDFromBytes(
             Objects.toString(url, "").getBytes(StandardCharsets.UTF_8)
         );
     }

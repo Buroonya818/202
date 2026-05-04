@@ -590,7 +590,11 @@ class ApplicationInterviewFlowFixIntegrationTest {
     private String resumeUrlOf(String studentUsername) {
         Account studentAccount = accountRepository.findByUsernameIgnoreCase(studentUsername)
             .orElseThrow(() -> new IllegalStateException("Student account not found: " + studentUsername));
-        return studentAccount.getStudent().getResumeLinks().getFirst();
+        List<Map<String, Object>> metadata = studentAccount.getStudent().getResumeMetadata();
+        assertThat(metadata).as("seeded student resume metadata").isNotEmpty();
+        Object url = metadata.getFirst().get("url");
+        assertThat(url).isInstanceOf(String.class);
+        return (String) url;
     }
 
     private String loginAndGetToken(String loginId, String password) throws Exception {

@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -109,7 +110,7 @@ class BrowseProjectsSmokeIntegrationTest {
             .grade(StudentGrade.JUNIOR)
             .studentNo("BS-" + suffix)
             .skills(List.of("Vue", "Spring Boot"))
-            .resumeLinks(List.of(resumeUrl))
+            .resumeMetadata(List.of(resumeMetadataItem("demo-resume.pdf", resumeUrl, true)))
             .profileSummary("Student account for BrowseProjects smoke testing")
             .build());
         studentUsername = "browse.student." + suffix;
@@ -207,6 +208,30 @@ class BrowseProjectsSmokeIntegrationTest {
         JsonNode teacherApplication = onlyApplicationCard(teacherDashboard);
         assertThat(teacherApplication.path("selectedResumeUrl").asText()).isEqualTo(resumeUrl);
         assertThat(teacherApplication.path("selectedResumeLabel").asText()).isEqualTo("demo-resume.pdf");
+    }
+
+    @Test
+    @DisplayName("student quick apply rejects resume URLs outside resume metadata")
+    void shouldRejectQuickApplyWithUnknownResumeMetadataUrl() throws Exception {
+        String token = loginAndGetToken(studentUsername);
+
+        JsonNode result = postJson(
+            "/api/browse-projects/student/applications",
+            token,
+            """
+                {
+                  "projectCode": "%s",
+                  "selectedResumeUrl": "/uploads/resumes/not-in-metadata.pdf",
+                  "selectedResumeLabel": "not-in-metadata.pdf",
+                  "motivation": "This application should not accept a resume URL outside metadata.",
+                  "groupLeaderRequest": false
+                }
+                """.formatted(projectCode)
+        );
+
+        assertThat(result.path("code").asInt()).isEqualTo(400);
+        assertThat(result.path("message").asText()).isEqualTo("You must choose one of your existing resume metadata items");
+        assertThat(applicationRepository.findByProjectProjectCode(projectCode)).isEmpty();
     }
 
     @Test
@@ -312,5 +337,16 @@ class BrowseProjectsSmokeIntegrationTest {
 
     private String bearer(String token) {
         return "Bearer " + token;
+    }
+
+    private Map<String, Object> resumeMetadataItem(String name, String url, boolean isDefault) {
+        return Map.of(
+            "resumeId", UUID.randomUUID().toString(),
+            "name", name,
+            "url", url,
+            "uploadedAt", "2026-05-04T00:00:00",
+            "size", 1024L,
+            "isDefault", isDefault
+        );
     }
 }

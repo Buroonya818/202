@@ -25,6 +25,7 @@ import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.shared.service.OperationLogService;
+import com.cpt202.backend.util.ResumeMetadataUtils;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -191,6 +192,9 @@ public class SecondRoundCollectionService {
         if (validationMessage != null) {
             return Result.failure(400, validationMessage);
         }
+        if (!studentResumeMetadataContainsUrl(student, request.getSelectedResumeUrl())) {
+            return Result.failure(400, "You must choose one of your existing resume metadata items");
+        }
 
         List<ProjectApplicationQuestion> projectQuestions = projectApplicationQuestionRepository
             .findByProjectProjectCodeOrderBySortOrderAsc(project.getProjectCode());
@@ -289,6 +293,16 @@ public class SecondRoundCollectionService {
             }
         }
         return null;
+    }
+
+    private boolean studentResumeMetadataContainsUrl(Student student, String selectedResumeUrl) {
+        String normalizedUrl = normalizeNullableText(selectedResumeUrl);
+        if (normalizedUrl == null) {
+            return false;
+        }
+        return ResumeMetadataUtils.normalize(student.getResumeMetadata()).stream()
+            .map(item -> item.get("url"))
+            .anyMatch(url -> normalizedUrl.equals(url));
     }
 
     private void saveQuestionAnswers(

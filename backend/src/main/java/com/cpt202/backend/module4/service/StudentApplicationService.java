@@ -32,6 +32,7 @@ import com.cpt202.backend.shared.service.ActionRateLimitService;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.shared.service.OperationLogService;
+import com.cpt202.backend.util.ResumeMetadataUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -165,8 +166,8 @@ public class StudentApplicationService {
             return Result.failure(400, "A student can only occupy 5 normal-round application slots at once");
         }
 
-        if (student.getResumeLinks() == null || !student.getResumeLinks().contains(request.getSelectedResumeUrl())) {
-            return Result.failure(400, "You must choose one of your existing resume links");
+        if (!studentResumeMetadataContainsUrl(student, request.getSelectedResumeUrl())) {
+            return Result.failure(400, "You must choose one of your existing resume metadata items");
         }
 
         if (countWords(request.getMotivation()) >= 150) {
@@ -521,6 +522,16 @@ public class StudentApplicationService {
             return 0;
         }
         return value.trim().split("\\s+").length;
+    }
+
+    private boolean studentResumeMetadataContainsUrl(Student student, String selectedResumeUrl) {
+        String normalizedUrl = normalizeNullableText(selectedResumeUrl);
+        if (normalizedUrl == null) {
+            return false;
+        }
+        return ResumeMetadataUtils.normalize(student.getResumeMetadata()).stream()
+            .map(item -> item.get("url"))
+            .anyMatch(url -> normalizedUrl.equals(url));
     }
 
     private String resolveResumeLabel(String requestedLabel, String selectedResumeUrl) {

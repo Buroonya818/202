@@ -106,7 +106,7 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
             .grade(StudentGrade.JUNIOR)
             .studentNo("SP-" + suffix)
             .skills(List.of("Vue", "Spring Boot"))
-            .resumeLinks(List.of("/uploads/resumes/" + uniqueKeyword + ".pdf"))
+            .resumeMetadata(List.of(resumeMetadataItem(uniqueKeyword + ".pdf", "/uploads/resumes/" + uniqueKeyword + ".pdf", true)))
             .profileSummary("Student account for showcase profile boundary testing")
             .build());
         studentUsername = "showcase.student." + suffix;
@@ -241,5 +241,16 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
 
     private String bearer(String token) {
         return "Bearer " + token;
+    }
+
+    private Map<String, Object> resumeMetadataItem(String name, String url, boolean isDefault) {
+        return Map.of(
+            "resumeId", UUID.randomUUID().toString(),
+            "name", name,
+            "url", url,
+            "uploadedAt", "2026-05-04T00:00:00",
+            "size", 1024L,
+            "isDefault", isDefault
+        );
     }
 }

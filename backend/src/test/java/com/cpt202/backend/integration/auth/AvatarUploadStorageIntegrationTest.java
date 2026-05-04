@@ -1,8 +1,12 @@
 package com.cpt202.backend.integration.auth;
 
 import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.Teacher;
+import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.StudentRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -12,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,6 +26,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -49,6 +55,12 @@ class AvatarUploadStorageIntegrationTest {
 
     @Autowired
     private AccountRepository accountRepository;
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
 
     @Autowired
     private EntityManager entityManager;
@@ -137,68 +149,70 @@ class AvatarUploadStorageIntegrationTest {
     }
 
     @Test
-    @DisplayName("student resume delete persists metadata and link removal")
-    void shouldPersistStudentResumeDelete() throws Exception {
-        String token = loginAndGetToken("yuki.chen24", "Password123!");
+    @DisplayName("student resume upload stores a single metadata item without resume links")
+    void shouldPersistStudentResumeUploadAsMetadataOnly() throws Exception {
+        String username = createStudentAccount("resume.upload");
+        String token = loginAndGetToken(username, "Password123!");
 
         JsonNode uploadResponse = uploadResume(token, "student-resume.pdf");
+        assertThat(uploadResponse.path("data").has("resumeLinks")).isFalse();
+
         JsonNode resumeMetadata = uploadResponse.path("data").path("resumeMetadata");
+        assertThat(resumeMetadata).hasSize(1);
         JsonNode uploadedResume = findResumeByName(resumeMetadata, "student-resume.pdf");
-        String resumeId = uploadedResume.path("resumeId").asText();
         String resumeUrl = uploadedResume.path("url").asText();
         uploadedUrls.add(resumeUrl);
+        assertThat(uploadedResume.path("resumeId").asText()).isNotBlank();
+        assertThat(resumeUrl).startsWith("/uploads/resumes/");
+        assertThat(uploadedResume.path("uploadedAt").asText()).isNotBlank();
+        assertThat(uploadedResume.path("size").asLong()).isEqualTo(4L);
+        assertThat(uploadedResume.path("isDefault").asBoolean()).isTrue();
 
-        MvcResult result = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/auth/profile/resumes/{resumeId}", resumeId)
+        entityManager.flush();
+        entityManager.clear();
+
+        Account account = accountRepository.findByUsernameIgnoreCase(username)
+            .orElseThrow(() -> new IllegalStateException("Student account not found"));
+        assertThat(account.getStudent().getResumeMetadata()).hasSize(1);
+        assertThatThrownBy(() -> Student.class.getDeclaredField("resumeLinks")).isInstanceOf(NoSuchFieldException.class);
+    }
+
+    @Test
+    @DisplayName("student resume delete removes metadata and reassigns the default")
+    void shouldPersistStudentResumeDeleteAsMetadataOnly() throws Exception {
+        String username = createStudentAccount("resume.delete");
+        String token = loginAndGetToken(username, "Password123!");
+
+        JsonNode firstUpload = uploadResume(token, "first-resume.pdf");
+        JsonNode firstResume = findResumeByName(firstUpload.path("data").path("resumeMetadata"), "first-resume.pdf");
+        String firstResumeId = firstResume.path("resumeId").asText();
+        uploadedUrls.add(firstResume.path("url").asText());
+
+        JsonNode secondUpload = uploadResume(token, "second-resume.pdf");
+        JsonNode secondResume = findResumeByName(secondUpload.path("data").path("resumeMetadata"), "second-resume.pdf");
+        String secondResumeId = secondResume.path("resumeId").asText();
+        uploadedUrls.add(secondResume.path("url").asText());
+
+        MvcResult result = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/auth/profile/resumes/{resumeId}", firstResumeId)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token)))
             .andExpect(status().isOk())
             .andReturn();
         JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(response.path("code").asInt()).isEqualTo(200);
+        assertThat(response.path("data").has("resumeLinks")).isFalse();
+        JsonNode metadataAfterDelete = response.path("data").path("resumeMetadata");
+        assertThat(metadataAfterDelete).hasSize(1);
+        assertThat(metadataAfterDelete.get(0).path("resumeId").asText()).isEqualTo(secondResumeId);
+        assertThat(metadataAfterDelete.get(0).path("isDefault").asBoolean()).isTrue();
 
         entityManager.flush();
         entityManager.clear();
 
-        Account account = accountRepository.findByUsernameIgnoreCase("yuki.chen24")
+        Account account = accountRepository.findByUsernameIgnoreCase(username)
             .orElseThrow(() -> new IllegalStateException("Student account not found"));
-        assertThat(account.getStudent().getResumeLinks()).doesNotContain(resumeUrl);
         assertThat(account.getStudent().getResumeMetadata())
             .extracting(item -> String.valueOf(item.get("resumeId")))
-            .doesNotContain(resumeId);
-    }
-
-    @Test
-    @DisplayName("legacy resume links get delete ids and can be removed from profile")
-    void shouldDeleteLegacyResumeLinkFromProfile() throws Exception {
-        String token = loginAndGetToken("yuki.chen24", "Password123!");
-        String legacyUrl = "https://xjtlu.example.edu/resume/legacy-yuki.pdf";
-
-        Account account = accountRepository.findByUsernameIgnoreCase("yuki.chen24")
-            .orElseThrow(() -> new IllegalStateException("Student account not found"));
-        account.getStudent().setResumeLinks(List.of(legacyUrl));
-        account.getStudent().setResumeMetadata(null);
-        accountRepository.save(account);
-        entityManager.flush();
-        entityManager.clear();
-
-        MvcResult dashboardResult = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/flow/student/dashboard")
-                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
-            .andExpect(status().isOk())
-            .andReturn();
-        JsonNode dashboardResponse = objectMapper.readTree(dashboardResult.getResponse().getContentAsString());
-        JsonNode metadata = dashboardResponse.path("data").path("student").path("resumeMetadata");
-        assertThat(metadata).hasSize(1);
-        String legacyResumeId = metadata.get(0).path("resumeId").asText();
-        assertThat(legacyResumeId).isNotBlank();
-
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/auth/profile/resumes/{resumeId}", legacyResumeId)
-                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
-            .andExpect(status().isOk());
-        entityManager.flush();
-        entityManager.clear();
-
-        Account reloaded = accountRepository.findByUsernameIgnoreCase("yuki.chen24")
-            .orElseThrow(() -> new IllegalStateException("Student account not found"));
-        assertThat(reloaded.getStudent().getResumeLinks()).doesNotContain(legacyUrl);
+            .containsExactly(secondResumeId);
     }
 
     private JsonNode uploadAvatar(String token, String filename) throws Exception {
@@ -270,6 +284,29 @@ class AvatarUploadStorageIntegrationTest {
             }
         }
         throw new AssertionError("Resume metadata not found for " + filename);
+    }
+
+    private String createStudentAccount(String prefix) {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toLowerCase();
+        String username = prefix + "." + suffix;
+        Student student = studentRepository.saveAndFlush(Student.builder()
+            .name("Resume Metadata Student")
+            .department("Computer Science")
+            .major("Software Engineering")
+            .grade(StudentGrade.JUNIOR)
+            .studentNo("RM-" + suffix)
+            .skills(List.of("Java"))
+            .profileSummary("Student account for resume metadata coverage")
+            .build());
+        accountRepository.saveAndFlush(Account.builder()
+            .username(username)
+            .password(passwordEncoder.encode("Password123!"))
+            .email(username + "@example.test")
+            .identity(AccountIdentity.STUDENT)
+            .student(student)
+            .isActive(true)
+            .build());
+        return username;
     }
 
     private String loginAndGetToken(String loginId, String password) throws Exception {

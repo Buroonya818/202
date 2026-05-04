@@ -121,7 +121,7 @@ class ApplicationQuestionFlowIntegrationTest {
             .grade(StudentGrade.JUNIOR)
             .studentNo("AQ-" + suffix)
             .skills(List.of("Vue", "Spring Boot"))
-            .resumeLinks(List.of(resumeUrl))
+            .resumeMetadata(List.of(resumeMetadataItem(uniqueKeyword + ".pdf", resumeUrl, true)))
             .profileSummary("Student for application question integration coverage")
             .build());
         studentUsername = "aq.student." + suffix;
@@ -313,5 +313,16 @@ class ApplicationQuestionFlowIntegrationTest {
 
     private String bearer(String token) {
         return "Bearer " + token;
+    }
+
+    private Map<String, Object> resumeMetadataItem(String name, String url, boolean isDefault) {
+        return Map.of(
+            "resumeId", UUID.randomUUID().toString(),
+            "name", name,
+            "url", url,
+            "uploadedAt", "2026-05-04T00:00:00",
+            "size", 1024L,
+            "isDefault", isDefault
+        );
     }
 }

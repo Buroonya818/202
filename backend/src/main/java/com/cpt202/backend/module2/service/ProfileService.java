@@ -19,7 +19,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +82,7 @@ public class ProfileService {
                 .skills(student.getSkills())
                 .avatarUrl(student.getAvatarUrl())
                 .profileSummary(student.getProfileSummary())
-                .resumeLinks(student.getResumeLinks())
-                .resumeMetadata(ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks()));
+                .resumeMetadata(ResumeMetadataUtils.normalize(student.getResumeMetadata()));
         } else if (account.getIdentity() == AccountIdentity.TEACHER && account.getTeacher() != null) {
             Teacher teacher = account.getTeacher();
             builder
@@ -177,7 +175,7 @@ public class ProfileService {
         }
 
         Student student = account.getStudent();
-        List<Map<String, Object>> resumeMetadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
+        List<Map<String, Object>> resumeMetadata = ResumeMetadataUtils.normalize(student.getResumeMetadata());
         if (resumeMetadata.size() >= 5) {
             return Result.failure(400, "Maximum 5 resumes allowed");
         }
@@ -191,9 +189,6 @@ public class ProfileService {
             Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
             String publicUrl = "/uploads/resumes/" + safeName;
 
-            List<String> resumeLinks = student.getResumeLinks() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeLinks());
-            resumeLinks.add(publicUrl);
-
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("resumeId", resumeId);
             item.put("name", originalName);
@@ -203,7 +198,6 @@ public class ProfileService {
             item.put("isDefault", resumeMetadata.isEmpty());
             resumeMetadata.add(item);
 
-            student.setResumeLinks(resumeLinks);
             student.setResumeMetadata(resumeMetadata);
             studentRepository.save(student);
             operationLogService.log(accountId, "RESUME_UPLOADED", account.getUsername(), "Student resume uploaded", true, servletRequest);
@@ -222,7 +216,7 @@ public class ProfileService {
         }
 
         Student student = accountOptional.get().getStudent();
-        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
+        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata());
         if (metadata.isEmpty()) {
             return Result.failure(404, "Resume not found");
         }
@@ -241,8 +235,6 @@ public class ProfileService {
 
         metadata.remove(toDelete);
         String url = (String) toDelete.get("url");
-        List<String> resumeLinks = student.getResumeLinks() == null ? new ArrayList<>() : new ArrayList<>(student.getResumeLinks());
-        resumeLinks.remove(url);
 
         if (url != null && url.startsWith("/uploads/")) {
             try {
@@ -257,7 +249,6 @@ public class ProfileService {
             metadata.get(0).put("isDefault", true);
         }
 
-        student.setResumeLinks(resumeLinks);
         student.setResumeMetadata(metadata);
         studentRepository.save(student);
         operationLogService.log(accountId, "RESUME_DELETED", accountOptional.get().getUsername(), "Student resume deleted", true, servletRequest);
@@ -272,7 +263,7 @@ public class ProfileService {
         }
 
         Student student = accountOptional.get().getStudent();
-        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata(), student.getResumeLinks());
+        List<Map<String, Object>> metadata = ResumeMetadataUtils.normalize(student.getResumeMetadata());
         if (metadata.isEmpty()) {
             return Result.failure(404, "Resume not found");
         }
@@ -332,8 +323,7 @@ public class ProfileService {
             if (request.getContactAddress() != null) student.setContactAddress(request.getContactAddress());
             if (request.getProfileSummary() != null) student.setProfileSummary(request.getProfileSummary());
             if (request.getSkills() != null) student.setSkills(request.getSkills());
-            if (request.getResumeLinks() != null) student.setResumeLinks(request.getResumeLinks());
-            if (request.getResumeMetadata() != null) student.setResumeMetadata(request.getResumeMetadata());
+            if (request.getResumeMetadata() != null) student.setResumeMetadata(ResumeMetadataUtils.normalize(request.getResumeMetadata()));
             if (Boolean.TRUE.equals(request.getRemoveAvatar())) {
                 student.setAvatarUrl(null);
             } else if (request.getAvatarUrl() != null) {

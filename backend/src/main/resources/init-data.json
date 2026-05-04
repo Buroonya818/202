@@ -1,4 +1,4 @@
-{
+﻿{
   "students": [
     {
       "username": "kanon.zhang24",
@@ -16,8 +16,15 @@
       ],
       "profileSummary": "Turns coursework into practical prototypes.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/kanon.zhang24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/kanon.zhang24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-kanon.zhang24",
+          "name": "kanon.zhang24.pdf",
+          "url": "https://xjtlu.example.edu/resume/kanon.zhang24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -36,8 +43,15 @@
       ],
       "profileSummary": "Strong interest in data-driven research.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/li.hua24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/li.hua24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-li.hua24",
+          "name": "li.hua24.pdf",
+          "url": "https://xjtlu.example.edu/resume/li.hua24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -57,8 +71,15 @@
       ],
       "profileSummary": "Learns fast and reproduces experiments well.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/yuki.chen24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/yuki.chen24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-yuki.chen24",
+          "name": "yuki.chen24.pdf",
+          "url": "https://xjtlu.example.edu/resume/yuki.chen24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -76,8 +97,15 @@
       ],
       "profileSummary": "Looks for rigorous, high-output projects.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/ethan.li24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/ethan.li24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-ethan.li24",
+          "name": "ethan.li24.pdf",
+          "url": "https://xjtlu.example.edu/resume/ethan.li24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -96,8 +124,15 @@
       ],
       "profileSummary": "Communicates clearly in technical teams.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/mia.wang24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/mia.wang24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-mia.wang24",
+          "name": "mia.wang24.pdf",
+          "url": "https://xjtlu.example.edu/resume/mia.wang24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -117,8 +152,15 @@
       ],
       "profileSummary": "Enjoys interdisciplinary problem solving.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/aaron.zhou24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/aaron.zhou24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-aaron.zhou24",
+          "name": "aaron.zhou24.pdf",
+          "url": "https://xjtlu.example.edu/resume/aaron.zhou24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -136,8 +178,15 @@
       ],
       "profileSummary": "Validates ideas with data and demos.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/irene.sun24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/irene.sun24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-irene.sun24",
+          "name": "irene.sun24.pdf",
+          "url": "https://xjtlu.example.edu/resume/irene.sun24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -156,8 +205,15 @@
       ],
       "profileSummary": "Wants deeper research and engineering growth.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/kevin.xu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/kevin.xu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-kevin.xu24",
+          "name": "kevin.xu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/kevin.xu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -177,8 +233,15 @@
       ],
       "profileSummary": "Balances theory depth with execution.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/nora.gu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/nora.gu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-nora.gu24",
+          "name": "nora.gu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/nora.gu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -196,8 +259,15 @@
       ],
       "profileSummary": "Improving modelling and system skills.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/ian.he24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/ian.he24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-ian.he24",
+          "name": "ian.he24.pdf",
+          "url": "https://xjtlu.example.edu/resume/ian.he24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -216,8 +286,15 @@
       ],
       "profileSummary": "Turns coursework into practical prototypes.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/zoe.liu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/zoe.liu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-zoe.liu24",
+          "name": "zoe.liu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/zoe.liu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -237,8 +314,15 @@
       ],
       "profileSummary": "Strong interest in data-driven research.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/felix.gao24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/felix.gao24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-felix.gao24",
+          "name": "felix.gao24.pdf",
+          "url": "https://xjtlu.example.edu/resume/felix.gao24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -256,8 +340,15 @@
       ],
       "profileSummary": "Learns fast and reproduces experiments well.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/celine.fan24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/celine.fan24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-celine.fan24",
+          "name": "celine.fan24.pdf",
+          "url": "https://xjtlu.example.edu/resume/celine.fan24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -276,8 +367,15 @@
       ],
       "profileSummary": "Looks for rigorous, high-output projects.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/oscar.ren24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/oscar.ren24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-oscar.ren24",
+          "name": "oscar.ren24.pdf",
+          "url": "https://xjtlu.example.edu/resume/oscar.ren24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -297,8 +395,15 @@
       ],
       "profileSummary": "Communicates clearly in technical teams.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/luna.qin24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/luna.qin24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-luna.qin24",
+          "name": "luna.qin24.pdf",
+          "url": "https://xjtlu.example.edu/resume/luna.qin24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -316,8 +421,15 @@
       ],
       "profileSummary": "Enjoys interdisciplinary problem solving.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/derek.tan24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/derek.tan24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-derek.tan24",
+          "name": "derek.tan24.pdf",
+          "url": "https://xjtlu.example.edu/resume/derek.tan24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -336,8 +448,15 @@
       ],
       "profileSummary": "Validates ideas with data and demos.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/amy.shen24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/amy.shen24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-amy.shen24",
+          "name": "amy.shen24.pdf",
+          "url": "https://xjtlu.example.edu/resume/amy.shen24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -357,8 +476,15 @@
       ],
       "profileSummary": "Wants deeper research and engineering growth.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/jason.yu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/jason.yu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-jason.yu24",
+          "name": "jason.yu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/jason.yu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -376,8 +502,15 @@
       ],
       "profileSummary": "Balances theory depth with execution.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/sophia.kong24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/sophia.kong24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-sophia.kong24",
+          "name": "sophia.kong24.pdf",
+          "url": "https://xjtlu.example.edu/resume/sophia.kong24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -396,8 +529,15 @@
       ],
       "profileSummary": "Improving modelling and system skills.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/bruce.ding24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/bruce.ding24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-bruce.ding24",
+          "name": "bruce.ding24.pdf",
+          "url": "https://xjtlu.example.edu/resume/bruce.ding24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -417,8 +557,15 @@
       ],
       "profileSummary": "Turns coursework into practical prototypes.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/vivian.luo24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/vivian.luo24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-vivian.luo24",
+          "name": "vivian.luo24.pdf",
+          "url": "https://xjtlu.example.edu/resume/vivian.luo24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -436,8 +583,15 @@
       ],
       "profileSummary": "Strong interest in data-driven research.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/vincent.peng24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/vincent.peng24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-vincent.peng24",
+          "name": "vincent.peng24.pdf",
+          "url": "https://xjtlu.example.edu/resume/vincent.peng24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -456,8 +610,15 @@
       ],
       "profileSummary": "Learns fast and reproduces experiments well.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/flora.han24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/flora.han24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-flora.han24",
+          "name": "flora.han24.pdf",
+          "url": "https://xjtlu.example.edu/resume/flora.han24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -477,8 +638,15 @@
       ],
       "profileSummary": "Looks for rigorous, high-output projects.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/owen.yao24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/owen.yao24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-owen.yao24",
+          "name": "owen.yao24.pdf",
+          "url": "https://xjtlu.example.edu/resume/owen.yao24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -496,8 +664,15 @@
       ],
       "profileSummary": "Communicates clearly in technical teams.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/grace.lin24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/grace.lin24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-grace.lin24",
+          "name": "grace.lin24.pdf",
+          "url": "https://xjtlu.example.edu/resume/grace.lin24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -516,8 +691,15 @@
       ],
       "profileSummary": "Enjoys interdisciplinary problem solving.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/martin.cai24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/martin.cai24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-martin.cai24",
+          "name": "martin.cai24.pdf",
+          "url": "https://xjtlu.example.edu/resume/martin.cai24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -537,8 +719,15 @@
       ],
       "profileSummary": "Validates ideas with data and demos.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/ella.su24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/ella.su24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-ella.su24",
+          "name": "ella.su24.pdf",
+          "url": "https://xjtlu.example.edu/resume/ella.su24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -556,8 +745,15 @@
       ],
       "profileSummary": "Wants deeper research and engineering growth.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/terry.ma24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/terry.ma24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-terry.ma24",
+          "name": "terry.ma24.pdf",
+          "url": "https://xjtlu.example.edu/resume/terry.ma24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -576,8 +772,15 @@
       ],
       "profileSummary": "Balances theory depth with execution.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/claire.du24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/claire.du24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-claire.du24",
+          "name": "claire.du24.pdf",
+          "url": "https://xjtlu.example.edu/resume/claire.du24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -597,8 +800,15 @@
       ],
       "profileSummary": "Improving modelling and system skills.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/adrian.jin24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/adrian.jin24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-adrian.jin24",
+          "name": "adrian.jin24.pdf",
+          "url": "https://xjtlu.example.edu/resume/adrian.jin24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -616,8 +826,15 @@
       ],
       "profileSummary": "Turns coursework into practical prototypes.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/hazel.song24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/hazel.song24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-hazel.song24",
+          "name": "hazel.song24.pdf",
+          "url": "https://xjtlu.example.edu/resume/hazel.song24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -636,8 +853,15 @@
       ],
       "profileSummary": "Strong interest in data-driven research.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/leo.tong24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/leo.tong24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-leo.tong24",
+          "name": "leo.tong24.pdf",
+          "url": "https://xjtlu.example.edu/resume/leo.tong24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -657,8 +881,15 @@
       ],
       "profileSummary": "Learns fast and reproduces experiments well.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/fiona.zheng24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/fiona.zheng24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-fiona.zheng24",
+          "name": "fiona.zheng24.pdf",
+          "url": "https://xjtlu.example.edu/resume/fiona.zheng24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -676,8 +907,15 @@
       ],
       "profileSummary": "Looks for rigorous, high-output projects.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/eric.jiang24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/eric.jiang24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-eric.jiang24",
+          "name": "eric.jiang24.pdf",
+          "url": "https://xjtlu.example.edu/resume/eric.jiang24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -696,8 +934,15 @@
       ],
       "profileSummary": "Communicates clearly in technical teams.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/stella.dai24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/stella.dai24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-stella.dai24",
+          "name": "stella.dai24.pdf",
+          "url": "https://xjtlu.example.edu/resume/stella.dai24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -717,8 +962,15 @@
       ],
       "profileSummary": "Enjoys interdisciplinary problem solving.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/ryan.xie24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/ryan.xie24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-ryan.xie24",
+          "name": "ryan.xie24.pdf",
+          "url": "https://xjtlu.example.edu/resume/ryan.xie24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -736,8 +988,15 @@
       ],
       "profileSummary": "Validates ideas with data and demos.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/naomi.kang24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/naomi.kang24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-naomi.kang24",
+          "name": "naomi.kang24.pdf",
+          "url": "https://xjtlu.example.edu/resume/naomi.kang24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -756,8 +1015,15 @@
       ],
       "profileSummary": "Wants deeper research and engineering growth.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/colin.mo24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/colin.mo24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-colin.mo24",
+          "name": "colin.mo24.pdf",
+          "url": "https://xjtlu.example.edu/resume/colin.mo24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -777,8 +1043,15 @@
       ],
       "profileSummary": "Balances theory depth with execution.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/ruby.wu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/ruby.wu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-ruby.wu24",
+          "name": "ruby.wu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/ruby.wu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -796,8 +1069,15 @@
       ],
       "profileSummary": "Improving modelling and system skills.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/sean.zhu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/sean.zhu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-sean.zhu24",
+          "name": "sean.zhu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/sean.zhu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -816,8 +1096,15 @@
       ],
       "profileSummary": "Turns coursework into practical prototypes.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/bella.ye24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/bella.ye24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-bella.ye24",
+          "name": "bella.ye24.pdf",
+          "url": "https://xjtlu.example.edu/resume/bella.ye24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -837,8 +1124,15 @@
       ],
       "profileSummary": "Strong interest in data-driven research.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/gavin.hou24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/gavin.hou24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-gavin.hou24",
+          "name": "gavin.hou24.pdf",
+          "url": "https://xjtlu.example.edu/resume/gavin.hou24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -856,8 +1150,15 @@
       ],
       "profileSummary": "Learns fast and reproduces experiments well.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/tina.lai24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/tina.lai24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-tina.lai24",
+          "name": "tina.lai24.pdf",
+          "url": "https://xjtlu.example.edu/resume/tina.lai24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -876,8 +1177,15 @@
       ],
       "profileSummary": "Looks for rigorous, high-output projects.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/allen.fu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/allen.fu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-allen.fu24",
+          "name": "allen.fu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/allen.fu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -897,8 +1205,15 @@
       ],
       "profileSummary": "Communicates clearly in technical teams.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/selena.chu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/selena.chu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-selena.chu24",
+          "name": "selena.chu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/selena.chu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -916,8 +1231,15 @@
       ],
       "profileSummary": "Enjoys interdisciplinary problem solving.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/patrick.shi24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/patrick.shi24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-patrick.shi24",
+          "name": "patrick.shi24.pdf",
+          "url": "https://xjtlu.example.edu/resume/patrick.shi24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -936,8 +1258,15 @@
       ],
       "profileSummary": "Validates ideas with data and demos.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/daisy.bai24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/daisy.bai24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-daisy.bai24",
+          "name": "daisy.bai24.pdf",
+          "url": "https://xjtlu.example.edu/resume/daisy.bai24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -957,8 +1286,15 @@
       ],
       "profileSummary": "Wants deeper research and engineering growth.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/edwin.kou24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/edwin.kou24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-edwin.kou24",
+          "name": "edwin.kou24.pdf",
+          "url": "https://xjtlu.example.edu/resume/edwin.kou24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -976,8 +1312,15 @@
       ],
       "profileSummary": "Balances theory depth with execution.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/julia.nie24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/julia.nie24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-julia.nie24",
+          "name": "julia.nie24.pdf",
+          "url": "https://xjtlu.example.edu/resume/julia.nie24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     },
     {
@@ -996,8 +1339,15 @@
       ],
       "profileSummary": "Improving modelling and system skills.",
       "avatarUrl": "https://xjtlu.example.edu/avatar/students/quentin.lu24.jpg",
-      "resumeLinks": [
-        "https://xjtlu.example.edu/resume/quentin.lu24.pdf"
+      "resumeMetadata": [
+        {
+          "resumeId": "seed-quentin.lu24",
+          "name": "quentin.lu24.pdf",
+          "url": "https://xjtlu.example.edu/resume/quentin.lu24.pdf",
+          "uploadedAt": "2026-05-04T00:00:00",
+          "size": null,
+          "isDefault": true
+        }
       ]
     }
   ],

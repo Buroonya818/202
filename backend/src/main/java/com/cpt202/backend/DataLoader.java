@@ -19,6 +19,7 @@ import com.cpt202.backend.repository.TeacherRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -152,7 +153,7 @@ public class DataLoader implements CommandLineRunner {
                     .skills(decodeUnicodeList(studentDTO.getSkills()))
                     .avatarUrl(decodeUnicodeEscapes(studentDTO.getAvatarUrl()))
                     .profileSummary(decodeUnicodeEscapes(studentDTO.getProfileSummary()))
-                    .resumeLinks(decodeUnicodeList(studentDTO.getResumeLinks()))
+                    .resumeMetadata(decodeMetadataList(studentDTO.getResumeMetadata()))
                     .build();
 
                 Student savedStudent = studentRepository.save(student);
@@ -305,6 +306,19 @@ public class DataLoader implements CommandLineRunner {
         return values.stream().map(this::decodeUnicodeEscapes).toList();
     }
 
+    private List<Map<String, Object>> decodeMetadataList(List<Map<String, Object>> values) {
+        if (values == null) {
+            return null;
+        }
+        return values.stream()
+            .map(item -> {
+                Map<String, Object> copy = new LinkedHashMap<>();
+                item.forEach((key, value) -> copy.put(key, value instanceof String text ? decodeUnicodeEscapes(text) : value));
+                return copy;
+            })
+            .toList();
+    }
+
     private String resolveCycleCode() {
         return "2026-Spring";
     }
@@ -358,7 +372,7 @@ public class DataLoader implements CommandLineRunner {
         private List<String> skills;
         private String profileSummary;
         private String avatarUrl;
-        private List<String> resumeLinks;
+        private List<Map<String, Object>> resumeMetadata;
     }
 
     @Data

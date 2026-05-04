@@ -25,6 +25,7 @@ import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import com.cpt202.backend.shared.service.OperationLogService;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,7 +53,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         Student student = Student.builder()
             .studentId(studentId)
             .name("Second Round Student")
-            .resumeLinks(List.of(resumeUrl))
+            .resumeMetadata(List.of(resumeMetadataItem("second-round.pdf", resumeUrl, true)))
             .build();
         Account account = Account.builder()
             .accountId(accountId)
@@ -139,5 +140,16 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             anyList()
         );
         verify(applicationRepository, never()).save(any(Application.class));
+    }
+
+    private Map<String, Object> resumeMetadataItem(String name, String url, boolean isDefault) {
+        return Map.of(
+            "resumeId", "metadata-second-round",
+            "name", name,
+            "url", url,
+            "uploadedAt", "2026-05-04T00:00:00",
+            "size", 1024L,
+            "isDefault", isDefault
+        );
     }
 }

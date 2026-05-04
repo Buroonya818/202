@@ -74,12 +74,6 @@ public class Student {
 
     @Lob
     @Convert(converter = JpaConverterJson.class)
-    @Size(max = 10, message = "At most 10 resume items")
-    @Column(name = "resume_links")
-    private List<String> resumeLinks;
-
-    @Lob
-    @Convert(converter = JpaConverterJson.class)
     @Column(name = "resume_metadata")
     private List<Map<String, Object>> resumeMetadata;
 

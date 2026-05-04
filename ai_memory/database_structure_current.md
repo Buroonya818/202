@@ -31,6 +31,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
 - `LegacySchemaPatch` drops retired waitlist storage if it is still present in a local H2 file: `APPLICATION.waiting_rank`.
 - `LegacySchemaPatch` drops retired teacher contact duplicates if they are still present in a local H2 file: `TEACHER.email` and `TEACHER.phone`.
+- `LegacySchemaPatch` drops retired student resume-link storage if it is still present in a local H2 file: `STUDENT.resume_links`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
 - `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/closure/profile rows behind.
 
@@ -74,11 +75,30 @@ Retired local H2 columns:
 - `TEACHER.email`
 - `TEACHER.phone`
 
+## Student Resume Source Contract
+
+`STUDENT.resume_metadata` is the only active resume source for student-owned resume files.
+
+Each metadata item is a JSON object with:
+
+- `resumeId`: stable id used by delete/default APIs.
+- `name`: display filename.
+- `url`: stored resume URL; application submit validation accepts only URLs present in normalized `resume_metadata`.
+- `uploadedAt`
+- `size`
+- `isDefault`
+
+Profile reads, student dashboard reads, BrowseProjects/Favorites quick-apply options, and normal/second-round application submission validation all use `resume_metadata` only. There is no compatibility fallback to old link lists.
+
+Retired local H2 columns:
+
+- `STUDENT.resume_links`
+
 ## Application Resume And Motivation Contract
 
 `APPLICATION` stores the active normal and second-round application payload:
 
-- `selected_resume_url`: actual resume file URL used for preview/download.
+- `selected_resume_url`: application-time snapshot of the selected resume file URL used for preview/download. Submit flows require this URL to exist in `STUDENT.resume_metadata` at submission time.
 - `selected_resume_label`: human-readable resume filename/name shown in student application cards and teacher candidate review. Submit flows prefer the request label and fall back to a URL-derived filename.
 - `cover_letter`: application reason/motivation text.
 

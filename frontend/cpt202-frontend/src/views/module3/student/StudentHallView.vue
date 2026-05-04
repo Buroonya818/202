@@ -245,10 +245,7 @@ function resumeOptions() {
       }))
       .filter((item) => item.value)
   }
-  return displayList(dashboard.value.student?.resumeLinks).map((url) => ({
-    label: resumeFileName(url),
-    value: url
-  }))
+  return []
 }
 
 function projectTags(project) {

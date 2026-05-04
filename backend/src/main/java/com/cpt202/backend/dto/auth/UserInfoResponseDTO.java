@@ -35,7 +35,6 @@ public class UserInfoResponseDTO {
     private List<String> skills;
     private String avatarUrl;
     private String profileSummary;
-    private List<String> resumeLinks;
     private List<Map<String, Object>> resumeMetadata;
     private String resumeUrl;
     private Map<String, Object> privacySettings;

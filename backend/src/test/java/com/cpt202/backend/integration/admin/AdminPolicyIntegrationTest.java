@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
@@ -72,6 +73,10 @@ class AdminPolicyIntegrationTest {
         Project project = projectRepository.findByStatus(com.cpt202.backend.enums.ProjectStatus.AVAILABLE).stream()
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("Available project not found"));
+        List<Map<String, Object>> resumeMetadata = studentAccount.getStudent().getResumeMetadata();
+        assertThat(resumeMetadata).as("seeded student resume metadata").isNotEmpty();
+        Object resumeUrl = resumeMetadata.getFirst().get("url");
+        assertThat(resumeUrl).isInstanceOf(String.class);
 
         Application application = applicationRepository.save(Application.builder()
             .student(studentAccount.getStudent())
@@ -79,7 +84,7 @@ class AdminPolicyIntegrationTest {
             .project(project)
             .status(ApplicationStatus.PENDING)
             .applyTime(LocalDateTime.now())
-            .selectedResumeUrl(studentAccount.getStudent().getResumeLinks().getFirst())
+            .selectedResumeUrl((String) resumeUrl)
             .coverLetter("Delete cascade test")
             .build());
 

@@ -456,12 +456,16 @@ class WorkspaceOutcomeIntegrationTest {
     private long submitApplicationAndGetId(String studentToken, String projectCode) throws Exception {
         Account studentAccount = accountRepository.findByUsernameIgnoreCase("yuki.chen24")
             .orElseThrow(() -> new IllegalStateException("Student account not found"));
+        List<Map<String, Object>> resumeMetadata = studentAccount.getStudent().getResumeMetadata();
+        assertThat(resumeMetadata).as("seeded student resume metadata").isNotEmpty();
+        Object resumeUrl = resumeMetadata.getFirst().get("url");
+        assertThat(resumeUrl).isInstanceOf(String.class);
         JsonNode submitResult = postJson(
             "/api/flow/student/applications",
             studentToken,
             Map.of(
                 "projectCode", projectCode,
-                "selectedResumeUrl", studentAccount.getStudent().getResumeLinks().getFirst(),
+                "selectedResumeUrl", resumeUrl,
                 "motivation", "Workspace outcome regression",
                 "groupLeaderRequest", false
             )

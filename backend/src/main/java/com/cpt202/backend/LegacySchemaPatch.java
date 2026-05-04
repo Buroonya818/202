@@ -62,6 +62,7 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "WAITING_RANK", "alter table application drop column waiting_rank");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
+        dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
         dropTableIfExists("QA_POST", "drop table qa_post");
         dropTableIfExists("SPECIAL_PROJECT_REQUEST", "drop table special_project_request");
     }
