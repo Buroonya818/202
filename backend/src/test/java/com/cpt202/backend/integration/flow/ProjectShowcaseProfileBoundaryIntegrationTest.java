@@ -87,7 +87,6 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
         Teacher teacher = teacherRepository.saveAndFlush(Teacher.builder()
             .name("Showcase Profile Teacher")
             .department("Computer Science")
-            .email("showcase.profile.teacher." + suffix + "@example.test")
             .profileSummary("Teacher account for showcase profile boundary testing")
             .build());
         teacherUsername = "showcase.teacher." + suffix;

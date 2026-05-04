@@ -123,8 +123,6 @@ public class DataLoader implements CommandLineRunner {
                     .avatarUrl(decodeUnicodeEscapes(teacherDTO.getAvatarUrl()))
                     .profileSummary(decodeUnicodeEscapes(teacherDTO.getProfileSummary()))
                     .resumeUrl(decodeUnicodeEscapes(teacherDTO.getResumeUrl()))
-                    .phone(decodeUnicodeEscapes(teacherDTO.getPhone()))
-                    .email(decodeUnicodeEscapes(teacherDTO.getEmail()))
                     .privacySettings(teacherDTO.getPrivacySettings())
                     .build();
 

@@ -362,6 +362,7 @@ public class BrowseProjectsQuerySupport {
         List<ProjectApplicationQuestion> applicationQuestions
     ) {
         boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), joined);
+        Account teacherAccount = contactVisible ? findTeacherAccount(project.getTeacher()) : null;
         return StudentDashboardResponse.ProjectCard.builder()
             .projectCode(project.getProjectCode())
             .title(project.getTitle())
@@ -389,8 +390,8 @@ public class BrowseProjectsQuerySupport {
                     .department(project.getTeacher().getDepartment())
                     .profileSummary(project.getTeacher().getProfileSummary())
                     .avatarUrl(project.getTeacher().getAvatarUrl())
-                    .email(contactVisible ? project.getTeacher().getEmail() : "Hidden until formal acceptance")
-                    .phone(contactVisible ? project.getTeacher().getPhone() : "Hidden until formal acceptance")
+                    .email(contactVisible ? contactEmail(teacherAccount) : "Hidden until formal acceptance")
+                    .phone(contactVisible ? contactPhone(teacherAccount) : "Hidden until formal acceptance")
                     .contactVisible(contactVisible)
                     .build()
             )
@@ -592,6 +593,21 @@ public class BrowseProjectsQuerySupport {
             return false;
         }
         return Boolean.TRUE.equals(privacy.get("contactVisible"));
+    }
+
+    private Account findTeacherAccount(Teacher teacher) {
+        if (teacher == null || teacher.getTeacherId() == null) {
+            return null;
+        }
+        return accountRepository.findByTeacherTeacherId(teacher.getTeacherId()).orElse(null);
+    }
+
+    private String contactEmail(Account teacherAccount) {
+        return teacherAccount == null ? null : teacherAccount.getEmail();
+    }
+
+    private String contactPhone(Account teacherAccount) {
+        return teacherAccount == null ? null : teacherAccount.getPhone();
     }
 
     private String normalizeNullableText(String value) {

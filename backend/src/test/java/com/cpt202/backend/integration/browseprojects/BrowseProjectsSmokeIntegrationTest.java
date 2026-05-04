@@ -125,7 +125,6 @@ class BrowseProjectsSmokeIntegrationTest {
         Teacher teacher = teacherRepository.saveAndFlush(Teacher.builder()
             .name("Browse Smoke Teacher")
             .department("Computer Science")
-            .email("browse.teacher." + suffix + "@example.test")
             .profileSummary("Teacher account for BrowseProjects smoke testing")
             .build());
         teacherUsername = "browse.teacher." + suffix;

@@ -10,9 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -53,17 +51,6 @@ public class Teacher {
 
     @Column(name = "resume_url", length = 500)
     private String resumeUrl;
-
-    @Pattern(
-        regexp = "^\\+?[0-9\\-()\\s]{7,20}$",
-        message = "Invalid phone number format"
-    )
-    @Column(name = "phone", length = 50)
-    private String phone;
-
-    @Email(message = "Invalid email format")
-    @Column(name = "email", length = 255)
-    private String email;
 
     @Lob
     @Convert(converter = JpaConverterJson.class)

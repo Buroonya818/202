@@ -350,8 +350,6 @@ public class ProfileService {
             } else if (request.getAvatarUrl() != null) {
                 teacher.setAvatarUrl(request.getAvatarUrl());
             }
-            if (request.getEmail() != null) teacher.setEmail(request.getEmail());
-            if (request.getPhone() != null) teacher.setPhone(request.getPhone());
             teacherRepository.save(teacher);
         }
 

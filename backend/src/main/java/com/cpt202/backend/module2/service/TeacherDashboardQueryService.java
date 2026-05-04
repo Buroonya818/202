@@ -66,7 +66,8 @@ public class TeacherDashboardQueryService {
         String major,
         String grade
     ) {
-        Teacher teacher = getTeacherByAccount(accountId);
+        Account account = getTeacherAccount(accountId);
+        Teacher teacher = account.getTeacher();
 
         SystemPolicySettings settings = getSettings();
         List<Project> projects = projectRepository.findByTeacherTeacherId(teacher.getTeacherId())
@@ -97,8 +98,8 @@ public class TeacherDashboardQueryService {
                     .teacherId(teacher.getTeacherId())
                     .name(teacher.getName())
                     .department(teacher.getDepartment())
-                    .email(teacher.getEmail())
-                    .phone(teacher.getPhone())
+                    .email(account.getEmail())
+                    .phone(account.getPhone())
                     .avatarUrl(teacher.getAvatarUrl())
                     .profileSummary(teacher.getProfileSummary())
                     .build()
@@ -286,11 +287,15 @@ public class TeacherDashboardQueryService {
     }
 
     private Teacher getTeacherByAccount(Long accountId) {
+        return getTeacherAccount(accountId).getTeacher();
+    }
+
+    private Account getTeacherAccount(Long accountId) {
         Account account = getAccount(accountId);
         if (account.getIdentity() != AccountIdentity.TEACHER || account.getTeacher() == null) {
             throw new IllegalArgumentException("Teacher account required");
         }
-        return account.getTeacher();
+        return account;
     }
 
     private SystemPolicySettings getSettings() {

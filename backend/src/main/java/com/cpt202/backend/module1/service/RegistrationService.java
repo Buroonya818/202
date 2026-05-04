@@ -89,8 +89,6 @@ public class RegistrationService {
                 Teacher.builder()
                     .name(username)
                     .department("UNASSIGNED")
-                    .email(email)
-                    .phone(phone)
                     .build()
             );
         }

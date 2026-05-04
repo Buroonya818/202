@@ -1,6 +1,7 @@
 package com.cpt202.backend.integration.auth;
 
 import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.repository.AccountRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -96,6 +99,41 @@ class AvatarUploadStorageIntegrationTest {
         Account account = accountRepository.findByUsernameIgnoreCase("prof.sun")
             .orElseThrow(() -> new IllegalStateException("Teacher account not found"));
         assertThat(account.getTeacher().getAvatarUrl()).isEqualTo(avatarUrl);
+    }
+
+    @Test
+    @DisplayName("teacher profile contact updates use account email and phone only")
+    void shouldUseAccountAsOnlyTeacherContactSource() throws Exception {
+        String token = loginAndGetToken("prof.sun", "Password123!");
+        String updatedEmail = "haoran.sun.account-only@example.test";
+        String updatedPhone = "+86 13910008888";
+
+        JsonNode profileResponse = postProfile(token, """
+            {
+              "email": "%s",
+              "phone": "%s",
+              "name": "Dr. Haoran Sun"
+            }
+            """.formatted(updatedEmail, updatedPhone));
+        assertThat(profileResponse.path("data").path("email").asText()).isEqualTo(updatedEmail);
+        assertThat(profileResponse.path("data").path("phone").asText()).isEqualTo(updatedPhone);
+
+        JsonNode dashboardResponse = getJson("/api/flow/teacher/dashboard", token);
+        assertThat(dashboardResponse.path("data").path("teacher").path("email").asText()).isEqualTo(updatedEmail);
+        assertThat(dashboardResponse.path("data").path("teacher").path("phone").asText()).isEqualTo(updatedPhone);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Account account = accountRepository.findByUsernameIgnoreCase("prof.sun")
+            .orElseThrow(() -> new IllegalStateException("Teacher account not found"));
+        assertThat(account.getEmail()).isEqualTo(updatedEmail);
+        assertThat(account.getPhone()).isEqualTo(updatedPhone);
+        assertThat(account.getTeacher()).isNotNull();
+        assertThatNoException().isThrownBy(() -> Teacher.class.getDeclaredField("name"));
+        assertThatNoException().isThrownBy(() -> Teacher.class.getDeclaredField("department"));
+        assertThatThrownBy(() -> Teacher.class.getDeclaredField("email")).isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> Teacher.class.getDeclaredField("phone")).isInstanceOf(NoSuchFieldException.class);
     }
 
     @Test
@@ -196,6 +234,29 @@ class AvatarUploadStorageIntegrationTest {
             .andExpect(status().isOk())
             .andReturn();
 
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(response.path("code").asInt()).isEqualTo(200);
+        return response;
+    }
+
+    private JsonNode postProfile(String token, String body) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .content(body))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(response.path("code").asInt()).isEqualTo(200);
+        return response;
+    }
+
+    private JsonNode getJson(String url, String token) throws Exception {
+        MvcResult result = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(status().isOk())
+            .andReturn();
         JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(response.path("code").asInt()).isEqualTo(200);
         return response;

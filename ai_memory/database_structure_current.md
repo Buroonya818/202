@@ -30,6 +30,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
 - `LegacySchemaPatch` drops retired waitlist storage if it is still present in a local H2 file: `APPLICATION.waiting_rank`.
+- `LegacySchemaPatch` drops retired teacher contact duplicates if they are still present in a local H2 file: `TEACHER.email` and `TEACHER.phone`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
 - `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/closure/profile rows behind.
 
@@ -59,6 +60,19 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `FAVORITE_PROJECT` and `PROJECT_LIKE` both use unique `(account_id, project_code)` constraints.
 
 The old unique constraint on `APPLICATION(student_id, project_code)` is intentionally dropped by `LegacySchemaPatch`, because the flow needs separate historical/current applications such as withdrawn records and second-round records.
+
+## Profile Contact Contract
+
+`ACCOUNT.email` and `ACCOUNT.phone` are the only active contact storage for all identities.
+
+- `STUDENT` stores student profile data only and has no duplicate email/phone fields.
+- `TEACHER` stores teacher profile data only and has no duplicate email/phone fields.
+- Teacher profile, teacher dashboard, student project cards, project detail, and Workspace contact reads resolve teacher email/phone through the owning `ACCOUNT` row.
+
+Retired local H2 columns:
+
+- `TEACHER.email`
+- `TEACHER.phone`
 
 ## Application Resume And Motivation Contract
 

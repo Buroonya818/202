@@ -137,7 +137,6 @@ class ApplicationQuestionFlowIntegrationTest {
         Teacher teacher = teacherRepository.saveAndFlush(Teacher.builder()
             .name("Application Question Teacher")
             .department("Computer Science")
-            .email("aq.teacher." + suffix + "@example.test")
             .profileSummary("Teacher for application question integration coverage")
             .build());
         teacherUsername = "aq.teacher." + suffix;

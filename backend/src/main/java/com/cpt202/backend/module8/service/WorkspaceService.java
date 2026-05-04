@@ -487,6 +487,7 @@ public class WorkspaceService {
     private StudentWorkspaceResponse.ProjectWorkspaceCard toStudentWorkspaceCard(ProjectMember member, SystemPolicySettings settings) {
         Project project = member.getProject();
         Teacher teacher = project.getTeacher();
+        Account teacherAccount = findTeacherAccount(teacher);
         ProjectClosure closure = findProjectClosure(project.getProjectCode()).orElse(null);
         ProjectClosureStatus closureStatus = closureStatus(closure);
         return StudentWorkspaceResponse.ProjectWorkspaceCard.builder()
@@ -498,7 +499,7 @@ public class WorkspaceService {
             .teacher(teacher == null ? null : teacher.getName())
             .teacherName(teacher == null ? null : teacher.getName())
             .teacherDepartment(teacher == null ? null : teacher.getDepartment())
-            .teacherEmail(teacher == null ? null : teacher.getEmail())
+            .teacherEmail(teacherAccount == null ? null : teacherAccount.getEmail())
             .teacherAvatarUrl(teacher == null ? null : teacher.getAvatarUrl())
             .teacherProfileSummary(teacher == null ? null : teacher.getProfileSummary())
             .role(member.getRole())
@@ -953,6 +954,13 @@ public class WorkspaceService {
             return account.getStudent().getName();
         }
         return account.getUsername();
+    }
+
+    private Account findTeacherAccount(Teacher teacher) {
+        if (teacher == null || teacher.getTeacherId() == null) {
+            return null;
+        }
+        return accountRepository.findByTeacherTeacherId(teacher.getTeacherId()).orElse(null);
     }
 
     private void logFlowEvent(

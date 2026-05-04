@@ -54,6 +54,7 @@ public class ProjectDetailService {
             .orElseThrow(() -> new IllegalArgumentException("Project not found: " + projectCode));
 
         boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), false);
+        Account teacherAccount = contactVisible ? findTeacherAccount(project.getTeacher()) : null;
         ProjectClosure closure = findProjectClosure(projectCode).orElse(null);
         boolean outcomePublished = closure != null
             && isPosterPublished(closure)
@@ -82,7 +83,7 @@ public class ProjectDetailService {
                     .teacherId(project.getTeacher().getTeacherId())
                     .name(project.getTeacher().getName())
                     .department(project.getTeacher().getDepartment())
-                    .email(contactVisible ? project.getTeacher().getEmail() : "Hidden until formal acceptance")
+                    .email(contactVisible ? contactEmail(teacherAccount) : "Hidden until formal acceptance")
                     .profileSummary(project.getTeacher().getProfileSummary())
                     .avatarUrl(project.getTeacher().getAvatarUrl())
                     .build()
@@ -174,6 +175,17 @@ public class ProjectDetailService {
             return boolValue || joined;
         }
         return joined;
+    }
+
+    private Account findTeacherAccount(Teacher teacher) {
+        if (teacher == null || teacher.getTeacherId() == null) {
+            return null;
+        }
+        return accountRepository.findByTeacherTeacherId(teacher.getTeacherId()).orElse(null);
+    }
+
+    private String contactEmail(Account teacherAccount) {
+        return teacherAccount == null ? null : teacherAccount.getEmail();
     }
 
     private String normalizeNullableText(String value) {
