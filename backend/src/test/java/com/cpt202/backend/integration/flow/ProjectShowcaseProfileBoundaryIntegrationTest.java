@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -156,6 +157,7 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
         assertThat(showcaseProject.path("cover").asText()).isEqualTo(profilePosterUrl);
         assertThat(showcaseProject.path("year").asInt()).isEqualTo(2022);
         assertThat(showcaseProject.path("likes").asInt()).isEqualTo(77);
+        assertThat(showcaseProject.path("liked").asBoolean()).isFalse();
         assertThat(showcaseProject.path("isExcellent").asBoolean()).isTrue();
 
         JsonNode detail = getJson("/api/flow/student/projects/" + projectCode, studentToken).path("data");
@@ -164,10 +166,16 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
         assertThat(detail.path("outcomePublished").asBoolean()).isTrue();
 
         assertBusinessSuccess(postJson("/api/flow/showcase/" + projectCode + "/like", teacherToken, Map.of()));
-        JsonNode teacherShowcase = getJson("/api/flow/showcase", teacherToken);
-        JsonNode teacherShowcaseProject = findShowcaseProject(teacherShowcase.path("data").path("projects"), projectCode);
-        assertThat(teacherShowcaseProject.path("liked").asBoolean()).isTrue();
-        assertThat(teacherShowcaseProject.path("likes").asInt()).isEqualTo(1);
+        assertShowcaseLikesState(teacherToken, 78, true);
+
+        assertBusinessSuccess(postJson("/api/flow/showcase/" + projectCode + "/like", teacherToken, Map.of()));
+        assertShowcaseLikesState(teacherToken, 78, true);
+
+        assertBusinessSuccess(deleteJson("/api/flow/showcase/" + projectCode + "/like", teacherToken));
+        assertShowcaseLikesState(teacherToken, 77, false);
+
+        assertBusinessSuccess(deleteJson("/api/flow/showcase/" + projectCode + "/like", teacherToken));
+        assertShowcaseLikesState(teacherToken, 77, false);
     }
 
     private JsonNode getJson(String url, String token) throws Exception {
@@ -186,6 +194,21 @@ class ProjectShowcaseProfileBoundaryIntegrationTest {
             .andExpect(status().isOk())
             .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode deleteJson(String url, String token) throws Exception {
+        MvcResult result = mockMvc.perform(delete(url)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(status().isOk())
+            .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private void assertShowcaseLikesState(String token, int expectedLikes, boolean expectedLiked) throws Exception {
+        JsonNode showcase = getJson("/api/flow/showcase", token);
+        JsonNode showcaseProject = findShowcaseProject(showcase.path("data").path("projects"), projectCode);
+        assertThat(showcaseProject.path("likes").asInt()).isEqualTo(expectedLikes);
+        assertThat(showcaseProject.path("liked").asBoolean()).isEqualTo(expectedLiked);
     }
 
     private void assertBusinessSuccess(JsonNode response) {

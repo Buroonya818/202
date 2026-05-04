@@ -149,7 +149,7 @@ Display behavior:
 - Display fields: `poster_url`, `academic_year`, `likes_count`, `is_excellent`
 - Audit: `updated_at`
 
-`PROJECT_LIKE` remains Module 8 per-account Showcase like history. `PROJECT_SHOWCASE_PROFILE.likes_count` is the display/sort cache; active like/unlike writes still go through `PROJECT_LIKE` and then sync the profile cache to the real row count.
+`PROJECT_SHOWCASE_PROFILE.likes_count` is the display/sort total. Seed data may provide initial demo totals. `PROJECT_LIKE` stores only real account-to-project liked state. Like/unlike writes insert/delete `PROJECT_LIKE` for the current account and increment/decrement the display total without creating fake `PROJECT_LIKE` rows.
 
 `FAVORITE_PROJECT` remains Module 3 BrowseProjects/Favorites bookmark data. Do not merge it with `PROJECT_LIKE`; they belong to different visible product surfaces and have different users/meaning.
 

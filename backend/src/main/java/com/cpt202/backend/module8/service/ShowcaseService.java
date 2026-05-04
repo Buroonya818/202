@@ -130,7 +130,7 @@ public class ShowcaseService {
         Project project = getCompletedShowcaseProject(projectCode);
         if (!projectLikeRepository.existsByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode)) {
             projectLikeRepository.save(ProjectLike.builder().account(account).project(project).build());
-            updateShowcaseLikesCount(project);
+            incrementShowcaseLikesCount(project);
         }
         return Result.success("Project liked", null);
     }
@@ -139,8 +139,10 @@ public class ShowcaseService {
     public Result<Void> unlikeShowcaseProject(Long accountId, String projectCode) {
         Account account = getShowcaseLikeAccount(accountId);
         Project project = getCompletedShowcaseProject(projectCode);
-        projectLikeRepository.deleteByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode);
-        updateShowcaseLikesCount(project);
+        if (projectLikeRepository.existsByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode)) {
+            projectLikeRepository.deleteByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode);
+            decrementShowcaseLikesCount(project);
+        }
         return Result.success("Project unliked", null);
     }
 
@@ -210,11 +212,23 @@ public class ShowcaseService {
         return profile == null || profile.getLikesCount() == null ? 0 : profile.getLikesCount();
     }
 
-    private void updateShowcaseLikesCount(Project project) {
-        ProjectShowcaseProfile profile = projectShowcaseProfileRepository.findById(project.getProjectCode())
-            .orElseGet(() -> ProjectShowcaseProfile.builder().project(project).build());
-        profile.setLikesCount(Math.toIntExact(projectLikeRepository.countByProjectProjectCode(project.getProjectCode())));
+    private void incrementShowcaseLikesCount(Project project) {
+        ProjectShowcaseProfile profile = findOrCreateProfile(project);
+        int current = profile.getLikesCount() == null ? 0 : profile.getLikesCount();
+        profile.setLikesCount(current + 1);
         projectShowcaseProfileRepository.save(profile);
+    }
+
+    private void decrementShowcaseLikesCount(Project project) {
+        ProjectShowcaseProfile profile = findOrCreateProfile(project);
+        int current = profile.getLikesCount() == null ? 0 : profile.getLikesCount();
+        profile.setLikesCount(Math.max(0, current - 1));
+        projectShowcaseProfileRepository.save(profile);
+    }
+
+    private ProjectShowcaseProfile findOrCreateProfile(Project project) {
+        return projectShowcaseProfileRepository.findById(project.getProjectCode())
+            .orElseGet(() -> ProjectShowcaseProfile.builder().project(project).build());
     }
 
     private boolean matchesKeyword(Project project, String keyword) {
