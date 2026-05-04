@@ -49,6 +49,8 @@ public class LegacySchemaPatch {
         dropTableIfExists("PROJECT_ARTIFACT", "drop table project_artifact");
         dropColumnIfExists("APPLICATION", "SPECIAL_APPROVAL", "alter table application drop column special_approval");
         dropColumnIfExists("APPLICATION", "SPECIAL_REQUEST_ID", "alter table application drop column special_request_id");
+        dropColumnIfExists("APPLICATION", "SELECTED_RESUME_REF", "alter table application drop column selected_resume_ref");
+        dropColumnIfExists("APPLICATION", "MOTIVATION", "alter table application drop column motivation");
         dropTableIfExists("QA_POST", "drop table qa_post");
         dropTableIfExists("SPECIAL_PROJECT_REQUEST", "drop table special_project_request");
     }

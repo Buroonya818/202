@@ -109,7 +109,7 @@
 
         <div class="profile-right">
           <div class="resume-head">
-            <strong>{{ resumeFileName(application.selectedResumeUrl) }}</strong>
+            <strong>{{ resumeFileName(application) }}</strong>
             <span>PDF Preview</span>
           </div>
 
@@ -231,9 +231,11 @@ function profileAnswers(applicationItem) {
   return Array.isArray(raw) ? raw : []
 }
 
-function resumeFileName(url) {
+function resumeFileName(applicationItem) {
+  if (applicationItem?.selectedResumeLabel) return applicationItem.selectedResumeLabel
+  const url = applicationItem?.selectedResumeUrl
   if (!url) return 'Resume Preview'
-  return String(url).split('/').pop()
+  return String(url).split(/[?#]/)[0].split('/').pop()
 }
 
 async function fetchDashboard() {

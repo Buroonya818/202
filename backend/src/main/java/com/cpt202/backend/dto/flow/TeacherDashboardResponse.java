@@ -77,6 +77,7 @@ public record TeacherDashboardResponse(
         LocalDateTime applyTime,
         StudentCard student,
         String selectedResumeUrl,
+        String selectedResumeLabel,
         String coverLetter,
         List<String> interviewSlots,
         String selectedInterviewSlot,

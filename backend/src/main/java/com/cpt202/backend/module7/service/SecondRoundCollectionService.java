@@ -190,6 +190,7 @@ public class SecondRoundCollectionService {
             .status(ApplicationStatus.PENDING)
             .coverLetter(request.getMotivation().trim())
             .selectedResumeUrl(request.getSelectedResumeUrl().trim())
+            .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
             .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
             .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
             .secondRoundApplication(true)
@@ -223,6 +224,36 @@ public class SecondRoundCollectionService {
         return systemPolicySettingsRepository.findAll().stream()
             .findFirst()
             .orElseGet(() -> systemPolicySettingsRepository.save(SystemPolicySettings.builder().recommendationPolicy(RecommendationPolicy.DEFAULT).build()));
+    }
+
+    private String resolveResumeLabel(String requestedLabel, String selectedResumeUrl) {
+        String normalizedLabel = normalizeNullableText(requestedLabel);
+        if (normalizedLabel != null) {
+            return normalizedLabel.length() > 100 ? normalizedLabel.substring(0, 100) : normalizedLabel;
+        }
+        String normalizedUrl = normalizeNullableText(selectedResumeUrl);
+        if (normalizedUrl == null) {
+            return null;
+        }
+        int slash = normalizedUrl.lastIndexOf('/');
+        String fallback = slash >= 0 ? normalizedUrl.substring(slash + 1) : normalizedUrl;
+        int query = fallback.indexOf('?');
+        if (query >= 0) {
+            fallback = fallback.substring(0, query);
+        }
+        int hash = fallback.indexOf('#');
+        if (hash >= 0) {
+            fallback = fallback.substring(0, hash);
+        }
+        return fallback.length() > 100 ? fallback.substring(0, 100) : fallback;
+    }
+
+    private String normalizeNullableText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private void logFlowEvent(

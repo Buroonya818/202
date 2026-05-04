@@ -58,14 +58,8 @@ public class Application {
     @Column(name = "selected_resume_url", length = 500)
     private String selectedResumeUrl;
 
-    @Column(name = "selected_resume_ref", length = 255)
-    private String selectedResumeRef;
-
     @Column(name = "selected_resume_label", length = 100)
     private String selectedResumeLabel;
-
-    @Column(name = "motivation", length = 2000)
-    private String motivation;
 
     @Column(name = "note", length = 1000)
     private String note;

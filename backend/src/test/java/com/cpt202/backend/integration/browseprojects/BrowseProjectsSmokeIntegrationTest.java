@@ -1,6 +1,7 @@
 package com.cpt202.backend.integration.browseprojects;
 
 import com.cpt202.backend.entity.Account;
+import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -10,6 +11,7 @@ import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
@@ -69,6 +71,9 @@ class BrowseProjectsSmokeIntegrationTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
 
     @Autowired
     private SystemPolicySettingsRepository settingsRepository;
@@ -179,16 +184,30 @@ class BrowseProjectsSmokeIntegrationTest {
                 {
                   "projectCode": "%s",
                   "selectedResumeUrl": "%s",
+                  "selectedResumeLabel": "demo-resume.pdf",
                   "motivation": "I want to join this project through the project hall quick apply flow.",
                   "groupLeaderRequest": false
                 }
                 """.formatted(projectCode, resumeUrl)
         ));
 
+        Application savedApplication = onlyApplication();
+        assertThat(savedApplication.getSelectedResumeUrl()).isEqualTo(resumeUrl);
+        assertThat(savedApplication.getSelectedResumeLabel()).isEqualTo("demo-resume.pdf");
+        assertThat(savedApplication.getCoverLetter()).isEqualTo("I want to join this project through the project hall quick apply flow.");
+
         JsonNode afterApply = getJson("/api/browse-projects/student/projects", token);
         JsonNode appliedProject = onlyProject(afterApply);
         assertThat(afterApply.path("data").path("summary").path("activeApplicationCount").asInt()).isEqualTo(1);
         assertThat(appliedProject.path("application").path("status").asText()).isEqualTo("PENDING");
+        assertThat(appliedProject.path("application").path("selectedResumeUrl").asText()).isEqualTo(resumeUrl);
+        assertThat(appliedProject.path("application").path("selectedResumeLabel").asText()).isEqualTo("demo-resume.pdf");
+
+        String teacherToken = loginAndGetToken(teacherUsername);
+        JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
+        JsonNode teacherApplication = onlyApplicationCard(teacherDashboard);
+        assertThat(teacherApplication.path("selectedResumeUrl").asText()).isEqualTo(resumeUrl);
+        assertThat(teacherApplication.path("selectedResumeLabel").asText()).isEqualTo("demo-resume.pdf");
     }
 
     @Test
@@ -260,6 +279,20 @@ class BrowseProjectsSmokeIntegrationTest {
         assertThat(projects.isArray()).isTrue();
         assertThat(projects.size()).isEqualTo(1);
         return projects.get(0);
+    }
+
+    private Application onlyApplication() {
+        List<Application> applications = applicationRepository.findByProjectProjectCode(projectCode);
+        assertThat(applications).hasSize(1);
+        return applications.get(0);
+    }
+
+    private JsonNode onlyApplicationCard(JsonNode response) {
+        assertOk(response);
+        JsonNode applications = response.path("data").path("applications");
+        assertThat(applications.isArray()).isTrue();
+        assertThat(applications.size()).isEqualTo(1);
+        return applications.get(0);
     }
 
     private String loginAndGetToken(String loginId) throws Exception {

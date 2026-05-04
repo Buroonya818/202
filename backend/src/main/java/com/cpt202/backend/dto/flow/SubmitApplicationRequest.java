@@ -13,6 +13,8 @@ public class SubmitApplicationRequest {
     @NotBlank
     private String selectedResumeUrl;
 
+    private String selectedResumeLabel;
+
     @NotBlank
     private String motivation;
 

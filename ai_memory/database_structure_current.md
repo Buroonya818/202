@@ -27,6 +27,7 @@ Current cleanup behavior:
 - `LegacySchemaPatch` backfills `PROJECT_SHOWCASE_PROFILE` from old local H2 `PROJECT.poster_url`, `PROJECT.academic_year`, `PROJECT.likes_count`, and `PROJECT.is_excellent` columns when they still exist, then drops those old `PROJECT` showcase columns.
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
+- `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
 - `DataLoader.RESET_TABLES` includes both `PROJECT_CLOSURE` and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan closure/profile rows behind.
 
 ## Current Tables
@@ -53,6 +54,21 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `FAVORITE_PROJECT` and `PROJECT_LIKE` both use unique `(account_id, project_code)` constraints.
 
 The old unique constraint on `APPLICATION(student_id, project_code)` is intentionally dropped by `LegacySchemaPatch`, because the flow needs separate historical/current applications such as withdrawn records and second-round records.
+
+## Application Resume And Motivation Contract
+
+`APPLICATION` stores the active normal and second-round application payload:
+
+- `selected_resume_url`: actual resume file URL used for preview/download.
+- `selected_resume_label`: human-readable resume filename/name shown in student application cards and teacher candidate review. Submit flows prefer the request label and fall back to a URL-derived filename.
+- `cover_letter`: application reason/motivation text.
+
+The frontend/backend request transport still uses a field named `motivation`, but it is persisted as `APPLICATION.cover_letter`.
+
+Retired local H2 columns:
+
+- `APPLICATION.selected_resume_ref`
+- `APPLICATION.motivation`
 
 ## Project Detail Q&A Contract
 

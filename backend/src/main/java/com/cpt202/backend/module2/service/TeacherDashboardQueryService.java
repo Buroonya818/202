@@ -176,6 +176,7 @@ public class TeacherDashboardQueryService {
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
             .selectedResumeUrl(application.getSelectedResumeUrl())
+            .selectedResumeLabel(application.getSelectedResumeLabel())
             .coverLetter(application.getCoverLetter())
             .interviewSlots(application.getInterviewSlots())
             .selectedInterviewSlot(application.getSelectedInterviewSlot())

@@ -106,7 +106,7 @@
       <el-form label-position="top">
         <el-form-item label="选择简历">
           <el-select v-model="applicationForm.selectedResumeUrl" placeholder="请选择一份简历">
-            <el-option v-for="resume in displayList(dashboard.student?.resumeLinks)" :key="resume" :label="resume" :value="resume" />
+            <el-option v-for="resume in resumeOptions()" :key="resume.value" :label="resume.label" :value="resume.value" />
           </el-select>
         </el-form-item>
 
@@ -150,7 +150,7 @@ const {
 const applyDialogVisible = ref(false)
 const selectedProject = ref(null)
 const submitting = ref(false)
-const applicationForm = reactive({ selectedResumeUrl: '', motivation: '', groupLeaderRequest: false })
+const applicationForm = reactive({ selectedResumeUrl: '', selectedResumeLabel: '', motivation: '', groupLeaderRequest: false })
 
 const favoriteProjects = computed(() => (dashboard.value.projects || []).filter((item) => item.favorited))
 
@@ -164,6 +164,28 @@ const applicationUsageText = computed(() => {
   }
   return `普通模式：已占用 ${activeCount} / ${applicationSlotLimit()} 个申请位。`
 })
+
+function resumeFileName(url) {
+  if (!url) return 'Resume'
+  const clean = String(url).split(/[?#]/)[0]
+  return clean.split('/').pop() || clean
+}
+
+function resumeOptions() {
+  const metadata = dashboard.value.student?.resumeMetadata || []
+  if (Array.isArray(metadata) && metadata.length) {
+    return metadata
+      .map((item) => ({
+        label: item.label || item.fileName || item.name || resumeFileName(item.url || item.resumeUrl),
+        value: item.url || item.resumeUrl
+      }))
+      .filter((item) => item.value)
+  }
+  return displayList(dashboard.value.student?.resumeLinks).map((url) => ({
+    label: resumeFileName(url),
+    value: url
+  }))
+}
 
 function projectTags(project) {
   const tags = displayList(project.tags).slice(0, 4)
@@ -250,7 +272,9 @@ function openApplyDialog(project) {
   }
 
   selectedProject.value = project
-  applicationForm.selectedResumeUrl = displayList(dashboard.value.student?.resumeLinks)[0] || ''
+  const firstResume = resumeOptions()[0]
+  applicationForm.selectedResumeUrl = firstResume?.value || ''
+  applicationForm.selectedResumeLabel = firstResume?.label || ''
   applicationForm.motivation = ''
   applicationForm.groupLeaderRequest = false
   applyDialogVisible.value = true
@@ -261,9 +285,11 @@ async function submitApplication() {
 
   submitting.value = true
   try {
+    const selectedResume = resumeOptions().find((item) => item.value === applicationForm.selectedResumeUrl)
     const response = await api.post('/browse-projects/student/applications', {
       projectCode: selectedProject.value.projectCode,
       selectedResumeUrl: applicationForm.selectedResumeUrl,
+      selectedResumeLabel: selectedResume?.label || resumeFileName(applicationForm.selectedResumeUrl),
       motivation: applicationForm.motivation,
       groupLeaderRequest: applicationForm.groupLeaderRequest
     })

@@ -101,6 +101,7 @@ public record StudentDashboardResponse(
         ApplicationPhase phase,
         ApplicationStatus status,
         String selectedResumeUrl,
+        String selectedResumeLabel,
         String coverLetter,
         Boolean groupLeaderRequest,
         ProjectMemberRole assignedRole,
@@ -156,6 +157,7 @@ public record StudentDashboardResponse(
         String major,
         StudentGrade grade,
         String selectedResumeUrl,
+        String selectedResumeLabel,
         String coverLetter,
         LocalDateTime applyTime,
         ApplicationStatus status

@@ -352,6 +352,7 @@ public class BrowseProjectsQuerySupport {
             .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
             .selectedResumeUrl(application.getSelectedResumeUrl())
+            .selectedResumeLabel(application.getSelectedResumeLabel())
             .coverLetter(application.getCoverLetter())
             .groupLeaderRequest(application.getIsGroupLeaderRequest())
             .assignedRole(application.getAssignedRole())

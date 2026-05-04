@@ -180,6 +180,7 @@ public class StudentApplicationService {
             .status(ApplicationStatus.PENDING)
             .coverLetter(request.getMotivation().trim())
             .selectedResumeUrl(request.getSelectedResumeUrl().trim())
+            .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
             .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
             .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
             .secondRoundApplication(false)
@@ -388,6 +389,7 @@ public class StudentApplicationService {
             .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
             .selectedResumeUrl(application.getSelectedResumeUrl())
+            .selectedResumeLabel(application.getSelectedResumeLabel())
             .coverLetter(application.getCoverLetter())
             .groupLeaderRequest(application.getIsGroupLeaderRequest())
             .assignedRole(application.getAssignedRole())
@@ -502,6 +504,28 @@ public class StudentApplicationService {
             return 0;
         }
         return value.trim().split("\\s+").length;
+    }
+
+    private String resolveResumeLabel(String requestedLabel, String selectedResumeUrl) {
+        String normalizedLabel = normalizeNullableText(requestedLabel);
+        if (normalizedLabel != null) {
+            return normalizedLabel.length() > 100 ? normalizedLabel.substring(0, 100) : normalizedLabel;
+        }
+        String normalizedUrl = normalizeNullableText(selectedResumeUrl);
+        if (normalizedUrl == null) {
+            return null;
+        }
+        int slash = normalizedUrl.lastIndexOf('/');
+        String fallback = slash >= 0 ? normalizedUrl.substring(slash + 1) : normalizedUrl;
+        int query = fallback.indexOf('?');
+        if (query >= 0) {
+            fallback = fallback.substring(0, query);
+        }
+        int hash = fallback.indexOf('#');
+        if (hash >= 0) {
+            fallback = fallback.substring(0, hash);
+        }
+        return fallback.length() > 100 ? fallback.substring(0, 100) : fallback;
     }
 
     private boolean isBlank(String value) {
