@@ -75,8 +75,17 @@ public record StudentDashboardResponse(
         List<String> tags,
         boolean favorited,
         boolean secondRoundProject,
+        List<ApplicationQuestionCard> applicationQuestions,
         TeacherCard teacher,
         ApplicationCard application
+    ) {}
+
+    @Builder
+    public record ApplicationQuestionCard(
+        Long questionId,
+        String questionText,
+        Boolean required,
+        Integer sortOrder
     ) {}
 
     @Builder

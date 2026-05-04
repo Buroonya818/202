@@ -86,7 +86,15 @@ public record TeacherDashboardResponse(
         String interviewLocationOrLink,
         boolean secondRoundApplication,
         String withdrawnDisplayType,
-        String note
+        String note,
+        List<ApplicationQuestionAnswerCard> additionalQuestionAnswers
+    ) {}
+
+    @Builder
+    public record ApplicationQuestionAnswerCard(
+        Long questionId,
+        String question,
+        String answer
     ) {}
 
     @Builder

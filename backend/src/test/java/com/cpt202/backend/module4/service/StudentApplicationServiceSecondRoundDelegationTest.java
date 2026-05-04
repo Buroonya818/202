@@ -13,8 +13,10 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ActionRateLimitService;
@@ -85,6 +87,8 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         AccountRepository accountRepository = mock(AccountRepository.class);
         ProjectRepository projectRepository = mock(ProjectRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        ProjectApplicationQuestionRepository projectApplicationQuestionRepository = mock(ProjectApplicationQuestionRepository.class);
+        ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository = mock(ApplicationQuestionAnswerRepository.class);
         ProjectMemberRepository projectMemberRepository = mock(ProjectMemberRepository.class);
         SystemPolicySettingsRepository settingsRepository = mock(SystemPolicySettingsRepository.class);
         ActionRateLimitService actionRateLimitService = mock(ActionRateLimitService.class);
@@ -113,6 +117,8 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             accountRepository,
             projectRepository,
             applicationRepository,
+            projectApplicationQuestionRepository,
+            applicationQuestionAnswerRepository,
             projectMemberRepository,
             settingsRepository,
             actionRateLimitService,

@@ -9,8 +9,10 @@ import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
@@ -20,8 +22,10 @@ import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
+import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ActionRateLimitService;
@@ -36,6 +40,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.stream.Collectors;
@@ -65,6 +70,8 @@ public class StudentApplicationService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
+    private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ActionRateLimitService actionRateLimitService;
@@ -77,6 +84,8 @@ public class StudentApplicationService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
+        ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ActionRateLimitService actionRateLimitService,
@@ -88,6 +97,8 @@ public class StudentApplicationService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
+        this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.actionRateLimitService = actionRateLimitService;
@@ -172,6 +183,13 @@ public class StudentApplicationService {
             );
         }
 
+        List<ProjectApplicationQuestion> projectQuestions = projectApplicationQuestionRepository
+            .findByProjectProjectCodeOrderBySortOrderAsc(project.getProjectCode());
+        Result<Void> questionValidation = validateQuestionAnswers(projectQuestions, request);
+        if (questionValidation != null) {
+            return questionValidation;
+        }
+
         Application application = Application.builder()
             .project(project)
             .teacher(project.getTeacher())
@@ -186,6 +204,7 @@ public class StudentApplicationService {
             .secondRoundApplication(false)
             .build();
         applicationRepository.save(application);
+        saveQuestionAnswers(application, projectQuestions, request);
         logFlowEvent(accountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted an application", null, null);
 
         return Result.success("Application submitted", null);
@@ -526,6 +545,63 @@ public class StudentApplicationService {
             fallback = fallback.substring(0, hash);
         }
         return fallback.length() > 100 ? fallback.substring(0, 100) : fallback;
+    }
+
+    private Result<Void> validateQuestionAnswers(List<ProjectApplicationQuestion> questions, SubmitApplicationRequest request) {
+        Set<Long> projectQuestionIds = questions.stream()
+            .map(ProjectApplicationQuestion::getQuestionId)
+            .collect(Collectors.toSet());
+        Map<Long, String> answerByQuestionId = new HashMap<>();
+        for (SubmitApplicationRequest.QuestionAnswerRequest answer : optionalQuestionAnswers(request)) {
+            Long questionId = answer.questionId();
+            if (questionId == null || !projectQuestionIds.contains(questionId)) {
+                return Result.failure(400, "Additional question does not belong to this project.");
+            }
+            String answerText = normalizeNullableText(answer.answerText());
+            if (answerText != null && answerText.length() > 1000) {
+                return Result.failure(400, "Additional question answer must be at most 1000 characters.");
+            }
+            answerByQuestionId.put(questionId, answerText);
+        }
+
+        for (ProjectApplicationQuestion question : questions) {
+            if (Boolean.TRUE.equals(question.getRequired())
+                && normalizeNullableText(answerByQuestionId.get(question.getQuestionId())) == null) {
+                return Result.failure(400, "Please answer all additional project questions.");
+            }
+        }
+        return null;
+    }
+
+    private void saveQuestionAnswers(
+        Application application,
+        List<ProjectApplicationQuestion> questions,
+        SubmitApplicationRequest request
+    ) {
+        Map<Long, String> answerByQuestionId = new HashMap<>();
+        for (SubmitApplicationRequest.QuestionAnswerRequest answer : optionalQuestionAnswers(request)) {
+            answerByQuestionId.put(answer.questionId(), normalizeNullableText(answer.answerText()));
+        }
+
+        List<ApplicationQuestionAnswer> rows = questions.stream()
+            .map(question -> {
+                String answerText = answerByQuestionId.get(question.getQuestionId());
+                if (answerText == null) {
+                    return null;
+                }
+                return ApplicationQuestionAnswer.builder()
+                    .application(application)
+                    .question(question)
+                    .answerText(answerText)
+                    .build();
+            })
+            .filter(row -> row != null)
+            .toList();
+        applicationQuestionAnswerRepository.saveAll(rows);
+    }
+
+    private List<SubmitApplicationRequest.QuestionAnswerRequest> optionalQuestionAnswers(SubmitApplicationRequest request) {
+        return request.getQuestionAnswers() == null ? List.of() : request.getQuestionAnswers();
     }
 
     private boolean isBlank(String value) {

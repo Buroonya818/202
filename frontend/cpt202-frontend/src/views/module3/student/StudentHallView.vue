@@ -148,6 +148,16 @@
         <el-form-item label="申请理由">
           <el-input v-model="applicationForm.motivation" type="textarea" :rows="5" />
         </el-form-item>
+
+        <div v-if="applicationForm.questionAnswers.length" class="additional-questions">
+          <div v-for="item in applicationForm.questionAnswers" :key="item.questionId" class="question-answer">
+            <label>
+              {{ item.questionText }}
+              <span v-if="item.required" class="required-mark">*</span>
+            </label>
+            <el-input v-model="item.answerText" type="textarea" :rows="3" maxlength="1000" show-word-limit />
+          </div>
+        </div>
       </el-form>
 
       <template #footer>
@@ -186,7 +196,13 @@ const applyDialogVisible = ref(false)
 const selectedProject = ref(null)
 const submitting = ref(false)
 const filters = reactive({ keyword: '', department: '', tag: '', status: 'all' })
-const applicationForm = reactive({ selectedResumeUrl: '', selectedResumeLabel: '', motivation: '', groupLeaderRequest: false })
+const applicationForm = reactive({
+  selectedResumeUrl: '',
+  selectedResumeLabel: '',
+  motivation: '',
+  groupLeaderRequest: false,
+  questionAnswers: []
+})
 
 const apiFilters = computed(() => ({
   keyword: filters.keyword || undefined,
@@ -238,6 +254,19 @@ function resumeOptions() {
 function projectTags(project) {
   const tags = displayList(project.tags).slice(0, 4)
   return tags.length ? tags : displayList(project.requiredSkills).slice(0, 4)
+}
+
+function applicationQuestions(project) {
+  return Array.isArray(project?.applicationQuestions) ? project.applicationQuestions : []
+}
+
+function buildQuestionAnswers(project) {
+  return applicationQuestions(project).map((question) => ({
+    questionId: question.questionId,
+    questionText: question.questionText,
+    required: question.required !== false,
+    answerText: ''
+  }))
 }
 
 function hasProjectApplication(project) {
@@ -333,6 +362,7 @@ function openApplyDialog(project) {
   applicationForm.selectedResumeLabel = firstResume?.label || ''
   applicationForm.motivation = ''
   applicationForm.groupLeaderRequest = false
+  applicationForm.questionAnswers = buildQuestionAnswers(project)
   applyDialogVisible.value = true
 }
 
@@ -347,7 +377,11 @@ async function submitApplication() {
       selectedResumeUrl: applicationForm.selectedResumeUrl,
       selectedResumeLabel: selectedResume?.label || resumeFileName(applicationForm.selectedResumeUrl),
       motivation: applicationForm.motivation,
-      groupLeaderRequest: applicationForm.groupLeaderRequest
+      groupLeaderRequest: applicationForm.groupLeaderRequest,
+      questionAnswers: applicationForm.questionAnswers.map((item) => ({
+        questionId: item.questionId,
+        answerText: item.answerText
+      }))
     })
     ElMessage.success(response.data?.message || '申请已提交。')
     applyDialogVisible.value = false
@@ -385,6 +419,25 @@ onMounted(fetchDashboard)
 
 .dialog-banner {
   margin-bottom: 16px;
+}
+
+.additional-questions {
+  display: grid;
+  gap: 14px;
+}
+
+.question-answer {
+  display: grid;
+  gap: 8px;
+}
+
+.question-answer label {
+  font-weight: 700;
+  color: #3f4050;
+}
+
+.required-mark {
+  color: #d23f31;
 }
 
 .muted {

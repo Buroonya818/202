@@ -4,6 +4,7 @@ import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -13,6 +14,7 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -38,6 +40,7 @@ public class TeacherDashboardQueryService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ApplicationPhaseResolver applicationPhaseResolver;
@@ -46,6 +49,7 @@ public class TeacherDashboardQueryService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ApplicationPhaseResolver applicationPhaseResolver
@@ -53,6 +57,7 @@ public class TeacherDashboardQueryService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.applicationPhaseResolver = applicationPhaseResolver;
@@ -186,6 +191,7 @@ public class TeacherDashboardQueryService {
             .secondRoundApplication(Boolean.TRUE.equals(application.getSecondRoundApplication()))
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .note(application.getNote())
+            .additionalQuestionAnswers(toAdditionalQuestionAnswers(application))
             .student(
                 TeacherDashboardResponse.StudentCard.builder()
                     .studentId(application.getStudent().getStudentId())
@@ -198,6 +204,22 @@ public class TeacherDashboardQueryService {
                     .build()
             )
             .build();
+    }
+
+    private List<TeacherDashboardResponse.ApplicationQuestionAnswerCard> toAdditionalQuestionAnswers(Application application) {
+        return applicationQuestionAnswerRepository
+            .findByApplicationApplicationIdOrderByQuestionSortOrderAsc(application.getApplicationId())
+            .stream()
+            .map(this::toAdditionalQuestionAnswerCard)
+            .toList();
+    }
+
+    private TeacherDashboardResponse.ApplicationQuestionAnswerCard toAdditionalQuestionAnswerCard(ApplicationQuestionAnswer answer) {
+        return new TeacherDashboardResponse.ApplicationQuestionAnswerCard(
+            answer.getQuestion().getQuestionId(),
+            answer.getQuestion().getQuestionText(),
+            answer.getAnswerText()
+        );
     }
 
     private List<TeacherDashboardResponse.ReviewerOption> buildReviewerOptions(Project project) {

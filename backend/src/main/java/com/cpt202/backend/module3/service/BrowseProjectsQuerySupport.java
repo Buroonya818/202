@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -19,6 +20,7 @@ import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
+import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
@@ -64,6 +66,7 @@ public class BrowseProjectsQuerySupport {
 
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
+    private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationRepository applicationRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
@@ -74,6 +77,7 @@ public class BrowseProjectsQuerySupport {
     public BrowseProjectsQuerySupport(
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
+        ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationRepository applicationRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
@@ -83,6 +87,7 @@ public class BrowseProjectsQuerySupport {
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
+        this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationRepository = applicationRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
@@ -163,7 +168,7 @@ public class BrowseProjectsQuerySupport {
             .departments(collectDepartments(allProjects))
             .tags(collectTags(allProjects))
             .teacherNames(collectTeacherNames(allProjects))
-            .projects(filteredProjects.stream().map(project -> toProjectCard(project, null, true, false)).toList())
+            .projects(buildProjectCards(filteredProjects, Map.of(), Set.of(), Set.of()))
             .build();
         return Result.success("Teacher browse projects fetched", response);
     }
@@ -173,6 +178,7 @@ public class BrowseProjectsQuerySupport {
         List<Project> allProjects,
         List<Project> filteredProjects
     ) {
+        Map<String, List<ProjectApplicationQuestion>> questionsByProjectCode = loadApplicationQuestionsByProjectCode(filteredProjects);
         return StudentProjectsResponse.builder()
             .student(buildStudentSummary(snapshot))
             .summary(buildStudentFlowSummary(snapshot))
@@ -185,7 +191,8 @@ public class BrowseProjectsQuerySupport {
                     project,
                     snapshot.currentApplicationsByProjectCode().get(project.getProjectCode()),
                     snapshot.joinedProjectCodes().contains(project.getProjectCode()),
-                    snapshot.favoriteProjectCodes().contains(project.getProjectCode())
+                    snapshot.favoriteProjectCodes().contains(project.getProjectCode()),
+                    questionsByProjectCode.getOrDefault(project.getProjectCode(), List.of())
                 ))
                 .toList())
             .build();
@@ -312,7 +319,48 @@ public class BrowseProjectsQuerySupport {
             .toList();
     }
 
-    private StudentDashboardResponse.ProjectCard toProjectCard(Project project, Application application, boolean joined, boolean favorited) {
+    private List<StudentDashboardResponse.ProjectCard> buildProjectCards(
+        List<Project> projects,
+        Map<String, Application> applicationByProjectCode,
+        Set<String> joinedProjectCodes,
+        Set<String> favoriteProjectCodes
+    ) {
+        Map<String, List<ProjectApplicationQuestion>> questionsByProjectCode = loadApplicationQuestionsByProjectCode(projects);
+        return projects.stream()
+            .map(project -> toProjectCard(
+                project,
+                applicationByProjectCode.get(project.getProjectCode()),
+                joinedProjectCodes.contains(project.getProjectCode()),
+                favoriteProjectCodes.contains(project.getProjectCode()),
+                questionsByProjectCode.getOrDefault(project.getProjectCode(), List.of())
+            ))
+            .toList();
+    }
+
+    private Map<String, List<ProjectApplicationQuestion>> loadApplicationQuestionsByProjectCode(List<Project> projects) {
+        List<String> projectCodes = projects.stream()
+            .map(Project::getProjectCode)
+            .toList();
+        if (projectCodes.isEmpty()) {
+            return Map.of();
+        }
+        return projectApplicationQuestionRepository
+            .findByProjectProjectCodeInOrderByProjectProjectCodeAscSortOrderAsc(projectCodes)
+            .stream()
+            .collect(Collectors.groupingBy(
+                question -> question.getProject().getProjectCode(),
+                LinkedHashMap::new,
+                Collectors.toList()
+            ));
+    }
+
+    private StudentDashboardResponse.ProjectCard toProjectCard(
+        Project project,
+        Application application,
+        boolean joined,
+        boolean favorited,
+        List<ProjectApplicationQuestion> applicationQuestions
+    ) {
         boolean contactVisible = canStudentSeeTeacherContact(project.getTeacher(), joined);
         return StudentDashboardResponse.ProjectCard.builder()
             .projectCode(project.getProjectCode())
@@ -326,6 +374,14 @@ public class BrowseProjectsQuerySupport {
             .tags(project.getTags())
             .favorited(favorited)
             .secondRoundProject(Boolean.TRUE.equals(project.getSecondRoundRequested()))
+            .applicationQuestions(applicationQuestions.stream()
+                .map(question -> new StudentDashboardResponse.ApplicationQuestionCard(
+                    question.getQuestionId(),
+                    question.getQuestionText(),
+                    question.getRequired(),
+                    question.getSortOrder()
+                ))
+                .toList())
             .teacher(
                 StudentDashboardResponse.TeacherCard.builder()
                     .teacherId(project.getTeacher().getTeacherId())

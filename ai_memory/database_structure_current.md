@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-04
 
-This file captures the current backend database shape after the Pass 2 PROJECT boundary clarity split. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 4 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -28,14 +28,14 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
-- `DataLoader.RESET_TABLES` includes both `PROJECT_CLOSURE` and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan closure/profile rows behind.
+- `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/closure/profile rows behind.
 
 ## Current Tables
 
-The active entity-backed table set is now 16 tables:
+The active entity-backed table set is now 18 tables:
 
 - Identity/profile: `ACCOUNT`, `STUDENT`, `TEACHER`
-- Project/application flow: `PROJECT`, `APPLICATION`, `PROJECT_QUESTION`
+- Project/application flow: `PROJECT`, `APPLICATION`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_QUESTION_ANSWER`, `PROJECT_QUESTION`
 - Workspace/accepted project flow: `PROJECT_MEMBER`, `PROJECT_CLOSURE`, `EVALUATION`
 - Browse/showcase extensions: `FAVORITE_PROJECT`, `PROJECT_SHOWCASE_PROFILE`, `PROJECT_LIKE`
 - Operations/policy: `OPERATION_LOG`, `EMERGENCY_NOTICE`, `ACTION_RATE_LIMIT_RECORD`, `SYSTEM_POLICY_SETTINGS`
@@ -47,6 +47,8 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `ACCOUNT` optionally points to either `STUDENT` or `TEACHER`; admins have neither.
 - `PROJECT.teacher_id` points to `TEACHER`.
 - `APPLICATION` points to `PROJECT`, `STUDENT`, and `TEACHER`.
+- `PROJECT_APPLICATION_QUESTION` points to `PROJECT`; these rows configure the teacher-defined application form for that project.
+- `APPLICATION_QUESTION_ANSWER` points to `APPLICATION` and `PROJECT_APPLICATION_QUESTION`, with a unique constraint on `(application_id, question_id)`.
 - `PROJECT_MEMBER` points to `PROJECT` and `STUDENT`, with a unique constraint on `(student_id, project_code)`.
 - `PROJECT_CLOSURE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one closure row per project.
 - `PROJECT_SHOWCASE_PROFILE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one Module 8 public-display profile row per project when needed.
@@ -69,6 +71,31 @@ Retired local H2 columns:
 
 - `APPLICATION.selected_resume_ref`
 - `APPLICATION.motivation`
+
+## Application Form Question Contract
+
+Teacher-defined publish-project `additionalQuestions` are active application-form configuration, not project skills.
+
+`PROJECT_APPLICATION_QUESTION` is Module 6 publish-project application-form configuration:
+
+- `question_id`
+- `project_code`
+- `question_text`
+- `sort_order`
+- `required`
+- `created_at`
+- `updated_at`
+
+`APPLICATION_QUESTION_ANSWER` is Module 4 submitted application data tied to each application and question:
+
+- `answer_id`
+- `application_id`
+- `question_id`
+- `answer_text`
+- `created_at`
+- `updated_at`
+
+Normal and second-round application submissions validate that required project questions have nonblank answers, reject answers for question ids outside the project, and store trimmed answers up to 1000 characters. Teacher dashboard application cards expose these rows as `additionalQuestionAnswers` for candidate review.
 
 ## Project Detail Q&A Contract
 
@@ -154,7 +181,7 @@ Display behavior:
 `PROJECT` remains the project body table:
 
 - Identity/content: `project_code`, `title`, `description`, `keywords`, `topic_area`, `cycle_code`
-- Requirements/tags: `required_skills`, `tags`
+- Requirements/tags: `required_skills`, `tags`; `required_skills` is project requirements/skills only and must not store teacher-defined application questions.
 - Capacity/status: `capacity`, `current_members`, `ra_positions`, `status`
 - Second round: `second_round_requested`, `second_round_requested_at`
 - Owner/audit: `teacher_id`, `created_at`, `updated_at`, `version`

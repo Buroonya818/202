@@ -42,6 +42,8 @@ public class DataLoader implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataLoader.class);
     private static final List<String> RESET_TABLES = List.of(
         "ACTION_RATE_LIMIT_RECORD",
+        "APPLICATION_QUESTION_ANSWER",
+        "PROJECT_APPLICATION_QUESTION",
         "APPLICATION",
         "EMERGENCY_NOTICE",
         "EVALUATION",

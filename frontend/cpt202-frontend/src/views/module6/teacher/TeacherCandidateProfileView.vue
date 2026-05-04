@@ -227,7 +227,7 @@ function interviewModeLabel(applicationItem) {
 }
 
 function profileAnswers(applicationItem) {
-  const raw = applicationItem.additionalQuestionAnswers || applicationItem.extraAnswers || []
+  const raw = applicationItem.additionalQuestionAnswers || []
   return Array.isArray(raw) ? raw : []
 }
 
