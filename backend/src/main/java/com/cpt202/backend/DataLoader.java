@@ -2,6 +2,7 @@ package com.cpt202.backend;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
@@ -11,6 +12,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.repository.TeacherRepository;
@@ -49,6 +51,7 @@ public class DataLoader implements CommandLineRunner {
         "PROJECT_MEMBER",
         "PROJECT_QUESTION",
         "PROJECT_CLOSURE",
+        "PROJECT_SHOWCASE_PROFILE",
         "PROJECT",
         "SYSTEM_POLICY_SETTINGS",
         "ACCOUNT",
@@ -60,6 +63,7 @@ public class DataLoader implements CommandLineRunner {
     private final StudentRepository studentRepository;
     private final TeacherRepository teacherRepository;
     private final ProjectRepository projectRepository;
+    private final ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ObjectMapper objectMapper;
     private final BCryptPasswordEncoder passwordEncoder;
@@ -71,6 +75,7 @@ public class DataLoader implements CommandLineRunner {
         StudentRepository studentRepository,
         TeacherRepository teacherRepository,
         ProjectRepository projectRepository,
+        ProjectShowcaseProfileRepository projectShowcaseProfileRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ObjectMapper objectMapper,
         BCryptPasswordEncoder passwordEncoder,
@@ -81,6 +86,7 @@ public class DataLoader implements CommandLineRunner {
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.projectRepository = projectRepository;
+        this.projectShowcaseProfileRepository = projectShowcaseProfileRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.objectMapper = objectMapper;
         this.passwordEncoder = passwordEncoder;
@@ -205,15 +211,12 @@ public class DataLoader implements CommandLineRunner {
                     .currentMembers(projectDTO.getCurrentMembers() == null ? 0 : projectDTO.getCurrentMembers())
                     .raPositions(projectDTO.getRaPositions())
                     .tags(decodeUnicodeList(projectDTO.getTags()))
-                    .posterUrl(decodeUnicodeEscapes(projectDTO.getPosterUrl()))
                     .status(resolveProjectStatus(projectDTO.getStatus()))
-                    .academicYear(projectDTO.getAcademicYear())
-                    .likesCount(projectDTO.getLikesCount() == null ? 0 : projectDTO.getLikesCount())
-                    .isExcellent(projectDTO.getIsExcellent() != null && projectDTO.getIsExcellent())
                     .teacher(savedTeachers.get(teacherIndex))
                     .build();
 
-                projectRepository.save(project);
+                Project savedProject = projectRepository.save(project);
+                saveShowcaseProfileIfPresent(savedProject, projectDTO);
             }
 
             log.info(
@@ -316,6 +319,22 @@ public class DataLoader implements CommandLineRunner {
             log.warn("Unknown project status '{}' in init-data.json, falling back to AVAILABLE", rawStatus);
             return ProjectStatus.AVAILABLE;
         }
+    }
+
+    private void saveShowcaseProfileIfPresent(Project project, ProjectDTO projectDTO) {
+        if (projectDTO.getPosterUrl() == null
+            && projectDTO.getAcademicYear() == null
+            && projectDTO.getLikesCount() == null
+            && projectDTO.getIsExcellent() == null) {
+            return;
+        }
+        projectShowcaseProfileRepository.save(ProjectShowcaseProfile.builder()
+            .project(project)
+            .posterUrl(decodeUnicodeEscapes(projectDTO.getPosterUrl()))
+            .academicYear(projectDTO.getAcademicYear())
+            .likesCount(projectDTO.getLikesCount() == null ? 0 : projectDTO.getLikesCount())
+            .isExcellent(projectDTO.getIsExcellent() != null && projectDTO.getIsExcellent())
+            .build());
     }
 
     @Data

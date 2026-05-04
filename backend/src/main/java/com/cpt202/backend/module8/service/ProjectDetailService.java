@@ -9,12 +9,14 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectClosure;
 import com.cpt202.backend.entity.ProjectQuestion;
+import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -29,17 +31,20 @@ public class ProjectDetailService {
     private final ProjectRepository projectRepository;
     private final ProjectClosureRepository projectClosureRepository;
     private final ProjectQuestionRepository projectQuestionRepository;
+    private final ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
 
     public ProjectDetailService(
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ProjectClosureRepository projectClosureRepository,
-        ProjectQuestionRepository projectQuestionRepository
+        ProjectQuestionRepository projectQuestionRepository,
+        ProjectShowcaseProfileRepository projectShowcaseProfileRepository
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.projectClosureRepository = projectClosureRepository;
         this.projectQuestionRepository = projectQuestionRepository;
+        this.projectShowcaseProfileRepository = projectShowcaseProfileRepository;
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +57,10 @@ public class ProjectDetailService {
         boolean outcomePublished = closure != null
             && Boolean.TRUE.equals(closure.getPosterPublished())
             && !isBlank(closure.getPosterUrl());
-        String outcomePosterUrl = outcomePublished ? closure.getPosterUrl() : project.getPosterUrl();
+        ProjectShowcaseProfile profile = projectShowcaseProfileRepository.findById(projectCode).orElse(null);
+        String profilePosterUrl = profile == null ? null : profile.getPosterUrl();
+        boolean outcomeExplicitlyPrivate = isOutcomeExplicitlyPrivate(closure);
+        String outcomePosterUrl = outcomePublished ? closure.getPosterUrl() : (outcomeExplicitlyPrivate ? null : profilePosterUrl);
         String outcomeSummary = outcomePublished ? closure.getProjectSummary() : null;
 
         ProjectDetailResponse response = ProjectDetailResponse.builder()
@@ -67,7 +75,7 @@ public class ProjectDetailService {
             .posterUrl(outcomePosterUrl)
             .outcomePosterUrl(outcomePosterUrl)
             .outcomeSummary(outcomeSummary)
-            .outcomePublished(outcomePublished || !isBlank(project.getPosterUrl()))
+            .outcomePublished(outcomePublished || (!outcomeExplicitlyPrivate && !isBlank(profilePosterUrl)))
             .teacher(
                 ProjectDetailResponse.TeacherDetail.builder()
                     .teacherId(project.getTeacher().getTeacherId())
@@ -177,6 +185,12 @@ public class ProjectDetailService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private boolean isOutcomeExplicitlyPrivate(ProjectClosure closure) {
+        return closure != null
+            && Boolean.FALSE.equals(closure.getPosterPublishDecision())
+            && Boolean.FALSE.equals(closure.getPosterPublished());
     }
 
     private Account getAccount(Long accountId) {

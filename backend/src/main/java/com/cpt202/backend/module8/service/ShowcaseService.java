@@ -6,6 +6,7 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectClosure;
 import com.cpt202.backend.entity.ProjectLike;
+import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
@@ -13,6 +14,7 @@ import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectLikeRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -30,19 +32,22 @@ public class ShowcaseService {
     private final ProjectClosureRepository projectClosureRepository;
     private final ProjectLikeRepository projectLikeRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
 
     public ShowcaseService(
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ProjectClosureRepository projectClosureRepository,
         ProjectLikeRepository projectLikeRepository,
-        ProjectMemberRepository projectMemberRepository
+        ProjectMemberRepository projectMemberRepository,
+        ProjectShowcaseProfileRepository projectShowcaseProfileRepository
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.projectClosureRepository = projectClosureRepository;
         this.projectLikeRepository = projectLikeRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.projectShowcaseProfileRepository = projectShowcaseProfileRepository;
     }
 
     @Transactional(readOnly = true)
@@ -52,38 +57,45 @@ public class ShowcaseService {
             .collect(Collectors.toSet());
         Map<String, ProjectClosure> closureByProjectCode = projectClosureRepository.findAll().stream()
             .collect(Collectors.toMap(ProjectClosure::getProjectCode, closure -> closure));
+        Map<String, ProjectShowcaseProfile> profileByProjectCode = projectShowcaseProfileRepository.findAll().stream()
+            .collect(Collectors.toMap(ProjectShowcaseProfile::getProjectCode, profile -> profile));
         List<Project> allProjects = projectRepository.findAll().stream()
-            .filter(p -> isShowcaseVisibleProject(p, closureByProjectCode.get(p.getProjectCode())))
+            .filter(p -> isShowcaseVisibleProject(p, closureByProjectCode.get(p.getProjectCode()), profileByProjectCode.get(p.getProjectCode())))
             .toList();
 
         List<Integer> availableYears = allProjects.stream()
-            .map(Project::getAcademicYear)
+            .map(project -> showcaseYear(profileByProjectCode.get(project.getProjectCode())))
             .filter(Objects::nonNull)
             .distinct()
             .sorted(Comparator.reverseOrder())
             .toList();
 
         Map<Integer, Set<String>> excellentProjectCodesByYear = allProjects.stream()
-            .filter(project -> project.getAcademicYear() != null)
+            .filter(project -> showcaseYear(profileByProjectCode.get(project.getProjectCode())) != null)
             .collect(Collectors.groupingBy(
-                Project::getAcademicYear,
-                Collectors.collectingAndThen(Collectors.toList(), this::calculateTopProjectCodes)
+                project -> showcaseYear(profileByProjectCode.get(project.getProjectCode())),
+                Collectors.collectingAndThen(Collectors.toList(), projects -> calculateTopProjectCodes(projects, profileByProjectCode))
             ));
 
         List<ShowcaseDashboardResponse.ProjectCard> projectCards = allProjects.stream()
             .filter(p -> matchesKeyword(p, keyword))
-            .filter(p -> year == null || Objects.equals(p.getAcademicYear(), year))
-            .sorted(Comparator.comparing(Project::getLikesCount, Comparator.nullsLast(Comparator.reverseOrder())))
+            .filter(p -> year == null || Objects.equals(showcaseYear(profileByProjectCode.get(p.getProjectCode())), year))
+            .sorted(Comparator.comparing(
+                (Project p) -> showcaseLikes(profileByProjectCode.get(p.getProjectCode())),
+                Comparator.nullsLast(Comparator.reverseOrder())
+            ))
             .map(p -> {
                 ProjectClosure closure = closureByProjectCode.get(p.getProjectCode());
+                ProjectShowcaseProfile profile = profileByProjectCode.get(p.getProjectCode());
                 List<String> teamNames = projectMemberRepository.findByProjectProjectCode(p.getProjectCode()).stream()
                     .map(member -> member.getStudent().getName())
                     .filter(Objects::nonNull)
                     .toList();
 
                 boolean liked = likedProjectCodes.contains(p.getProjectCode());
-                boolean isExcellent = p.getAcademicYear() != null
-                    && excellentProjectCodesByYear.getOrDefault(p.getAcademicYear(), Set.of()).contains(p.getProjectCode());
+                Integer profileYear = showcaseYear(profile);
+                boolean isExcellent = Boolean.TRUE.equals(profile == null ? null : profile.getIsExcellent())
+                    || (profileYear != null && excellentProjectCodesByYear.getOrDefault(profileYear, Set.of()).contains(p.getProjectCode()));
 
                 return ShowcaseDashboardResponse.ProjectCard.builder()
                     .projectCode(p.getProjectCode())
@@ -93,11 +105,11 @@ public class ShowcaseService {
                     .supervisor("Prof. " + p.getTeacher().getName())
                     .tags(p.getTags() != null ? p.getTags() : List.of())
                     .team(teamNames)
-                    .year(p.getAcademicYear() != null ? p.getAcademicYear() : 2025)
-                    .likes(p.getLikesCount() != null ? p.getLikesCount() : 0)
+                    .year(profileYear != null ? profileYear : 2025)
+                    .likes(showcaseLikes(profile))
                     .liked(liked)
                     .isExcellent(isExcellent)
-                    .cover(showcasePosterUrl(p, closure))
+                    .cover(showcasePosterUrl(closure, profile))
                     .build();
             })
             .toList();
@@ -118,8 +130,7 @@ public class ShowcaseService {
         Project project = getCompletedShowcaseProject(projectCode);
         if (!projectLikeRepository.existsByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode)) {
             projectLikeRepository.save(ProjectLike.builder().account(account).project(project).build());
-            project.setLikesCount(Math.toIntExact(projectLikeRepository.countByProjectProjectCode(projectCode)));
-            projectRepository.save(project);
+            updateShowcaseLikesCount(project);
         }
         return Result.success("Project liked", null);
     }
@@ -129,8 +140,7 @@ public class ShowcaseService {
         Account account = getShowcaseLikeAccount(accountId);
         Project project = getCompletedShowcaseProject(projectCode);
         projectLikeRepository.deleteByAccountAccountIdAndProjectProjectCode(account.getAccountId(), projectCode);
-        project.setLikesCount(Math.toIntExact(projectLikeRepository.countByProjectProjectCode(projectCode)));
-        projectRepository.save(project);
+        updateShowcaseLikesCount(project);
         return Result.success("Project unliked", null);
     }
 
@@ -146,25 +156,29 @@ public class ShowcaseService {
         Project project = projectRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project not found"));
         ProjectClosure closure = projectClosureRepository.findById(projectCode).orElse(null);
-        if (!isShowcaseVisibleProject(project, closure)) {
+        ProjectShowcaseProfile profile = projectShowcaseProfileRepository.findById(projectCode).orElse(null);
+        if (!isShowcaseVisibleProject(project, closure, profile)) {
             throw new IllegalArgumentException("Showcase project not found");
         }
         return project;
     }
 
-    private boolean isShowcaseVisibleProject(Project project, ProjectClosure closure) {
-        if (project == null || isBlank(showcasePosterUrl(project, closure))) {
+    private boolean isShowcaseVisibleProject(Project project, ProjectClosure closure, ProjectShowcaseProfile profile) {
+        if (project == null || isBlank(showcasePosterUrl(closure, profile))) {
             return false;
         }
         return project.getStatus() == ProjectStatus.COMPLETED
             || (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl()));
     }
 
-    private String showcasePosterUrl(Project project, ProjectClosure closure) {
+    private String showcasePosterUrl(ProjectClosure closure, ProjectShowcaseProfile profile) {
         if (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl())) {
             return closure.getPosterUrl();
         }
-        return project == null ? null : project.getPosterUrl();
+        if (isOutcomeExplicitlyPrivate(closure)) {
+            return null;
+        }
+        return profile == null ? null : profile.getPosterUrl();
     }
 
     private String showcaseSummary(Project project, ProjectClosure closure) {
@@ -174,15 +188,33 @@ public class ShowcaseService {
         return project == null ? null : project.getDescription();
     }
 
-    private Set<String> calculateTopProjectCodes(List<Project> projects) {
+    private Set<String> calculateTopProjectCodes(List<Project> projects, Map<String, ProjectShowcaseProfile> profileByProjectCode) {
         List<Project> sortedProjects = projects.stream()
-            .sorted(Comparator.comparing(Project::getLikesCount, Comparator.nullsLast(Comparator.reverseOrder())))
+            .sorted(Comparator.comparing(
+                (Project project) -> showcaseLikes(profileByProjectCode.get(project.getProjectCode())),
+                Comparator.nullsLast(Comparator.reverseOrder())
+            ))
             .toList();
         int topCount = Math.max(1, (int) Math.ceil(sortedProjects.size() * 0.05d));
         return sortedProjects.stream()
             .limit(topCount)
             .map(Project::getProjectCode)
             .collect(Collectors.toSet());
+    }
+
+    private Integer showcaseYear(ProjectShowcaseProfile profile) {
+        return profile == null ? null : profile.getAcademicYear();
+    }
+
+    private Integer showcaseLikes(ProjectShowcaseProfile profile) {
+        return profile == null || profile.getLikesCount() == null ? 0 : profile.getLikesCount();
+    }
+
+    private void updateShowcaseLikesCount(Project project) {
+        ProjectShowcaseProfile profile = projectShowcaseProfileRepository.findById(project.getProjectCode())
+            .orElseGet(() -> ProjectShowcaseProfile.builder().project(project).build());
+        profile.setLikesCount(Math.toIntExact(projectLikeRepository.countByProjectProjectCode(project.getProjectCode())));
+        projectShowcaseProfileRepository.save(profile);
     }
 
     private boolean matchesKeyword(Project project, String keyword) {
@@ -218,6 +250,12 @@ public class ShowcaseService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private boolean isOutcomeExplicitlyPrivate(ProjectClosure closure) {
+        return closure != null
+            && Boolean.FALSE.equals(closure.getPosterPublishDecision())
+            && Boolean.FALSE.equals(closure.getPosterPublished());
     }
 
     private Account getAccount(Long accountId) {

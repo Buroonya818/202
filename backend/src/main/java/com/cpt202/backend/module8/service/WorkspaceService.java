@@ -18,6 +18,7 @@ import com.cpt202.backend.entity.Evaluation;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectClosure;
 import com.cpt202.backend.entity.ProjectMember;
+import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
@@ -33,6 +34,7 @@ import com.cpt202.backend.repository.EvaluationRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.shared.service.OperationLogService;
@@ -70,6 +72,7 @@ public class WorkspaceService {
     private final ProjectMemberRepository projectMemberRepository;
     private final EvaluationRepository evaluationRepository;
     private final ProjectClosureRepository projectClosureRepository;
+    private final ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final OperationLogService operationLogService;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
@@ -84,6 +87,7 @@ public class WorkspaceService {
         ProjectMemberRepository projectMemberRepository,
         EvaluationRepository evaluationRepository,
         ProjectClosureRepository projectClosureRepository,
+        ProjectShowcaseProfileRepository projectShowcaseProfileRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         OperationLogService operationLogService,
         ApplicationMembershipSupportService applicationMembershipSupportService
@@ -94,6 +98,7 @@ public class WorkspaceService {
         this.projectMemberRepository = projectMemberRepository;
         this.evaluationRepository = evaluationRepository;
         this.projectClosureRepository = projectClosureRepository;
+        this.projectShowcaseProfileRepository = projectShowcaseProfileRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.operationLogService = operationLogService;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
@@ -355,17 +360,23 @@ public class WorkspaceService {
         if (Boolean.TRUE.equals(body.publish())) {
             closure.setPosterPublishDecision(true);
             closure.setPosterPublished(true);
-            project.setPosterUrl(closure.getPosterUrl());
+            ProjectShowcaseProfile profile = findOrCreateShowcaseProfile(project);
+            profile.setPosterUrl(closure.getPosterUrl());
+            projectShowcaseProfileRepository.save(profile);
         } else {
             closure.setPosterPublishDecision(false);
             closure.setPosterPublished(false);
-            project.setPosterUrl(null);
+            projectShowcaseProfileRepository.findById(project.getProjectCode())
+                .filter(profile -> Objects.equals(profile.getPosterUrl(), closure.getPosterUrl()))
+                .ifPresent(profile -> {
+                    profile.setPosterUrl(null);
+                    projectShowcaseProfileRepository.save(profile);
+                });
         }
         closure.setClosureStatus(ProjectClosureStatus.EVALUATION_OPEN);
         if (closure.getEvaluationOpenedAt() == null) {
             closure.setEvaluationOpenedAt(LocalDateTime.now());
         }
-        projectRepository.save(project);
         projectClosureRepository.save(closure);
         operationLogService.log(accountId, "WORKSPACE_POSTER_PUBLICATION_DECIDED", projectCode, "Teacher decided poster publication", true, request);
         return Result.success("Poster publication decision saved", null);
@@ -768,6 +779,14 @@ public class WorkspaceService {
             entityManager.persist(closure);
             return closure;
         });
+    }
+
+    private ProjectShowcaseProfile findOrCreateShowcaseProfile(Project project) {
+        return projectShowcaseProfileRepository.findById(project.getProjectCode()).orElseGet(() ->
+            ProjectShowcaseProfile.builder()
+                .project(project)
+                .build()
+        );
     }
 
     private ProjectClosureStatus closureStatus(ProjectClosure closure) {

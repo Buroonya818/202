@@ -110,6 +110,26 @@ When reducing project weight or deleting old code, work in small reversible pass
 - Do not optimize for a perfectly clean repository at the cost of the final demo. Running, explainable behavior is more important than aggressive deletion.
 - Multiple AIs may execute cleanup sequentially. Each AI must reread the memory files, current cleanup notes, and `git status --short`; previous cleanup plans are suggestions, not binding truth.
 
+## Database Structure Clarity Guardrails
+
+When the user asks for database slimming, database redesign, or database cleanup in this project, do not assume the goal is deleting frontend-visible features. The durable goal is to make the database easier to understand, explain, and divide by teammate/Module ownership while preserving approved product behavior unless the user explicitly approves removing that behavior.
+
+Use these rules before proposing or implementing database changes:
+
+- Preserve features already visible in active frontend routes unless the user explicitly says that feature can go. Do not classify a table as removable just because it is non-core or "engagement-like"; first trace the visible page, API, service, entity, seed data, and tests.
+- Treat table count as a secondary metric. A good cleanup may keep the same table count or even add one table if it separates mixed responsibilities into clearer module-owned boundaries.
+- Prefer product-boundary restructuring over blind deletion. For example, if `PROJECT` stores both core project hall fields and Past Showcase display fields, consider a module-owned extension/profile table instead of deleting the Showcase behavior.
+- Classify every table or field before action:
+  - `CORE_SHARED`: central state used by multiple modules, such as project identity, applications, accounts, or membership.
+  - `MODULE_EXTENSION`: data owned by one visible module or product surface, such as Showcase display metadata or BrowseProjects favorites.
+  - `RETIRED_LEGACY`: old routes/entities/fields with no active frontend/API owner and safe retirement evidence.
+  - `PRODUCT_OPTIONAL`: active but non-essential behavior that needs explicit product approval before removal.
+  - `UNKNOWN`: keep and audit further.
+- For splits, define the source and target ownership in plain product terms: which Module owns the new table/fields, which existing APIs continue to serve the same frontend pages, and which shared table remains the stable identity anchor.
+- For merges, prove both sides have the same lifecycle and owner. Do not merge tables merely because they are small; mixed lifecycle tables make Module handoff harder.
+- For field removal, prove the field has no active writer, reader, seed/demo dependency, or report/demo meaning. If the field is merely misplaced, migrate it to the clearer owner instead of deleting it.
+- Update `ai_memory/database_structure_current.md` after any approved schema/entity change with both the physical table map and the Module/product ownership meaning.
+
 Cleanup candidates should be classified before action:
 
 - `A_SAFE_DELETE`: clearly unused and low risk after checks.

@@ -36,10 +36,16 @@ public class LegacySchemaPatch {
         jdbcTemplate.execute("update project_question set hidden = false where hidden is null");
         applySilently("alter table project_question alter column hidden set not null", "Ensured PROJECT_QUESTION.HIDDEN is not null");
 
+        backfillProjectShowcaseProfile();
+
         dropColumnIfExists("PROJECT_CLOSURE", "FINAL_WORK_ARTIFACT_ID", "alter table project_closure drop column final_work_artifact_id");
         dropColumnIfExists("PROJECT_CLOSURE", "FINAL_POSTER_ARTIFACT_ID", "alter table project_closure drop column final_poster_artifact_id");
         dropColumnIfExists("PROJECT_CLOSURE", "TEACHER_SURVEY", "alter table project_closure drop column teacher_survey");
         dropColumnIfExists("PROJECT", "FINAL_OUTCOME_PDF", "alter table project drop column final_outcome_pdf");
+        dropColumnIfExists("PROJECT", "POSTER_URL", "alter table project drop column poster_url");
+        dropColumnIfExists("PROJECT", "ACADEMIC_YEAR", "alter table project drop column academic_year");
+        dropColumnIfExists("PROJECT", "LIKES_COUNT", "alter table project drop column likes_count");
+        dropColumnIfExists("PROJECT", "IS_EXCELLENT", "alter table project drop column is_excellent");
         dropTableIfExists("PROJECT_ARTIFACT", "drop table project_artifact");
         dropColumnIfExists("APPLICATION", "SPECIAL_APPROVAL", "alter table application drop column special_approval");
         dropColumnIfExists("APPLICATION", "SPECIAL_REQUEST_ID", "alter table application drop column special_request_id");
@@ -71,6 +77,67 @@ public class LegacySchemaPatch {
             jdbcTemplate.execute(sql);
             log.info("Patched legacy schema: dropped constraint {} on {}", constraintName, tableName);
         }
+    }
+
+    private void backfillProjectShowcaseProfile() {
+        if (!tableExists("PROJECT_SHOWCASE_PROFILE")) {
+            return;
+        }
+        boolean hasPosterUrl = columnExists("PROJECT", "POSTER_URL");
+        boolean hasAcademicYear = columnExists("PROJECT", "ACADEMIC_YEAR");
+        boolean hasLikesCount = columnExists("PROJECT", "LIKES_COUNT");
+        boolean hasIsExcellent = columnExists("PROJECT", "IS_EXCELLENT");
+        if (!hasPosterUrl && !hasAcademicYear && !hasLikesCount && !hasIsExcellent) {
+            return;
+        }
+
+        String posterExpression = hasPosterUrl ? "p.poster_url" : "null";
+        String academicYearExpression = hasAcademicYear ? "p.academic_year" : "null";
+        String likesExpression = hasLikesCount ? "coalesce(p.likes_count, 0)" : "0";
+        String excellentExpression = hasIsExcellent
+            ? "coalesce(p.is_excellent, false)"
+            : "false";
+        String posterCondition = hasPosterUrl ? "p.poster_url is not null" : "false";
+        String academicYearCondition = hasAcademicYear ? "p.academic_year is not null" : "false";
+        String likesCondition = hasLikesCount ? "p.likes_count is not null" : "false";
+        String excellentCondition = hasIsExcellent ? "coalesce(p.is_excellent, false) = true" : "false";
+        applySilently("""
+            insert into project_showcase_profile (project_code, poster_url, academic_year, likes_count, is_excellent, updated_at)
+            select p.project_code, %s, %s, %s, %s, current_timestamp
+            from project p
+            where (%s or %s or %s or %s)
+              and not exists (
+                  select 1 from project_showcase_profile s where s.project_code = p.project_code
+              )
+            """.formatted(
+                posterExpression,
+                academicYearExpression,
+                likesExpression,
+                excellentExpression,
+                posterCondition,
+                academicYearCondition,
+                likesCondition,
+                excellentCondition
+            ), "Backfilled PROJECT_SHOWCASE_PROFILE from legacy PROJECT showcase columns");
+    }
+
+    private boolean tableExists(String tableName) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from information_schema.tables where upper(table_name) = ?",
+            Integer.class,
+            tableName
+        );
+        return count != null && count > 0;
+    }
+
+    private boolean columnExists(String tableName, String columnName) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from information_schema.columns where upper(table_name) = ? and upper(column_name) = ?",
+            Integer.class,
+            tableName,
+            columnName
+        );
+        return count != null && count > 0;
     }
 
     private void dropColumnIfExists(String tableName, String columnName, String sql) {

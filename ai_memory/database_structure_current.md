@@ -1,8 +1,8 @@
 # Current Database Structure
 
-Last verified: 2026-05-03
+Last verified: 2026-05-04
 
-This file captures the current backend database shape after the legacy Support / Special Request retirement. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after the Pass 2 PROJECT boundary clarity split. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -24,18 +24,19 @@ Root `database.md` and `database_schema.md` are historical references. They are 
 
 Current cleanup behavior:
 
+- `LegacySchemaPatch` backfills `PROJECT_SHOWCASE_PROFILE` from old local H2 `PROJECT.poster_url`, `PROJECT.academic_year`, `PROJECT.likes_count`, and `PROJECT.is_excellent` columns when they still exist, then drops those old `PROJECT` showcase columns.
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
-- `DataLoader.RESET_TABLES` now includes `PROJECT_CLOSURE`, so seed reset does not leave orphan closure rows behind.
+- `DataLoader.RESET_TABLES` includes both `PROJECT_CLOSURE` and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan closure/profile rows behind.
 
 ## Current Tables
 
-The active entity-backed table set is now 15 tables:
+The active entity-backed table set is now 16 tables:
 
 - Identity/profile: `ACCOUNT`, `STUDENT`, `TEACHER`
 - Project/application flow: `PROJECT`, `APPLICATION`, `PROJECT_QUESTION`
 - Workspace/accepted project flow: `PROJECT_MEMBER`, `PROJECT_CLOSURE`, `EVALUATION`
-- Engagement/showcase: `FAVORITE_PROJECT`, `PROJECT_LIKE`
+- Browse/showcase extensions: `FAVORITE_PROJECT`, `PROJECT_SHOWCASE_PROFILE`, `PROJECT_LIKE`
 - Operations/policy: `OPERATION_LOG`, `EMERGENCY_NOTICE`, `ACTION_RATE_LIMIT_RECORD`, `SYSTEM_POLICY_SETTINGS`
 
 There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOWCASE_ENTRY`, `QA_POST`, or `SPECIAL_PROJECT_REQUEST` table.
@@ -47,6 +48,7 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `APPLICATION` points to `PROJECT`, `STUDENT`, and `TEACHER`.
 - `PROJECT_MEMBER` points to `PROJECT` and `STUDENT`, with a unique constraint on `(student_id, project_code)`.
 - `PROJECT_CLOSURE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one closure row per project.
+- `PROJECT_SHOWCASE_PROFILE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one Module 8 public-display profile row per project when needed.
 - `EVALUATION` points one-to-one to `PROJECT_MEMBER` through unique `member_id`.
 - `FAVORITE_PROJECT` and `PROJECT_LIKE` both use unique `(account_id, project_code)` constraints.
 
@@ -126,10 +128,10 @@ Important `PROJECT_CLOSURE` fields:
 Display behavior:
 
 - Direct poster upload writes `PROJECT_CLOSURE.poster_url`.
-- Publishing a poster sets `PROJECT_CLOSURE.poster_published=true` and copies the poster URL into `PROJECT.poster_url`.
-- Keeping a poster private sets `PROJECT_CLOSURE.poster_published=false` and clears `PROJECT.poster_url`.
-- Project detail reads the published closure poster/summary when available, otherwise falls back to `PROJECT.poster_url`.
-- Showcase lists completed projects with either a published closure poster or a fallback `PROJECT.poster_url`.
+- Publishing a poster sets `PROJECT_CLOSURE.poster_published=true` and creates/updates `PROJECT_SHOWCASE_PROFILE.poster_url` for the public Showcase/detail fallback.
+- Keeping a poster private sets `PROJECT_CLOSURE.poster_published=false`. Normal project-detail and Showcase reads treat an explicit private closure decision as a public-display blocker, even if a profile poster exists from seed/demo data.
+- Project detail reads the published closure poster/summary when available, otherwise falls back to `PROJECT_SHOWCASE_PROFILE.poster_url` only when Workspace has not explicitly kept the outcome private.
+- Showcase lists completed projects with either a published closure poster or a fallback `PROJECT_SHOWCASE_PROFILE.poster_url`, again excluding projects whose Workspace closure decision is explicitly private.
 
 ## Project And Showcase Fields
 
@@ -139,10 +141,19 @@ Display behavior:
 - Requirements/tags: `required_skills`, `tags`
 - Capacity/status: `capacity`, `current_members`, `ra_positions`, `status`
 - Second round: `second_round_requested`, `second_round_requested_at`
-- Showcase compatibility: `poster_url`, `academic_year`, `likes_count`, `is_excellent`
 - Owner/audit: `teacher_id`, `created_at`, `updated_at`, `version`
 
-Do not put future completed-project display fields into `PROJECT` by default. If the user later asks for richer completed outcomes such as `technologiesUsed`, GitHub URL, video URL, or formal work files, first discuss whether they belong in a new outcome model. The current approved model does not include those fields.
+`PROJECT_SHOWCASE_PROFILE` is the Module 8 Past Showcase display extension:
+
+- Primary key: `project_code`
+- Display fields: `poster_url`, `academic_year`, `likes_count`, `is_excellent`
+- Audit: `updated_at`
+
+`PROJECT_LIKE` remains Module 8 per-account Showcase like history. `PROJECT_SHOWCASE_PROFILE.likes_count` is the display/sort cache; active like/unlike writes still go through `PROJECT_LIKE` and then sync the profile cache to the real row count.
+
+`FAVORITE_PROJECT` remains Module 3 BrowseProjects/Favorites bookmark data. Do not merge it with `PROJECT_LIKE`; they belong to different visible product surfaces and have different users/meaning.
+
+Do not put future completed-project display fields into `PROJECT` by default. If the user later asks for richer completed outcomes such as `technologiesUsed`, GitHub URL, video URL, or formal work files, first discuss whether they belong in Workspace closure source data, a Showcase profile/display extension, or a separate outcome model. The current approved Workspace source model remains one poster plus one summary.
 
 ## Status Enums To Preserve
 
@@ -156,7 +167,7 @@ For second-round application display, keep using `ApplicationStatus.WITHDRAWN` i
 ## Development Guardrails
 
 - Do not re-add `ProjectArtifact`, final-work upload, or final-work selection unless the user explicitly reopens formal final work files.
-- Do not add `ProjectOutcome`, `PastShowcase`, or `ShowcaseEntry` unless the user explicitly reopens that database direction.
+- Do not add `ProjectOutcome`, `PastShowcase`, or `ShowcaseEntry` unless the user explicitly reopens that database direction; the current approved Showcase display extension is `PROJECT_SHOWCASE_PROFILE`.
 - If adding any new table, update `DataLoader.RESET_TABLES` and this memory file.
 - If modifying Workspace outcome fields or APIs, run:
 

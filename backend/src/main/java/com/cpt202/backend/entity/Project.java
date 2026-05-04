@@ -83,9 +83,6 @@ public class Project {
     @Column(name = "tags")
     private List<String> tags;
 
-    @Column(name = "poster_url", length = 500)
-    private String posterUrl;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ProjectStatus status;
@@ -99,18 +96,6 @@ public class Project {
 
     @Column(name = "delegated_reviewer_account_id")
     private Long delegatedReviewerAccountId;
-
-    @Column(name = "academic_year")
-    private Integer academicYear;
-
-    @Builder.Default
-    @Min(value = 0, message = "Likes count cannot be negative")
-    @Column(name = "likes_count", nullable = false)
-    private Integer likesCount = 0;
-
-    @Builder.Default
-    @Column(name = "is_excellent", nullable = false)
-    private Boolean isExcellent = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", nullable = false)
@@ -142,12 +127,6 @@ public class Project {
         }
         if (cycleCode == null || cycleCode.isBlank()) {
             cycleCode = "2026-Spring";
-        }
-        if (likesCount == null) {
-            likesCount = 0;
-        }
-        if (isExcellent == null) {
-            isExcellent = false;
         }
     }
 }
