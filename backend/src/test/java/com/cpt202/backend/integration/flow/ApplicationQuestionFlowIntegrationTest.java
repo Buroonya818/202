@@ -212,6 +212,7 @@ class ApplicationQuestionFlowIntegrationTest {
         ));
 
         Application savedApplication = onlyApplication();
+        // Regression coverage for the major Application database redesign.
         assertThat(savedApplication.getApplicationRound()).isEqualTo(ApplicationRound.NORMAL);
         List<ApplicationQuestionAnswer> answers = applicationQuestionAnswerRepository
             .findByApplicationApplicationIdOrderByQuestionSortOrderAsc(savedApplication.getApplicationId());

@@ -183,6 +183,7 @@ class ApplicationInterviewFlowFixIntegrationTest {
     @Test
     @DisplayName("Second-round applications persist enum round and skip teacher interview scheduling")
     void shouldPersistSecondRoundRoundAndSkipTeacherInterviewScheduling() throws Exception {
+        // Regression coverage for the major Application database redesign.
         String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
         String teacherToken = loginAndGetToken("prof.sun", "Password123!");
         String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");

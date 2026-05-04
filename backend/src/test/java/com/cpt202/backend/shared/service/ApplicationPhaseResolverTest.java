@@ -44,6 +44,7 @@ class ApplicationPhaseResolverTest {
 
     @Test
     void shouldResolveSecondRoundPendingApplicationsAsSubmitted() {
+        // Regression coverage for the major Application database redesign.
         assertThat(resolver.resolve(Application.builder()
             .status(ApplicationStatus.PENDING)
             .interviewSlots(List.of("2026-05-03 10:00:00"))
