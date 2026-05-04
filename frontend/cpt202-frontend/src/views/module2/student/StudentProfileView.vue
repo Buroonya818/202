@@ -204,6 +204,7 @@ import { useUserStore } from '@/stores/user'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 import api from '@/lib/api'
 import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
+import { shouldSyncProfileFormAfterDocumentMutation } from './studentProfileFormState'
 
 const userStore = useUserStore()
 const { dashboard, fetchDashboard, text, fullProfileCompletionPercent } = useStudentDashboard()
@@ -331,7 +332,7 @@ async function setResumeDefault(resumeId) {
     const response = await api.post(`/auth/profile/resumes/${resumeId}/default`)
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
-    syncProfileForm()
+    syncProfileFormAfterDocumentMutation()
     ElMessage.success('Default resume updated')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Failed to set default resume')
@@ -343,7 +344,7 @@ async function deleteResume(resumeId) {
     const response = await api.delete(`/auth/profile/resumes/${resumeId}`)
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
-    syncProfileForm()
+    syncProfileFormAfterDocumentMutation()
     ElMessage.success('Resume deleted')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Failed to delete resume')
@@ -379,6 +380,12 @@ function syncProfileForm() {
   resetErrors()
 }
 
+function syncProfileFormAfterDocumentMutation() {
+  if (shouldSyncProfileFormAfterDocumentMutation(profileForm, initialProfile.value)) {
+    syncProfileForm()
+  }
+}
+
 async function handleResumeFileChange(event) {
   const file = event.target?.files?.[0]
   if (!file) return
@@ -412,7 +419,7 @@ async function handleResumeFileChange(event) {
     })
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
-    syncProfileForm()
+    syncProfileFormAfterDocumentMutation()
     ElMessage.success('简历上传成功')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '简历上传失败')
