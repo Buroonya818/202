@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-04
 
-This file captures the current backend database shape after Pass 5 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 6 of the database clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -26,6 +26,7 @@ Current cleanup behavior:
 
 - `LegacySchemaPatch` backfills `PROJECT_SHOWCASE_PROFILE` from old local H2 `PROJECT.poster_url`, `PROJECT.academic_year`, `PROJECT.likes_count`, and `PROJECT.is_excellent` columns when they still exist, then drops those old `PROJECT` showcase columns.
 - `LegacySchemaPatch` drops old Workspace final-work storage if it is still present in a local H2 file: `PROJECT_ARTIFACT`, `PROJECT_CLOSURE.final_work_artifact_id`, `PROJECT_CLOSURE.final_poster_artifact_id`, `PROJECT_CLOSURE.teacher_survey`, and `PROJECT.final_outcome_pdf`.
+- `LegacySchemaPatch` backfills `PROJECT_CLOSURE.poster_publication_state` from old local H2 `PROJECT_CLOSURE.poster_publish_decision` and `PROJECT_CLOSURE.poster_published` columns when they still exist, then drops those old double-boolean publication columns.
 - `LegacySchemaPatch` drops the retired Support / Special Request storage if it is still present in a local H2 file: `QA_POST`, `SPECIAL_PROJECT_REQUEST`, `APPLICATION.special_approval`, and `APPLICATION.special_request_id`.
 - `LegacySchemaPatch` drops retired local H2 application columns if they are still present: `APPLICATION.selected_resume_ref` and `APPLICATION.motivation`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
@@ -159,8 +160,7 @@ Important `PROJECT_CLOSURE` fields:
 - `poster_original_filename`
 - `poster_updated_by_account_id`
 - `poster_updated_at`
-- `poster_publish_decision`
-- `poster_published`
+- `poster_publication_state`: enum/string `UNDECIDED`, `PUBLISHED`, or `PRIVATE`
 - `project_summary`
 - `summary_updated_by_account_id`
 - `summary_updated_at`
@@ -171,11 +171,12 @@ Important `PROJECT_CLOSURE` fields:
 
 Display behavior:
 
-- Direct poster upload writes `PROJECT_CLOSURE.poster_url`.
-- Publishing a poster sets `PROJECT_CLOSURE.poster_published=true` and creates/updates `PROJECT_SHOWCASE_PROFILE.poster_url` for the public Showcase/detail fallback.
-- Keeping a poster private sets `PROJECT_CLOSURE.poster_published=false`. Normal project-detail and Showcase reads treat an explicit private closure decision as a public-display blocker, even if a profile poster exists from seed/demo data.
+- Direct poster upload writes `PROJECT_CLOSURE.poster_url` and resets `poster_publication_state` to `UNDECIDED`.
+- Publishing a poster sets `PROJECT_CLOSURE.poster_publication_state=PUBLISHED` and creates/updates `PROJECT_SHOWCASE_PROFILE.poster_url` for the public Showcase/detail fallback.
+- Keeping a poster private sets `PROJECT_CLOSURE.poster_publication_state=PRIVATE`. Normal project-detail and Showcase reads treat an explicit private closure decision as a public-display blocker, even if a profile poster exists from seed/demo data.
 - Project detail reads the published closure poster/summary when available, otherwise falls back to `PROJECT_SHOWCASE_PROFILE.poster_url` only when Workspace has not explicitly kept the outcome private.
 - Showcase lists completed projects with either a published closure poster or a fallback `PROJECT_SHOWCASE_PROFILE.poster_url`, again excluding projects whose Workspace closure decision is explicitly private.
+- Workspace response DTOs still expose the legacy JSON fields `posterPublishDecision` and `posterPublished` for frontend compatibility. They are derived from `poster_publication_state`, not stored as separate database fields.
 
 ## Project And Showcase Fields
 
@@ -210,6 +211,7 @@ Do not put future completed-project display fields into `PROJECT` by default. If
 - `ApplicationStatus`: `PENDING`, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`
 - `ProjectMemberStatus`: `ACTIVE`, `PENDING_TERMINATION`
 - `ProjectClosureStatus`: `OPEN`, `EVALUATION_OPEN`, `COMPLETED`
+- `PosterPublicationState`: `UNDECIDED`, `PUBLISHED`, `PRIVATE`
 - `ProjectStatus`: `DRAFT`, `AVAILABLE`, `CLOSED`, `REQUESTED`, `AGREED`, `ARCHIVED`, `COMPLETED`
 
 For second-round application display, keep using `ApplicationStatus.WITHDRAWN` in the database and derive frontend display types in DTOs.

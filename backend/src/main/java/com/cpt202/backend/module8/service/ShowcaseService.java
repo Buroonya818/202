@@ -8,6 +8,7 @@ import com.cpt202.backend.entity.ProjectClosure;
 import com.cpt202.backend.entity.ProjectLike;
 import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.enums.AccountIdentity;
+import com.cpt202.backend.enums.PosterPublicationState;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
@@ -170,11 +171,11 @@ public class ShowcaseService {
             return false;
         }
         return project.getStatus() == ProjectStatus.COMPLETED
-            || (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl()));
+            || (closure != null && isPosterPublished(closure) && !isBlank(closure.getPosterUrl()));
     }
 
     private String showcasePosterUrl(ProjectClosure closure, ProjectShowcaseProfile profile) {
-        if (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getPosterUrl())) {
+        if (closure != null && isPosterPublished(closure) && !isBlank(closure.getPosterUrl())) {
             return closure.getPosterUrl();
         }
         if (isOutcomeExplicitlyPrivate(closure)) {
@@ -184,7 +185,7 @@ public class ShowcaseService {
     }
 
     private String showcaseSummary(Project project, ProjectClosure closure) {
-        if (closure != null && Boolean.TRUE.equals(closure.getPosterPublished()) && !isBlank(closure.getProjectSummary())) {
+        if (closure != null && isPosterPublished(closure) && !isBlank(closure.getProjectSummary())) {
             return closure.getProjectSummary();
         }
         return project == null ? null : project.getDescription();
@@ -267,9 +268,18 @@ public class ShowcaseService {
     }
 
     private boolean isOutcomeExplicitlyPrivate(ProjectClosure closure) {
-        return closure != null
-            && Boolean.FALSE.equals(closure.getPosterPublishDecision())
-            && Boolean.FALSE.equals(closure.getPosterPublished());
+        return posterPublicationState(closure) == PosterPublicationState.PRIVATE;
+    }
+
+    private PosterPublicationState posterPublicationState(ProjectClosure closure) {
+        if (closure == null || closure.getPosterPublicationState() == null) {
+            return PosterPublicationState.UNDECIDED;
+        }
+        return closure.getPosterPublicationState();
+    }
+
+    private boolean isPosterPublished(ProjectClosure closure) {
+        return posterPublicationState(closure) == PosterPublicationState.PUBLISHED;
     }
 
     private Account getAccount(Long accountId) {

@@ -24,6 +24,7 @@ import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.PosterPublicationState;
 import com.cpt202.backend.enums.ProjectClosureStatus;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
@@ -358,14 +359,12 @@ public class WorkspaceService {
         }
 
         if (Boolean.TRUE.equals(body.publish())) {
-            closure.setPosterPublishDecision(true);
-            closure.setPosterPublished(true);
+            closure.setPosterPublicationState(PosterPublicationState.PUBLISHED);
             ProjectShowcaseProfile profile = findOrCreateShowcaseProfile(project);
             profile.setPosterUrl(closure.getPosterUrl());
             projectShowcaseProfileRepository.save(profile);
         } else {
-            closure.setPosterPublishDecision(false);
-            closure.setPosterPublished(false);
+            closure.setPosterPublicationState(PosterPublicationState.PRIVATE);
             projectShowcaseProfileRepository.findById(project.getProjectCode())
                 .filter(profile -> Objects.equals(profile.getPosterUrl(), closure.getPosterUrl()))
                 .ifPresent(profile -> {
@@ -619,8 +618,8 @@ public class WorkspaceService {
             .posterOriginalFilename(closure == null ? null : closure.getPosterOriginalFilename())
             .posterUpdatedByName(closure == null || closure.getPosterUpdatedBy() == null ? null : resolveActorName(closure.getPosterUpdatedBy()))
             .posterUpdatedAt(closure == null ? null : closure.getPosterUpdatedAt())
-            .posterPublishDecision(closure == null ? null : closure.getPosterPublishDecision())
-            .posterPublished(closure != null && Boolean.TRUE.equals(closure.getPosterPublished()))
+            .posterPublishDecision(resolvePosterPublishDecision(closure))
+            .posterPublished(isPosterPublished(closure))
             .projectSummary(closure == null ? null : closure.getProjectSummary())
             .summaryUpdatedByName(closure == null || closure.getSummaryUpdatedBy() == null ? null : resolveActorName(closure.getSummaryUpdatedBy()))
             .summaryUpdatedAt(closure == null ? null : closure.getSummaryUpdatedAt())
@@ -711,8 +710,7 @@ public class WorkspaceService {
             closure.setPosterOriginalFilename(originalName);
             closure.setPosterUpdatedBy(account);
             closure.setPosterUpdatedAt(LocalDateTime.now());
-            closure.setPosterPublished(false);
-            closure.setPosterPublishDecision(null);
+            closure.setPosterPublicationState(PosterPublicationState.UNDECIDED);
             projectClosureRepository.save(closure);
             operationLogService.log(account.getAccountId(), actionType, project.getProjectCode(), "Workspace poster uploaded", true, request);
             return Result.success("Workspace poster uploaded", null);
@@ -774,7 +772,7 @@ public class WorkspaceService {
                 .project(project)
                 .projectCode(project.getProjectCode())
                 .closureStatus(ProjectClosureStatus.OPEN)
-                .posterPublished(false)
+                .posterPublicationState(PosterPublicationState.UNDECIDED)
                 .build();
             entityManager.persist(closure);
             return closure;
@@ -801,6 +799,25 @@ public class WorkspaceService {
         if (status == ProjectClosureStatus.EVALUATION_OPEN || status == ProjectClosureStatus.COMPLETED) {
             throw new IllegalArgumentException("Workspace closure is locked");
         }
+    }
+
+    private PosterPublicationState posterPublicationState(ProjectClosure closure) {
+        if (closure == null || closure.getPosterPublicationState() == null) {
+            return PosterPublicationState.UNDECIDED;
+        }
+        return closure.getPosterPublicationState();
+    }
+
+    private boolean isPosterPublished(ProjectClosure closure) {
+        return posterPublicationState(closure) == PosterPublicationState.PUBLISHED;
+    }
+
+    private Boolean resolvePosterPublishDecision(ProjectClosure closure) {
+        return switch (posterPublicationState(closure)) {
+            case PUBLISHED -> Boolean.TRUE;
+            case PRIVATE -> Boolean.FALSE;
+            case UNDECIDED -> null;
+        };
     }
 
     private Evaluation findOrCreateEvaluation(ProjectMember member) {

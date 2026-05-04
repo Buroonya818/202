@@ -2,11 +2,18 @@ package com.cpt202.backend.integration.flow;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectClosure;
+import com.cpt202.backend.entity.ProjectShowcaseProfile;
+import com.cpt202.backend.enums.PosterPublicationState;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectRepository;
+import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import java.util.Comparator;
 import java.util.List;
@@ -45,6 +52,15 @@ class WorkspaceOutcomeIntegrationTest {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectClosureRepository projectClosureRepository;
+
+    @Autowired
+    private ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     @DisplayName("Workspace should share one poster and one 300-char summary between student, teacher, and detail page")
@@ -145,6 +161,62 @@ class WorkspaceOutcomeIntegrationTest {
         assertNoJsonField(closure, "posterArtifacts");
         assertNoJsonField(closure, "teacherSurvey");
         assertNoJsonField(closure, "canOpenEvaluation");
+    }
+
+    @Test
+    @DisplayName("Poster publication should be modeled as one explicit tri-state while preserving public behavior")
+    void shouldModelPosterPublicationAsSingleTriState() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String sunTeacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String sunProjectCode = seedCompletedProjectWithUndecidedClosureAndProfile("prof.sun", "sun-undecided.pdf", "/posters/sun-fallback.pdf");
+
+        ProjectClosure undecidedClosure = projectClosureRepository.findById(sunProjectCode).orElseThrow();
+        assertThat(undecidedClosure.getPosterPublicationState()).isEqualTo(PosterPublicationState.UNDECIDED);
+
+        JsonNode undecidedDetail = getJson("/api/flow/student/projects/" + sunProjectCode, studentToken);
+        assertThat(undecidedDetail.path("data").path("outcomePublished").asBoolean()).isTrue();
+        assertThat(undecidedDetail.path("data").path("outcomePosterUrl").asText()).isEqualTo("/posters/sun-fallback.pdf");
+        JsonNode undecidedShowcase = getJson("/api/flow/showcase", studentToken);
+        assertThat(findShowcaseProjectByProjectCode(undecidedShowcase.path("data").path("projects"), sunProjectCode).path("cover").asText())
+            .isEqualTo("/posters/sun-fallback.pdf");
+
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/workspace/projects/" + sunProjectCode + "/poster-publication",
+            sunTeacherToken,
+            Map.of("publish", true)
+        ));
+        ProjectClosure publishedClosure = projectClosureRepository.findById(sunProjectCode).orElseThrow();
+        assertThat(publishedClosure.getPosterPublicationState()).isEqualTo(PosterPublicationState.PUBLISHED);
+
+        JsonNode publishedWorkspace = getJson("/api/flow/teacher/workspace/projects/" + sunProjectCode, sunTeacherToken);
+        JsonNode publishedClosureJson = publishedWorkspace.path("data").path("closure");
+        assertThat(publishedClosureJson.path("posterPublishDecision").asBoolean()).isTrue();
+        assertThat(publishedClosureJson.path("posterPublished").asBoolean()).isTrue();
+        JsonNode publishedDetail = getJson("/api/flow/student/projects/" + sunProjectCode, studentToken);
+        assertThat(publishedDetail.path("data").path("outcomePosterUrl").asText()).contains("sun-undecided.pdf");
+        JsonNode publishedShowcase = getJson("/api/flow/showcase", studentToken);
+        assertThat(findShowcaseProjectByProjectCode(publishedShowcase.path("data").path("projects"), sunProjectCode).path("cover").asText())
+            .contains("sun-undecided.pdf");
+
+        String wangTeacherToken = loginAndGetToken("prof.wang", "Password123!");
+        String wangProjectCode = seedCompletedProjectWithUndecidedClosureAndProfile("prof.wang", "wang-private.pdf", "/posters/wang-fallback.pdf");
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/workspace/projects/" + wangProjectCode + "/poster-publication",
+            wangTeacherToken,
+            Map.of("publish", false)
+        ));
+        ProjectClosure privateClosure = projectClosureRepository.findById(wangProjectCode).orElseThrow();
+        assertThat(privateClosure.getPosterPublicationState()).isEqualTo(PosterPublicationState.PRIVATE);
+
+        JsonNode privateWorkspace = getJson("/api/flow/teacher/workspace/projects/" + wangProjectCode, wangTeacherToken);
+        JsonNode privateClosureJson = privateWorkspace.path("data").path("closure");
+        assertThat(privateClosureJson.path("posterPublishDecision").asBoolean()).isFalse();
+        assertThat(privateClosureJson.path("posterPublished").asBoolean()).isFalse();
+        JsonNode privateDetail = getJson("/api/flow/student/projects/" + wangProjectCode, studentToken);
+        assertThat(privateDetail.path("data").path("outcomePublished").asBoolean()).isFalse();
+        assertThat(privateDetail.path("data").path("outcomePosterUrl").isMissingNode() || privateDetail.path("data").path("outcomePosterUrl").isNull()).isTrue();
+        JsonNode privateShowcase = getJson("/api/flow/showcase", studentToken);
+        assertThat(containsShowcaseProject(privateShowcase.path("data").path("projects"), wangProjectCode)).isFalse();
     }
 
     @Test
@@ -346,6 +418,39 @@ class WorkspaceOutcomeIntegrationTest {
             .andExpect(status().isOk())
             .andReturn();
         assertBusinessSuccess(objectMapper.readTree(result.getResponse().getContentAsString()));
+    }
+
+    private String seedCompletedProjectWithUndecidedClosureAndProfile(String teacherUsername, String closurePosterFilename, String profilePosterUrl) {
+        String projectCode = findFirstAvailableProjectCodeForTeacher(teacherUsername);
+        Project project = projectRepository.findById(projectCode)
+            .orElseThrow(() -> new IllegalStateException("Project not found: " + projectCode));
+        project.setStatus(ProjectStatus.COMPLETED);
+        projectRepository.saveAndFlush(project);
+
+        ProjectClosure closure = ProjectClosure.builder()
+            .project(project)
+            .projectCode(projectCode)
+            .posterUrl("/uploads/workspace/" + projectCode + "/" + closurePosterFilename)
+            .posterOriginalFilename(closurePosterFilename)
+            .posterPublicationState(PosterPublicationState.UNDECIDED)
+            .projectSummary("Seeded closure summary")
+            .build();
+        entityManager.persist(closure);
+
+        ProjectShowcaseProfile profile = projectShowcaseProfileRepository.findById(projectCode).orElse(null);
+        if (profile == null) {
+            profile = ProjectShowcaseProfile.builder()
+                .project(project)
+                .projectCode(projectCode)
+                .build();
+            entityManager.persist(profile);
+        }
+        profile.setPosterUrl(profilePosterUrl);
+        profile.setAcademicYear(2026);
+        profile.setLikesCount(0);
+        profile.setIsExcellent(false);
+        entityManager.flush();
+        return projectCode;
     }
 
     private long submitApplicationAndGetId(String studentToken, String projectCode) throws Exception {

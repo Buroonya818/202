@@ -36,11 +36,18 @@ public class LegacySchemaPatch {
         jdbcTemplate.execute("update project_question set hidden = false where hidden is null");
         applySilently("alter table project_question alter column hidden set not null", "Ensured PROJECT_QUESTION.HIDDEN is not null");
 
+        applyIfMissing("PROJECT_CLOSURE", "POSTER_PUBLICATION_STATE", "alter table project_closure add column poster_publication_state varchar(20)");
+        backfillProjectClosurePublicationState();
+        applySilently("update project_closure set poster_publication_state = 'UNDECIDED' where poster_publication_state is null", "Ensured PROJECT_CLOSURE.POSTER_PUBLICATION_STATE has defaults");
+        applySilently("alter table project_closure alter column poster_publication_state set not null", "Ensured PROJECT_CLOSURE.POSTER_PUBLICATION_STATE is not null");
+
         backfillProjectShowcaseProfile();
 
         dropColumnIfExists("PROJECT_CLOSURE", "FINAL_WORK_ARTIFACT_ID", "alter table project_closure drop column final_work_artifact_id");
         dropColumnIfExists("PROJECT_CLOSURE", "FINAL_POSTER_ARTIFACT_ID", "alter table project_closure drop column final_poster_artifact_id");
         dropColumnIfExists("PROJECT_CLOSURE", "TEACHER_SURVEY", "alter table project_closure drop column teacher_survey");
+        dropColumnIfExists("PROJECT_CLOSURE", "POSTER_PUBLISH_DECISION", "alter table project_closure drop column poster_publish_decision");
+        dropColumnIfExists("PROJECT_CLOSURE", "POSTER_PUBLISHED", "alter table project_closure drop column poster_published");
         dropColumnIfExists("PROJECT", "FINAL_OUTCOME_PDF", "alter table project drop column final_outcome_pdf");
         dropColumnIfExists("PROJECT", "POSTER_URL", "alter table project drop column poster_url");
         dropColumnIfExists("PROJECT", "ACADEMIC_YEAR", "alter table project drop column academic_year");
@@ -80,6 +87,37 @@ public class LegacySchemaPatch {
             jdbcTemplate.execute(sql);
             log.info("Patched legacy schema: dropped constraint {} on {}", constraintName, tableName);
         }
+    }
+
+    private void backfillProjectClosurePublicationState() {
+        if (!tableExists("PROJECT_CLOSURE") || !columnExists("PROJECT_CLOSURE", "POSTER_PUBLICATION_STATE")) {
+            return;
+        }
+
+        boolean hasPublishDecision = columnExists("PROJECT_CLOSURE", "POSTER_PUBLISH_DECISION");
+        boolean hasPublished = columnExists("PROJECT_CLOSURE", "POSTER_PUBLISHED");
+        if (!hasPublishDecision && !hasPublished) {
+            return;
+        }
+
+        String publishedCondition = hasPublished
+            ? "coalesce(poster_published, false) = true"
+            : "poster_publish_decision = true";
+        String privateCondition = hasPublishDecision
+            ? (hasPublished
+                ? "poster_publish_decision = false and coalesce(poster_published, false) = false"
+                : "poster_publish_decision = false")
+            : "false";
+        applySilently("""
+            update project_closure
+            set poster_publication_state =
+                case
+                    when %s then 'PUBLISHED'
+                    when %s then 'PRIVATE'
+                    else 'UNDECIDED'
+                end
+            where poster_publication_state is null
+            """.formatted(publishedCondition, privateCondition), "Backfilled PROJECT_CLOSURE.POSTER_PUBLICATION_STATE from legacy poster publication booleans");
     }
 
     private void backfillProjectShowcaseProfile() {

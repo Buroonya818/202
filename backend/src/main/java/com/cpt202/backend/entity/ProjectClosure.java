@@ -1,6 +1,7 @@
 package com.cpt202.backend.entity;
 
 import com.cpt202.backend.enums.ProjectClosureStatus;
+import com.cpt202.backend.enums.PosterPublicationState;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,12 +52,10 @@ public class ProjectClosure {
     @Column(name = "poster_updated_at")
     private LocalDateTime posterUpdatedAt;
 
-    @Column(name = "poster_publish_decision")
-    private Boolean posterPublishDecision;
-
     @Builder.Default
-    @Column(name = "poster_published", nullable = false)
-    private Boolean posterPublished = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "poster_publication_state", nullable = false, length = 20)
+    private PosterPublicationState posterPublicationState = PosterPublicationState.UNDECIDED;
 
     @Column(name = "project_summary", length = 300)
     private String projectSummary;
@@ -91,8 +90,8 @@ public class ProjectClosure {
         if (closureStatus == null) {
             closureStatus = ProjectClosureStatus.OPEN;
         }
-        if (posterPublished == null) {
-            posterPublished = false;
+        if (posterPublicationState == null) {
+            posterPublicationState = PosterPublicationState.UNDECIDED;
         }
     }
 }
