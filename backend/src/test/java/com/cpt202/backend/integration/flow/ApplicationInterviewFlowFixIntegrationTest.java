@@ -2,13 +2,18 @@ package com.cpt202.backend.integration.flow;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -50,6 +55,12 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ApplicationRepository applicationRepository;
+
+    @Autowired
+    private ApplicationSubmissionRepository applicationSubmissionRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
     private ProjectRepository projectRepository;
@@ -453,7 +464,8 @@ class ApplicationInterviewFlowFixIntegrationTest {
             studentToken,
             sunProjectCode,
             resumeUrl,
-            "Sun project application for accept-offer flow"
+            "Sun project application for accept-offer flow",
+            true
         );
         long wangApplicationId = submitApplicationAndGetId(
             studentToken,
@@ -501,6 +513,19 @@ class ApplicationInterviewFlowFixIntegrationTest {
         );
         assertBusinessSuccess(acceptOfferResult);
 
+        // Regression coverage for the major Application database redesign.
+        ApplicationSubmission submission = applicationSubmissionRepository.findById(sunApplicationId)
+            .orElseThrow(() -> new IllegalStateException("Submission row not found: " + sunApplicationId));
+        assertThat(submission.getGroupLeaderRequest()).isTrue();
+        assertThat(submission.getRequestedRole()).isEqualTo(ProjectMemberRole.GROUP_LEADER);
+        Account studentAccount = accountRepository.findByUsernameIgnoreCase("li.hua24")
+            .orElseThrow(() -> new IllegalStateException("Student account not found"));
+        ProjectMember member = projectMemberRepository.findByStudentStudentId(studentAccount.getStudent().getStudentId()).stream()
+            .filter(candidate -> sunProjectCode.equals(candidate.getProject().getProjectCode()))
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("Project member not found for accepted application"));
+        assertThat(member.getRole()).isEqualTo(ProjectMemberRole.GROUP_LEADER);
+
         JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
         JsonNode sunApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), sunProjectCode);
         JsonNode wangApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), wangProjectCode);
@@ -529,6 +554,16 @@ class ApplicationInterviewFlowFixIntegrationTest {
     }
 
     private long submitApplicationAndGetId(String studentToken, String projectCode, String resumeUrl, String motivation) throws Exception {
+        return submitApplicationAndGetId(studentToken, projectCode, resumeUrl, motivation, false);
+    }
+
+    private long submitApplicationAndGetId(
+        String studentToken,
+        String projectCode,
+        String resumeUrl,
+        String motivation,
+        boolean groupLeaderRequest
+    ) throws Exception {
         JsonNode submitResult = postJson(
             "/api/flow/student/applications",
             studentToken,
@@ -536,7 +571,7 @@ class ApplicationInterviewFlowFixIntegrationTest {
                 "projectCode", projectCode,
                 "selectedResumeUrl", resumeUrl,
                 "motivation", motivation,
-                "groupLeaderRequest", false
+                "groupLeaderRequest", groupLeaderRequest
             )
         );
         assertBusinessSuccess(submitResult);

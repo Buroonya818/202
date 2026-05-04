@@ -2,6 +2,7 @@ package com.cpt202.backend.integration.browseprojects;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -12,6 +13,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.StudentRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
@@ -75,6 +77,9 @@ class BrowseProjectsSmokeIntegrationTest {
 
     @Autowired
     private ApplicationRepository applicationRepository;
+
+    @Autowired
+    private ApplicationSubmissionRepository applicationSubmissionRepository;
 
     @Autowired
     private SystemPolicySettingsRepository settingsRepository;
@@ -192,9 +197,13 @@ class BrowseProjectsSmokeIntegrationTest {
         ));
 
         Application savedApplication = onlyApplication();
-        assertThat(savedApplication.getSelectedResumeUrl()).isEqualTo(resumeUrl);
-        assertThat(savedApplication.getSelectedResumeLabel()).isEqualTo("demo-resume.pdf");
-        assertThat(savedApplication.getCoverLetter()).isEqualTo("I want to join this project through the project hall quick apply flow.");
+        // Regression coverage for the major Application database redesign.
+        ApplicationSubmission submission = applicationSubmissionRepository.findById(savedApplication.getApplicationId())
+            .orElseThrow(() -> new IllegalStateException("Submission row not found"));
+        assertThat(submission.getSelectedResumeUrl()).isEqualTo(resumeUrl);
+        assertThat(submission.getSelectedResumeLabel()).isEqualTo("demo-resume.pdf");
+        assertThat(submission.getCoverLetter()).isEqualTo("I want to join this project through the project hall quick apply flow.");
+        assertThat(submission.getGroupLeaderRequest()).isFalse();
 
         JsonNode afterApply = getJson("/api/browse-projects/student/projects", token);
         JsonNode appliedProject = onlyProject(afterApply);

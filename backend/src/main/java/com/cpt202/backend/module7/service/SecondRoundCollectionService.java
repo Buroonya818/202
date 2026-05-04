@@ -5,6 +5,7 @@ import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.ProjectMember;
@@ -20,6 +21,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -51,6 +53,7 @@ public class SecondRoundCollectionService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -62,6 +65,7 @@ public class SecondRoundCollectionService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         ProjectMemberRepository projectMemberRepository,
@@ -72,6 +76,7 @@ public class SecondRoundCollectionService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -210,14 +215,10 @@ public class SecondRoundCollectionService {
             .student(student)
             .applyTime(LocalDateTime.now())
             .status(ApplicationStatus.PENDING)
-            .coverLetter(request.getMotivation().trim())
-            .selectedResumeUrl(request.getSelectedResumeUrl().trim())
-            .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
-            .isGroupLeaderRequest(Boolean.TRUE.equals(request.getGroupLeaderRequest()))
-            .assignedRole(Boolean.TRUE.equals(request.getGroupLeaderRequest()) ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
             .applicationRound(ApplicationRound.SECOND_ROUND)
             .build();
-        applicationRepository.save(application);
+        application = applicationRepository.save(application);
+        saveSubmissionSnapshot(application, request);
         saveQuestionAnswers(application, projectQuestions, request);
         logFlowEvent(actorAccountId, "APPLICATION_SUBMITTED", application, project, student.getName() + " submitted a second-round application");
         return Result.success("Application submitted", null);
@@ -331,6 +332,18 @@ public class SecondRoundCollectionService {
             .filter(row -> row != null)
             .toList();
         applicationQuestionAnswerRepository.saveAll(rows);
+    }
+
+    private void saveSubmissionSnapshot(Application application, SubmitApplicationRequest request) {
+        boolean groupLeaderRequest = Boolean.TRUE.equals(request.getGroupLeaderRequest());
+        applicationSubmissionRepository.save(ApplicationSubmission.builder()
+            .application(application)
+            .coverLetter(request.getMotivation().trim())
+            .selectedResumeUrl(request.getSelectedResumeUrl().trim())
+            .selectedResumeLabel(resolveResumeLabel(request.getSelectedResumeLabel(), request.getSelectedResumeUrl()))
+            .groupLeaderRequest(groupLeaderRequest)
+            .requestedRole(groupLeaderRequest ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
+            .build());
     }
 
     private List<SubmitApplicationRequest.QuestionAnswerRequest> optionalQuestionAnswers(SubmitApplicationRequest request) {

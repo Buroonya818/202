@@ -15,6 +15,7 @@ import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -88,6 +89,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         AccountRepository accountRepository = mock(AccountRepository.class);
         ProjectRepository projectRepository = mock(ProjectRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        ApplicationSubmissionRepository applicationSubmissionRepository = mock(ApplicationSubmissionRepository.class);
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository = mock(ProjectApplicationQuestionRepository.class);
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository = mock(ApplicationQuestionAnswerRepository.class);
         ProjectMemberRepository projectMemberRepository = mock(ProjectMemberRepository.class);
@@ -118,6 +120,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             accountRepository,
             projectRepository,
             applicationRepository,
+            applicationSubmissionRepository,
             projectApplicationQuestionRepository,
             applicationQuestionAnswerRepository,
             projectMemberRepository,

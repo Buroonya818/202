@@ -2,13 +2,16 @@ package com.cpt202.backend.integration.admin;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -60,6 +63,9 @@ class AdminPolicyIntegrationTest {
     private ApplicationRepository applicationRepository;
 
     @Autowired
+    private ApplicationSubmissionRepository applicationSubmissionRepository;
+
+    @Autowired
     private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
@@ -84,8 +90,13 @@ class AdminPolicyIntegrationTest {
             .project(project)
             .status(ApplicationStatus.PENDING)
             .applyTime(LocalDateTime.now())
+            .build());
+        applicationSubmissionRepository.save(ApplicationSubmission.builder()
+            .application(application)
             .selectedResumeUrl((String) resumeUrl)
             .coverLetter("Delete cascade test")
+            .groupLeaderRequest(false)
+            .requestedRole(ProjectMemberRole.MEMBER)
             .build());
 
         project.setCurrentMembers(1);

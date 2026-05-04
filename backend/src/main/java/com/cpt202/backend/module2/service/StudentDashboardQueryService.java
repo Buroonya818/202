@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
@@ -14,12 +15,14 @@ import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -69,6 +72,7 @@ public class StudentDashboardQueryService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
@@ -80,6 +84,7 @@ public class StudentDashboardQueryService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
@@ -90,6 +95,7 @@ public class StudentDashboardQueryService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
@@ -389,6 +395,7 @@ public class StudentDashboardQueryService {
     }
 
     private StudentDashboardResponse.ApplicationCard toStudentApplicationCard(Application application) {
+        ApplicationSubmission submission = findSubmission(application);
         return StudentDashboardResponse.ApplicationCard.builder()
             .applicationId(application.getApplicationId())
             .projectCode(application.getProject().getProjectCode())
@@ -397,11 +404,11 @@ public class StudentDashboardQueryService {
             .teacherName(application.getTeacher().getName())
             .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
-            .selectedResumeUrl(application.getSelectedResumeUrl())
-            .selectedResumeLabel(application.getSelectedResumeLabel())
-            .coverLetter(application.getCoverLetter())
-            .groupLeaderRequest(application.getIsGroupLeaderRequest())
-            .assignedRole(application.getAssignedRole())
+            .selectedResumeUrl(selectedResumeUrl(submission))
+            .selectedResumeLabel(selectedResumeLabel(submission))
+            .coverLetter(coverLetter(submission))
+            .groupLeaderRequest(groupLeaderRequest(submission))
+            .assignedRole(requestedRole(submission))
             .interviewSlots(application.getInterviewSlots())
             .selectedInterviewSlot(application.getSelectedInterviewSlot())
             .interviewAccepted(application.getInterviewAccepted())
@@ -516,6 +523,35 @@ public class StudentDashboardQueryService {
             .filter(member -> member.getProject().getProjectCode().equals(application.getProject().getProjectCode()))
             .anyMatch(member -> member.getStatus() == ProjectMemberStatus.PENDING_TERMINATION);
         return pending ? "PENDING" : "NONE";
+    }
+
+    private ApplicationSubmission findSubmission(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private String selectedResumeUrl(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getSelectedResumeUrl();
+    }
+
+    private String selectedResumeLabel(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getSelectedResumeLabel();
+    }
+
+    private String coverLetter(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getCoverLetter();
+    }
+
+    private Boolean groupLeaderRequest(ApplicationSubmission submission) {
+        return submission != null && Boolean.TRUE.equals(submission.getGroupLeaderRequest());
+    }
+
+    private ProjectMemberRole requestedRole(ApplicationSubmission submission) {
+        return submission == null || submission.getRequestedRole() == null
+            ? ProjectMemberRole.MEMBER
+            : submission.getRequestedRole();
     }
 
     private boolean isTerminalForStudent(Application application) {

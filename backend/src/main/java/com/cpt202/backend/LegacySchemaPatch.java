@@ -31,6 +31,8 @@ public class LegacySchemaPatch {
         backfillApplicationRound();
         applySilently("update application set application_round = 'NORMAL' where application_round is null", "Ensured APPLICATION.APPLICATION_ROUND has defaults");
         applySilently("alter table application alter column application_round set not null", "Ensured APPLICATION.APPLICATION_ROUND is not null");
+        ensureApplicationSubmissionTable();
+        backfillApplicationSubmission();
         dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
@@ -65,6 +67,11 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "MOTIVATION", "alter table application drop column motivation");
         dropColumnIfExists("APPLICATION", "WAITING_RANK", "alter table application drop column waiting_rank");
         dropColumnIfExists("APPLICATION", "SECOND_ROUND_APPLICATION", "alter table application drop column second_round_application");
+        dropColumnIfExists("APPLICATION", "COVER_LETTER", "alter table application drop column cover_letter");
+        dropColumnIfExists("APPLICATION", "SELECTED_RESUME_URL", "alter table application drop column selected_resume_url");
+        dropColumnIfExists("APPLICATION", "SELECTED_RESUME_LABEL", "alter table application drop column selected_resume_label");
+        dropColumnIfExists("APPLICATION", "IS_GROUP_LEADER_REQUEST", "alter table application drop column is_group_leader_request");
+        dropColumnIfExists("APPLICATION", "ASSIGNED_ROLE", "alter table application drop column assigned_role");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
         dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
@@ -187,6 +194,87 @@ public class LegacySchemaPatch {
                 end
             where application_round is null
             """, "Backfilled APPLICATION.APPLICATION_ROUND from legacy second-round boolean");
+    }
+
+    private void ensureApplicationSubmissionTable() {
+        if (!tableExists("APPLICATION")) {
+            return;
+        }
+        applySilently("""
+            create table if not exists application_submission (
+                application_id bigint not null primary key,
+                cover_letter varchar(1000),
+                selected_resume_url varchar(500),
+                selected_resume_label varchar(100),
+                group_leader_request boolean default false not null,
+                requested_role varchar(20) default 'MEMBER' not null,
+                created_at timestamp default current_timestamp not null,
+                updated_at timestamp default current_timestamp not null,
+                constraint fk_application_submission_application foreign key (application_id) references application(application_id)
+            )
+            """, "Ensured APPLICATION_SUBMISSION table exists");
+    }
+
+    private void backfillApplicationSubmission() {
+        if (!tableExists("APPLICATION") || !tableExists("APPLICATION_SUBMISSION")) {
+            return;
+        }
+
+        boolean hasCoverLetter = columnExists("APPLICATION", "COVER_LETTER");
+        boolean hasSelectedResumeUrl = columnExists("APPLICATION", "SELECTED_RESUME_URL");
+        boolean hasSelectedResumeLabel = columnExists("APPLICATION", "SELECTED_RESUME_LABEL");
+        boolean hasGroupLeaderRequest = columnExists("APPLICATION", "IS_GROUP_LEADER_REQUEST");
+        boolean hasAssignedRole = columnExists("APPLICATION", "ASSIGNED_ROLE");
+        boolean hasCreatedAt = columnExists("APPLICATION", "CREATED_AT");
+        boolean hasUpdatedAt = columnExists("APPLICATION", "UPDATED_AT");
+
+        String coverLetterExpression = hasCoverLetter ? "a.cover_letter" : "null";
+        String selectedResumeUrlExpression = hasSelectedResumeUrl ? "a.selected_resume_url" : "null";
+        String selectedResumeLabelExpression = hasSelectedResumeLabel ? "a.selected_resume_label" : "null";
+        String groupLeaderExpression = hasGroupLeaderRequest
+            ? "coalesce(a.is_group_leader_request, false)"
+            : hasAssignedRole
+                ? "a.assigned_role = 'GROUP_LEADER'"
+                : "false";
+        String requestedRoleExpression = hasAssignedRole
+            ? "coalesce(a.assigned_role, case when %s then 'GROUP_LEADER' else 'MEMBER' end)".formatted(groupLeaderExpression)
+            : "case when %s then 'GROUP_LEADER' else 'MEMBER' end".formatted(groupLeaderExpression);
+        String createdAtExpression = hasCreatedAt ? "coalesce(a.created_at, current_timestamp)" : "current_timestamp";
+        String updatedAtExpression = hasUpdatedAt ? "coalesce(a.updated_at, current_timestamp)" : "current_timestamp";
+
+        applySilently("""
+            insert into application_submission (
+                application_id,
+                cover_letter,
+                selected_resume_url,
+                selected_resume_label,
+                group_leader_request,
+                requested_role,
+                created_at,
+                updated_at
+            )
+            select
+                a.application_id,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s
+            from application a
+            where not exists (
+                select 1 from application_submission s where s.application_id = a.application_id
+            )
+            """.formatted(
+                coverLetterExpression,
+                selectedResumeUrlExpression,
+                selectedResumeLabelExpression,
+                groupLeaderExpression,
+                requestedRoleExpression,
+                createdAtExpression,
+                updatedAtExpression
+            ), "Backfilled APPLICATION_SUBMISSION from legacy APPLICATION submission columns");
     }
 
     private boolean tableExists(String tableName) {

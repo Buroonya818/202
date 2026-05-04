@@ -3,7 +3,6 @@ package com.cpt202.backend.entity;
 import com.cpt202.backend.config.JpaConverterJson;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
-import com.cpt202.backend.enums.ProjectMemberRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -18,7 +17,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -44,23 +42,9 @@ public class Application {
     @Column(name = "apply_time", nullable = false)
     private LocalDateTime applyTime;
 
-    @Builder.Default
-    @Column(name = "is_group_leader_request", nullable = false)
-    private Boolean isGroupLeaderRequest = false;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private ApplicationStatus status;
-
-    @Size(max = 1000, message = "长度不能超过 1000")
-    @Column(name = "cover_letter", length = 1000)
-    private String coverLetter;
-
-    @Column(name = "selected_resume_url", length = 500)
-    private String selectedResumeUrl;
-
-    @Column(name = "selected_resume_label", length = 100)
-    private String selectedResumeLabel;
 
     @Column(name = "note", length = 1000)
     private String note;
@@ -87,10 +71,6 @@ public class Application {
 
     @Column(name = "offer_expire_at")
     private LocalDateTime offerExpireAt;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "assigned_role", length = 20)
-    private ProjectMemberRole assignedRole;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
@@ -128,9 +108,6 @@ public class Application {
         }
         if (status == null) {
             status = ApplicationStatus.PENDING;
-        }
-        if (assignedRole == null) {
-            assignedRole = ProjectMemberRole.MEMBER;
         }
         if (applicationRound == null) {
             applicationRound = ApplicationRound.NORMAL;

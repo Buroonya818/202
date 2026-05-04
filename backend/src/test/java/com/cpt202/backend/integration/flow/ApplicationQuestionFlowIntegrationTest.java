@@ -3,6 +3,7 @@ package com.cpt202.backend.integration.flow;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.Student;
@@ -15,6 +16,7 @@ import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.StudentRepository;
@@ -80,6 +82,9 @@ class ApplicationQuestionFlowIntegrationTest {
 
     @Autowired
     private ApplicationRepository applicationRepository;
+
+    @Autowired
+    private ApplicationSubmissionRepository applicationSubmissionRepository;
 
     @Autowired
     private ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
@@ -214,6 +219,12 @@ class ApplicationQuestionFlowIntegrationTest {
         Application savedApplication = onlyApplication();
         // Regression coverage for the major Application database redesign.
         assertThat(savedApplication.getApplicationRound()).isEqualTo(ApplicationRound.NORMAL);
+        ApplicationSubmission submission = applicationSubmissionRepository.findById(savedApplication.getApplicationId())
+            .orElseThrow(() -> new IllegalStateException("Submission row not found"));
+        assertThat(submission.getSelectedResumeUrl()).isEqualTo(resumeUrl);
+        assertThat(submission.getSelectedResumeLabel()).isEqualTo(uniqueKeyword + ".pdf");
+        assertThat(submission.getCoverLetter()).isEqualTo("I want to join this project through the question-aware quick apply flow.");
+        assertThat(submission.getGroupLeaderRequest()).isFalse();
         List<ApplicationQuestionAnswer> answers = applicationQuestionAnswerRepository
             .findByApplicationApplicationIdOrderByQuestionSortOrderAsc(savedApplication.getApplicationId());
         assertThat(answers)
@@ -229,6 +240,9 @@ class ApplicationQuestionFlowIntegrationTest {
         JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
         JsonNode teacherApplication = onlyApplicationCard(teacherDashboard);
         assertThat(teacherApplication.path("secondRoundApplication").asBoolean()).isFalse();
+        assertThat(teacherApplication.path("selectedResumeUrl").asText()).isEqualTo(resumeUrl);
+        assertThat(teacherApplication.path("selectedResumeLabel").asText()).isEqualTo(uniqueKeyword + ".pdf");
+        assertThat(teacherApplication.path("coverLetter").asText()).isEqualTo("I want to join this project through the question-aware quick apply flow.");
         assertThat(teacherApplication.path("additionalQuestionAnswers").findValuesAsText("question"))
             .containsExactly(INTEREST_QUESTION, EXPERIENCE_QUESTION);
         assertThat(teacherApplication.path("additionalQuestionAnswers").findValuesAsText("answer"))

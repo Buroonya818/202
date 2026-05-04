@@ -5,17 +5,20 @@ import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
+import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
@@ -39,6 +42,7 @@ public class TeacherDashboardQueryService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ApplicationPhaseResolver applicationPhaseResolver;
@@ -47,6 +51,7 @@ public class TeacherDashboardQueryService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationSubmissionRepository applicationSubmissionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ApplicationPhaseResolver applicationPhaseResolver
@@ -54,6 +59,7 @@ public class TeacherDashboardQueryService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.applicationPhaseResolver = applicationPhaseResolver;
@@ -154,6 +160,7 @@ public class TeacherDashboardQueryService {
     }
 
     private TeacherDashboardResponse.ApplicationCard toTeacherApplicationCard(Application application, boolean blindRecruiting) {
+        ApplicationSubmission submission = findSubmission(application);
         String name = blindRecruiting ? "Anonymous Candidate" : application.getStudent().getName();
         String department = blindRecruiting ? null : application.getStudent().getDepartment();
         String major = blindRecruiting ? null : application.getStudent().getMajor();
@@ -168,12 +175,12 @@ public class TeacherDashboardQueryService {
             .phase(applicationPhaseResolver.resolve(application))
             .status(application.getStatus())
             .visibleInProcessingList(isTeacherProcessingListVisible(application))
-            .assignedRole(application.getAssignedRole())
+            .assignedRole(requestedRole(submission))
             .offerExpireAt(application.getOfferExpireAt())
             .applyTime(application.getApplyTime())
-            .selectedResumeUrl(application.getSelectedResumeUrl())
-            .selectedResumeLabel(application.getSelectedResumeLabel())
-            .coverLetter(application.getCoverLetter())
+            .selectedResumeUrl(selectedResumeUrl(submission))
+            .selectedResumeLabel(selectedResumeLabel(submission))
+            .coverLetter(coverLetter(submission))
             .interviewSlots(application.getInterviewSlots())
             .selectedInterviewSlot(application.getSelectedInterviewSlot())
             .interviewAccepted(application.getInterviewAccepted())
@@ -258,6 +265,31 @@ public class TeacherDashboardQueryService {
             return WITHDRAWN_AFTER_APPROVED_EXIT;
         }
         return STUDENT_WITHDRAWN;
+    }
+
+    private ApplicationSubmission findSubmission(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private String selectedResumeUrl(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getSelectedResumeUrl();
+    }
+
+    private String selectedResumeLabel(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getSelectedResumeLabel();
+    }
+
+    private String coverLetter(ApplicationSubmission submission) {
+        return submission == null ? null : submission.getCoverLetter();
+    }
+
+    private ProjectMemberRole requestedRole(ApplicationSubmission submission) {
+        return submission == null || submission.getRequestedRole() == null
+            ? ProjectMemberRole.MEMBER
+            : submission.getRequestedRole();
     }
 
     private int calculateOfferLimit(Integer capacity) {
