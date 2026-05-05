@@ -5,11 +5,13 @@ import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
@@ -17,6 +19,7 @@ import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
@@ -68,6 +71,9 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ApplicationSubmissionRepository applicationSubmissionRepository;
+
+    @Autowired
+    private ApplicationWithdrawalRepository applicationWithdrawalRepository;
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
@@ -253,6 +259,68 @@ class ApplicationInterviewFlowFixIntegrationTest {
     }
 
     @Test
+    @DisplayName("Student withdrawal should persist explicit withdrawal reason row")
+    void shouldPersistStudentWithdrawalReasonRow() throws Exception {
+        String studentToken = loginAndGetToken("li.hua24", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("li.hua24"),
+            "Student withdrawal table regression"
+        );
+
+        JsonNode withdrawResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/withdraw",
+            studentToken,
+            Map.of()
+        );
+        assertBusinessSuccess(withdrawResult);
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Withdrawal row not found: " + applicationId));
+        assertThat(withdrawal.getWithdrawnReason()).isEqualTo(ApplicationWithdrawalReason.STUDENT_WITHDRAWN);
+        assertThat(withdrawal.getWithdrawnAt()).isNotNull();
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode withdrawnApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+        assertThat(withdrawnApplication.path("status").asText()).isEqualTo("WITHDRAWN");
+        assertThat(withdrawnApplication.path("withdrawnDisplayType").asText()).isEqualTo("STUDENT_WITHDRAWN");
+    }
+
+    @Test
+    @DisplayName("Admin second-round initialization should persist explicit withdrawal reason row")
+    void shouldPersistSecondRoundInitializationWithdrawalReasonRow() throws Exception {
+        String studentToken = loginAndGetToken("mia.wang24", "Password123!");
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("mia.wang24"),
+            "Second-round initialization withdrawal table regression"
+        );
+
+        JsonNode initializeResult = postJson("/api/admin/second-round/initialize", adminToken, Map.of());
+        assertBusinessSuccess(initializeResult);
+
+        Application closedApplication = applicationRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId));
+        assertThat(closedApplication.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Withdrawal row not found: " + applicationId));
+        assertThat(withdrawal.getWithdrawnReason()).isEqualTo(ApplicationWithdrawalReason.WITHDRAWN_BY_SECOND_ROUND_OPEN);
+        assertThat(withdrawal.getWithdrawnAt()).isNotNull();
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode withdrawnApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+        assertThat(withdrawnApplication.path("withdrawnDisplayType").asText()).isEqualTo("WITHDRAWN_BY_SECOND_ROUND_OPEN");
+    }
+
+    @Test
     @DisplayName("Admin dashboard no longer exposes delegated reviewer fields")
     void shouldReadAdminDashboardWithoutDelegatedReviewerFields() throws Exception {
         String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
@@ -350,6 +418,24 @@ class ApplicationInterviewFlowFixIntegrationTest {
                 assertThat(notification.path("applicationId").asLong()).isEqualTo(applicationId);
                 assertThat(notification.path("projectCode").asText()).isEqualTo(projectCode);
             });
+
+        JsonNode terminationApprovalResult = postJson(
+            "/api/flow/teacher/members/" + memberId + "/termination-decision",
+            teacherToken,
+            Map.of("approved", true)
+        );
+        assertBusinessSuccess(terminationApprovalResult);
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Withdrawal row not found: " + applicationId));
+        assertThat(withdrawal.getWithdrawnReason()).isEqualTo(ApplicationWithdrawalReason.WITHDRAWN_AFTER_APPROVED_EXIT);
+        assertThat(withdrawal.getWithdrawnAt()).isNotNull();
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode withdrawnApplication = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+        assertThat(withdrawnApplication.path("status").asText()).isEqualTo("WITHDRAWN");
+        assertThat(withdrawnApplication.path("withdrawnDisplayType").asText()).isEqualTo("WITHDRAWN_AFTER_APPROVED_EXIT");
     }
 
     @Test

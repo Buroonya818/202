@@ -35,6 +35,8 @@ public class LegacySchemaPatch {
         backfillApplicationInterview();
         ensureApplicationOfferTable();
         backfillApplicationOffer();
+        ensureApplicationWithdrawalTable();
+        backfillApplicationWithdrawal();
         dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
@@ -80,6 +82,8 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "INTERVIEW_MODE", "alter table application drop column interview_mode");
         dropColumnIfExists("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application drop column interview_location_or_link");
         dropColumnIfExists("APPLICATION", "OFFER_EXPIRE_AT", "alter table application drop column offer_expire_at");
+        dropColumnIfExists("APPLICATION", "WITHDRAWN_AT", "alter table application drop column withdrawn_at");
+        dropColumnIfExists("APPLICATION", "NOTE", "alter table application drop column note");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
         dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
@@ -431,6 +435,85 @@ public class LegacySchemaPatch {
                   select 1 from application_offer o where o.application_id = a.application_id
               )
             """.formatted(timestampExpression, timestampExpression, timestampExpression), "Backfilled APPLICATION_OFFER from legacy APPLICATION offer timing");
+    }
+
+    private void ensureApplicationWithdrawalTable() {
+        if (!tableExists("APPLICATION")) {
+            return;
+        }
+        applySilently("""
+            create table if not exists application_withdrawal (
+                application_id bigint not null primary key,
+                withdrawn_at timestamp not null,
+                withdrawn_reason varchar(50) default 'STUDENT_WITHDRAWN' not null,
+                created_at timestamp default current_timestamp not null,
+                updated_at timestamp default current_timestamp not null,
+                constraint fk_application_withdrawal_application foreign key (application_id) references application(application_id)
+            )
+            """, "Ensured APPLICATION_WITHDRAWAL table exists");
+    }
+
+    private void backfillApplicationWithdrawal() {
+        if (!tableExists("APPLICATION") || !tableExists("APPLICATION_WITHDRAWAL")) {
+            return;
+        }
+
+        boolean hasWithdrawnAt = columnExists("APPLICATION", "WITHDRAWN_AT");
+        boolean hasNote = columnExists("APPLICATION", "NOTE");
+        if (!hasWithdrawnAt && !hasNote) {
+            return;
+        }
+
+        boolean hasCreatedAt = columnExists("APPLICATION", "CREATED_AT");
+        boolean hasUpdatedAt = columnExists("APPLICATION", "UPDATED_AT");
+        boolean hasApplyTime = columnExists("APPLICATION", "APPLY_TIME");
+        String timestampExpression = firstExistingTimestampExpression(hasUpdatedAt, hasCreatedAt, hasApplyTime);
+        String withdrawnAtExpression = hasWithdrawnAt
+            ? "coalesce(a.withdrawn_at, %s)".formatted(timestampExpression)
+            : timestampExpression;
+        String noteExpression = hasNote
+            ? """
+                case
+                    when a.note in ('STUDENT_WITHDRAWN', 'WITHDRAWN_BY_SECOND_ROUND_OPEN', 'WITHDRAWN_AFTER_APPROVED_EXIT')
+                    then a.note
+                    else 'STUDENT_WITHDRAWN'
+                end
+                """
+            : "'STUDENT_WITHDRAWN'";
+        String rowCondition = java.util.stream.Stream.of(
+                hasWithdrawnAt ? "a.withdrawn_at is not null" : null,
+                hasNote ? "a.note is not null" : null,
+                "a.status = 'WITHDRAWN'"
+            )
+            .filter(value -> value != null)
+            .collect(java.util.stream.Collectors.joining(" or "));
+
+        applySilently("""
+            insert into application_withdrawal (
+                application_id,
+                withdrawn_at,
+                withdrawn_reason,
+                created_at,
+                updated_at
+            )
+            select
+                a.application_id,
+                %s,
+                %s,
+                %s,
+                %s
+            from application a
+            where (%s)
+              and not exists (
+                  select 1 from application_withdrawal w where w.application_id = a.application_id
+              )
+            """.formatted(
+                withdrawnAtExpression,
+                noteExpression,
+                timestampExpression,
+                timestampExpression,
+                rowCondition
+            ), "Backfilled APPLICATION_WITHDRAWAL from legacy APPLICATION withdrawal fields");
     }
 
     private String firstExistingTimestampExpression(boolean hasUpdatedAt, boolean hasCreatedAt, boolean hasApplyTime) {

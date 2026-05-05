@@ -8,12 +8,14 @@ import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -23,6 +25,7 @@ import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
@@ -39,16 +42,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class TeacherDashboardQueryService {
 
-    private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
-    private static final String WITHDRAWN_BY_SECOND_ROUND_OPEN = "WITHDRAWN_BY_SECOND_ROUND_OPEN";
-    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
-
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final ApplicationPhaseResolver applicationPhaseResolver;
@@ -60,6 +60,7 @@ public class TeacherDashboardQueryService {
         ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         ApplicationPhaseResolver applicationPhaseResolver
@@ -70,6 +71,7 @@ public class TeacherDashboardQueryService {
         this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.applicationPhaseResolver = applicationPhaseResolver;
@@ -200,7 +202,6 @@ public class TeacherDashboardQueryService {
             .interviewLocationOrLink(interviewLocationOrLink(interview))
             .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
-            .note(application.getNote())
             .additionalQuestionAnswers(toAdditionalQuestionAnswers(application))
             .student(
                 TeacherDashboardResponse.StudentCard.builder()
@@ -274,14 +275,10 @@ public class TeacherDashboardQueryService {
         if (application == null || application.getStatus() != ApplicationStatus.WITHDRAWN) {
             return null;
         }
-        String note = normalizeNullableText(application.getNote());
-        if (WITHDRAWN_BY_SECOND_ROUND_OPEN.equals(note)) {
-            return WITHDRAWN_BY_SECOND_ROUND_OPEN;
-        }
-        if (WITHDRAWN_AFTER_APPROVED_EXIT.equals(note)) {
-            return WITHDRAWN_AFTER_APPROVED_EXIT;
-        }
-        return STUDENT_WITHDRAWN;
+        return findWithdrawal(application)
+            .map(ApplicationWithdrawal::getWithdrawnReason)
+            .map(ApplicationWithdrawalReason::name)
+            .orElse(ApplicationWithdrawalReason.STUDENT_WITHDRAWN.name());
     }
 
     private ApplicationSubmission findSubmission(Application application) {
@@ -289,6 +286,13 @@ public class TeacherDashboardQueryService {
             return null;
         }
         return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private java.util.Optional<ApplicationWithdrawal> findWithdrawal(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return java.util.Optional.empty();
+        }
+        return applicationWithdrawalRepository.findById(application.getApplicationId());
     }
 
     private ApplicationInterview findInterview(Application application) {

@@ -9,6 +9,7 @@ import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.Student;
@@ -17,6 +18,7 @@ import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
@@ -27,6 +29,7 @@ import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -51,9 +54,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudentDashboardQueryService {
 
     private static final int MAX_ACTIVE_APPLICATIONS = 5;
-    private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
-    private static final String WITHDRAWN_BY_SECOND_ROUND_OPEN = "WITHDRAWN_BY_SECOND_ROUND_OPEN";
-    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
 
     private record StudentFlowSnapshot(
         Account account,
@@ -79,6 +79,7 @@ public class StudentDashboardQueryService {
     private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
@@ -93,6 +94,7 @@ public class StudentDashboardQueryService {
         ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
@@ -106,6 +108,7 @@ public class StudentDashboardQueryService {
         this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
@@ -522,14 +525,10 @@ public class StudentDashboardQueryService {
         if (application == null || application.getStatus() != ApplicationStatus.WITHDRAWN) {
             return null;
         }
-        String note = normalizeNullableText(application.getNote());
-        if (WITHDRAWN_BY_SECOND_ROUND_OPEN.equals(note)) {
-            return WITHDRAWN_BY_SECOND_ROUND_OPEN;
-        }
-        if (WITHDRAWN_AFTER_APPROVED_EXIT.equals(note)) {
-            return WITHDRAWN_AFTER_APPROVED_EXIT;
-        }
-        return STUDENT_WITHDRAWN;
+        return findWithdrawal(application)
+            .map(ApplicationWithdrawal::getWithdrawnReason)
+            .map(ApplicationWithdrawalReason::name)
+            .orElse(ApplicationWithdrawalReason.STUDENT_WITHDRAWN.name());
     }
 
     private String resolveExitRequestStatus(Application application) {
@@ -547,6 +546,13 @@ public class StudentDashboardQueryService {
             return null;
         }
         return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private java.util.Optional<ApplicationWithdrawal> findWithdrawal(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return java.util.Optional.empty();
+        }
+        return applicationWithdrawalRepository.findById(application.getApplicationId());
     }
 
     private ApplicationInterview findInterview(Application application) {

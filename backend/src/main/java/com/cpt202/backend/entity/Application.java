@@ -43,12 +43,6 @@ public class Application {
     @Column(name = "status", nullable = false, length = 30)
     private ApplicationStatus status;
 
-    @Column(name = "note", length = 1000)
-    private String note;
-
-    @Column(name = "withdrawn_at")
-    private LocalDateTime withdrawnAt;
-
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "application_round", nullable = false, length = 20)

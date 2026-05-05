@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.admin.AdminProjectQuestionResponse;
 import com.cpt202.backend.dto.admin.OperationLogResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.EmergencyNotice;
 import com.cpt202.backend.entity.OperationLog;
 import com.cpt202.backend.entity.Project;
@@ -15,6 +16,7 @@ import com.cpt202.backend.entity.ProjectQuestion;
 import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -23,6 +25,7 @@ import com.cpt202.backend.module7.service.SecondRoundCollectionService.SecondRou
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
 import com.cpt202.backend.repository.OperationLogRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -58,6 +61,7 @@ public class AdminPolicyService {
     private final ProjectQuestionRepository projectQuestionRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final OperationLogRepository operationLogRepository;
@@ -72,6 +76,7 @@ public class AdminPolicyService {
         ProjectQuestionRepository projectQuestionRepository,
         ApplicationRepository applicationRepository,
         ApplicationOfferRepository applicationOfferRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         OperationLogRepository operationLogRepository,
@@ -85,6 +90,7 @@ public class AdminPolicyService {
         this.projectQuestionRepository = projectQuestionRepository;
         this.applicationRepository = applicationRepository;
         this.applicationOfferRepository = applicationOfferRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.operationLogRepository = operationLogRepository;
@@ -207,9 +213,10 @@ public class AdminPolicyService {
 
         if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
             List<Application> applications = applicationRepository.findByStudentStudentId(account.getStudent().getStudentId());
+            LocalDateTime withdrawnAt = LocalDateTime.now();
             for (Application application : applications) {
                 application.setStatus(ApplicationStatus.WITHDRAWN);
-                application.setWithdrawnAt(LocalDateTime.now());
+                recordWithdrawal(application, ApplicationWithdrawalReason.STUDENT_WITHDRAWN, withdrawnAt);
             }
             applicationRepository.saveAll(applications);
             applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(applications.stream()
@@ -583,5 +590,17 @@ public class AdminPolicyService {
 
     private long safeAccountId(Long accountId) {
         return accountId == null ? 0L : Math.abs(accountId);
+    }
+
+    private void recordWithdrawal(
+        Application application,
+        ApplicationWithdrawalReason reason,
+        LocalDateTime withdrawnAt
+    ) {
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(application.getApplicationId())
+            .orElseGet(() -> ApplicationWithdrawal.builder().application(application).build());
+        withdrawal.setWithdrawnAt(withdrawnAt);
+        withdrawal.setWithdrawnReason(reason);
+        applicationWithdrawalRepository.save(withdrawal);
     }
 }

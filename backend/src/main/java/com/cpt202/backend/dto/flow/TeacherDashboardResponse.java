@@ -80,7 +80,6 @@ public record TeacherDashboardResponse(
         String interviewLocationOrLink,
         boolean secondRoundApplication,
         String withdrawnDisplayType,
-        String note,
         List<ApplicationQuestionAnswerCard> additionalQuestionAnswers
     ) {}
 

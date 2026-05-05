@@ -3,15 +3,18 @@ package com.cpt202.backend.integration.admin;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -64,6 +67,9 @@ class AdminPolicyIntegrationTest {
 
     @Autowired
     private ApplicationSubmissionRepository applicationSubmissionRepository;
+
+    @Autowired
+    private ApplicationWithdrawalRepository applicationWithdrawalRepository;
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
@@ -129,7 +135,11 @@ class AdminPolicyIntegrationTest {
         assertThat(deletedAccount.getEmail()).isEqualTo("deleted." + studentAccount.getAccountId() + "@invalid.local");
         assertThat(deletedAccount.getPhone()).isNull();
         assertThat(deletedApplication.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
-        assertThat(deletedApplication.getWithdrawnAt()).isNotNull();
+        // Regression coverage for the major Application database redesign.
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(application.getApplicationId())
+            .orElseThrow(() -> new IllegalStateException("Withdrawal row missing"));
+        assertThat(withdrawal.getWithdrawnAt()).isNotNull();
+        assertThat(withdrawal.getWithdrawnReason()).isEqualTo(ApplicationWithdrawalReason.STUDENT_WITHDRAWN);
         assertThat(projectMemberRepository.findByStudentStudentId(studentAccount.getStudent().getStudentId())).isEmpty();
         assertThat(updatedProject.getCurrentMembers()).isZero();
     }

@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-05
 
-This file captures the current backend database shape after Pass 7 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 8 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -34,17 +34,18 @@ Current cleanup behavior:
 - `LegacySchemaPatch` backfills `APPLICATION_SUBMISSION` from old local H2 `APPLICATION.cover_letter`, `APPLICATION.selected_resume_url`, `APPLICATION.selected_resume_label`, `APPLICATION.is_group_leader_request`, and `APPLICATION.assigned_role`, then drops those old `APPLICATION` submission columns.
 - `LegacySchemaPatch` backfills `APPLICATION_INTERVIEW` from old local H2 `APPLICATION.interview_slots`, `APPLICATION.selected_interview_slot`, `APPLICATION.interview_accepted`, `APPLICATION.interview_mode`, and `APPLICATION.interview_location_or_link`, then drops those old `APPLICATION` interview columns.
 - `LegacySchemaPatch` backfills `APPLICATION_OFFER` from old local H2 `APPLICATION.offer_expire_at`, then drops the old `APPLICATION` offer timing column.
+- `LegacySchemaPatch` backfills `APPLICATION_WITHDRAWAL` from old local H2 `APPLICATION.withdrawn_at` and `APPLICATION.note`, maps old hidden note codes to explicit `ApplicationWithdrawalReason`, then drops the old `APPLICATION` withdrawal columns.
 - `LegacySchemaPatch` drops retired teacher contact duplicates if they are still present in a local H2 file: `TEACHER.email` and `TEACHER.phone`.
 - `LegacySchemaPatch` drops retired student resume-link storage if it is still present in a local H2 file: `STUDENT.resume_links`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
-- `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_OFFER`, `APPLICATION_INTERVIEW`, `APPLICATION_SUBMISSION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/offer/interview/submission/closure/profile rows behind.
+- `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_OFFER`, `APPLICATION_WITHDRAWAL`, `APPLICATION_INTERVIEW`, `APPLICATION_SUBMISSION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/offer/withdrawal/interview/submission/closure/profile rows behind.
 
 ## Current Tables
 
-The active entity-backed table set is now 21 tables:
+The active entity-backed table set is now 22 tables:
 
 - Identity/profile: `ACCOUNT`, `STUDENT`, `TEACHER`
-- Project/application flow: `PROJECT`, `APPLICATION`, `APPLICATION_SUBMISSION`, `APPLICATION_INTERVIEW`, `APPLICATION_OFFER`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_QUESTION_ANSWER`, `PROJECT_QUESTION`
+- Project/application flow: `PROJECT`, `APPLICATION`, `APPLICATION_SUBMISSION`, `APPLICATION_INTERVIEW`, `APPLICATION_OFFER`, `APPLICATION_WITHDRAWAL`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_QUESTION_ANSWER`, `PROJECT_QUESTION`
 - Workspace/accepted project flow: `PROJECT_MEMBER`, `PROJECT_CLOSURE`, `EVALUATION`
 - Browse/showcase extensions: `FAVORITE_PROJECT`, `PROJECT_SHOWCASE_PROFILE`, `PROJECT_LIKE`
 - Operations/policy: `OPERATION_LOG`, `EMERGENCY_NOTICE`, `ACTION_RATE_LIMIT_RECORD`, `SYSTEM_POLICY_SETTINGS`
@@ -59,6 +60,7 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `APPLICATION_SUBMISSION.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one submission snapshot row per application.
 - `APPLICATION_INTERVIEW.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one interview-stage row per normal application that has been invited to interview.
 - `APPLICATION_OFFER.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one offer-timing row per normal application that has received a provisional offer.
+- `APPLICATION_WITHDRAWAL.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one withdrawal reason/timestamp row per application whose `APPLICATION.status` is `WITHDRAWN`.
 - `PROJECT_APPLICATION_QUESTION` points to `PROJECT`; these rows configure the teacher-defined application form for that project.
 - `APPLICATION_QUESTION_ANSWER` points to `APPLICATION` and `PROJECT_APPLICATION_QUESTION`, with a unique constraint on `(application_id, question_id)`.
 - `PROJECT_MEMBER` points to `PROJECT` and `STUDENT`, with a unique constraint on `(student_id, project_code)`.
@@ -155,6 +157,18 @@ Teacher invite/schedule creates or updates this row and resets the selected slot
 
 Teacher offer issuance creates or updates this row for normal applications and sets `APPLICATION.status=PROVISIONAL_ACCEPTED`. Student offer accept/reject records `responded_at` and updates `APPLICATION.status`. Expiry checks in student/dashboard/BrowseProjects/teacher offer reads use `APPLICATION_OFFER.offer_expire_at`; overdue provisional offers become `REJECTED`. Second-round direct acceptance does not create an `APPLICATION_OFFER` row because it bypasses the provisional offer stage. Student/teacher/BrowseProjects DTOs may still expose `offerExpireAt` for compatibility, but it is read from `APPLICATION_OFFER`.
 
+## Application Withdrawal Contract
+
+`APPLICATION_WITHDRAWAL` stores withdrawal timing and explicit reason codes owned by the application lifecycle flows:
+
+- `application_id`
+- `withdrawn_at`: timestamp when the application became withdrawn.
+- `withdrawn_reason`: enum/string `STUDENT_WITHDRAWN`, `WITHDRAWN_BY_SECOND_ROUND_OPEN`, or `WITHDRAWN_AFTER_APPROVED_EXIT`.
+- `created_at`
+- `updated_at`
+
+Student single/bulk withdrawal and admin student-account cleanup write `STUDENT_WITHDRAWN`. Admin second-round initialization delegates ordinary unfinished application closure to Module 7 and writes `WITHDRAWN_BY_SECOND_ROUND_OPEN`. Workspace approved exit writes `WITHDRAWN_AFTER_APPROVED_EXIT`. Student dashboard, student application tracker, BrowseProjects cards, and teacher dashboard derive `withdrawnDisplayType` from this table; the old hidden `APPLICATION.note` code is no longer active storage, and teacher dashboard no longer exposes a `note` field.
+
 Retired local H2 columns:
 
 - `APPLICATION.selected_resume_ref`
@@ -172,6 +186,8 @@ Retired local H2 columns:
 - `APPLICATION.interview_mode`
 - `APPLICATION.interview_location_or_link`
 - `APPLICATION.offer_expire_at`
+- `APPLICATION.withdrawn_at`
+- `APPLICATION.note`
 
 ## Retired Waitlist Contract
 
@@ -313,6 +329,7 @@ Do not put future completed-project display fields into `PROJECT` by default. If
 
 - `ApplicationRound`: `NORMAL`, `SECOND_ROUND`
 - `ApplicationStatus`: `PENDING`, `PROVISIONAL_ACCEPTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`
+- `ApplicationWithdrawalReason`: `STUDENT_WITHDRAWN`, `WITHDRAWN_BY_SECOND_ROUND_OPEN`, `WITHDRAWN_AFTER_APPROVED_EXIT`
 - `ProjectMemberStatus`: `ACTIVE`, `PENDING_TERMINATION`
 - `ProjectClosureStatus`: `OPEN`, `EVALUATION_OPEN`, `COMPLETED`
 - `PosterPublicationState`: `UNDECIDED`, `PUBLISHED`, `PRIVATE`

@@ -6,6 +6,7 @@ import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectApplicationQuestion;
 import com.cpt202.backend.entity.ProjectMember;
@@ -15,6 +16,7 @@ import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -24,6 +26,7 @@ import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -58,6 +61,7 @@ public class SecondRoundCollectionService {
     private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -72,6 +76,7 @@ public class SecondRoundCollectionService {
         ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         ProjectMemberRepository projectMemberRepository,
@@ -85,6 +90,7 @@ public class SecondRoundCollectionService {
         this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -114,8 +120,7 @@ public class SecondRoundCollectionService {
             .toList();
         for (Application application : closedOrdinaryApplications) {
             application.setStatus(ApplicationStatus.WITHDRAWN);
-            application.setWithdrawnAt(now);
-            application.setNote("WITHDRAWN_BY_SECOND_ROUND_OPEN");
+            recordWithdrawal(application, ApplicationWithdrawalReason.WITHDRAWN_BY_SECOND_ROUND_OPEN, now);
             applicationInterviewRepository.findById(application.getApplicationId())
                 .ifPresent(applicationInterviewRepository::delete);
         }
@@ -354,6 +359,18 @@ public class SecondRoundCollectionService {
             .groupLeaderRequest(groupLeaderRequest)
             .requestedRole(groupLeaderRequest ? ProjectMemberRole.GROUP_LEADER : ProjectMemberRole.MEMBER)
             .build());
+    }
+
+    private void recordWithdrawal(
+        Application application,
+        ApplicationWithdrawalReason reason,
+        LocalDateTime withdrawnAt
+    ) {
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(application.getApplicationId())
+            .orElseGet(() -> ApplicationWithdrawal.builder().application(application).build());
+        withdrawal.setWithdrawnAt(withdrawnAt);
+        withdrawal.setWithdrawnReason(reason);
+        applicationWithdrawalRepository.save(withdrawal);
     }
 
     private List<SubmitApplicationRequest.QuestionAnswerRequest> optionalQuestionAnswers(SubmitApplicationRequest request) {

@@ -14,6 +14,7 @@ import com.cpt202.backend.dto.flow.WorkspaceEvaluationResponse;
 import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Evaluation;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectClosure;
@@ -24,6 +25,7 @@ import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.PosterPublicationState;
 import com.cpt202.backend.enums.ProjectClosureStatus;
 import com.cpt202.backend.enums.ProjectMemberStatus;
@@ -32,6 +34,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.EvaluationRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -66,12 +69,11 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class WorkspaceService {
 
-    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
-
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final EvaluationRepository evaluationRepository;
     private final ProjectClosureRepository projectClosureRepository;
@@ -88,6 +90,7 @@ public class WorkspaceService {
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
         ApplicationOfferRepository applicationOfferRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ProjectMemberRepository projectMemberRepository,
         EvaluationRepository evaluationRepository,
         ProjectClosureRepository projectClosureRepository,
@@ -100,6 +103,7 @@ public class WorkspaceService {
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.applicationOfferRepository = applicationOfferRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.evaluationRepository = evaluationRepository;
         this.projectClosureRepository = projectClosureRepository;
@@ -465,8 +469,7 @@ public class WorkspaceService {
 
         if (approved) {
             acceptedApplication.setStatus(ApplicationStatus.WITHDRAWN);
-            acceptedApplication.setWithdrawnAt(LocalDateTime.now());
-            acceptedApplication.setNote(WITHDRAWN_AFTER_APPROVED_EXIT);
+            recordWithdrawal(acceptedApplication, ApplicationWithdrawalReason.WITHDRAWN_AFTER_APPROVED_EXIT, LocalDateTime.now());
             applicationRepository.save(acceptedApplication);
             applicationOfferRepository.findById(acceptedApplication.getApplicationId())
                 .ifPresent(applicationOfferRepository::delete);
@@ -938,6 +941,18 @@ public class WorkspaceService {
             .filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED)
             .filter(application -> application.getProject().getProjectCode().equals(member.getProject().getProjectCode()))
             .findFirst();
+    }
+
+    private void recordWithdrawal(
+        Application application,
+        ApplicationWithdrawalReason reason,
+        LocalDateTime withdrawnAt
+    ) {
+        ApplicationWithdrawal withdrawal = applicationWithdrawalRepository.findById(application.getApplicationId())
+            .orElseGet(() -> ApplicationWithdrawal.builder().application(application).build());
+        withdrawal.setWithdrawnAt(withdrawnAt);
+        withdrawal.setWithdrawnReason(reason);
+        applicationWithdrawalRepository.save(withdrawal);
     }
 
     private String normalizeNullableText(String value) {

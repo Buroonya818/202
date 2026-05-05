@@ -13,6 +13,7 @@ import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.ApplicationSubmission;
+import com.cpt202.backend.entity.ApplicationWithdrawal;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.entity.ProjectApplicationQuestion;
@@ -21,6 +22,7 @@ import com.cpt202.backend.entity.SystemPolicySettings;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
+import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
@@ -31,6 +33,7 @@ import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -57,9 +60,6 @@ import java.util.stream.Collectors;
 public class StudentApplicationService {
 
     private static final int MAX_ACTIVE_APPLICATIONS = 5;
-    private static final String STUDENT_WITHDRAWN = "STUDENT_WITHDRAWN";
-    private static final String WITHDRAWN_BY_SECOND_ROUND_OPEN = "WITHDRAWN_BY_SECOND_ROUND_OPEN";
-    private static final String WITHDRAWN_AFTER_APPROVED_EXIT = "WITHDRAWN_AFTER_APPROVED_EXIT";
 
     private record StudentApplicationReadSnapshot(
         Student student,
@@ -81,6 +81,7 @@ public class StudentApplicationService {
     private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
+    private final ApplicationWithdrawalRepository applicationWithdrawalRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -98,6 +99,7 @@ public class StudentApplicationService {
         ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
+        ApplicationWithdrawalRepository applicationWithdrawalRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         ProjectMemberRepository projectMemberRepository,
@@ -114,6 +116,7 @@ public class StudentApplicationService {
         this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
+        this.applicationWithdrawalRepository = applicationWithdrawalRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -248,8 +251,7 @@ public class StudentApplicationService {
         }
 
         application.setStatus(ApplicationStatus.WITHDRAWN);
-        application.setWithdrawnAt(LocalDateTime.now());
-        application.setNote(STUDENT_WITHDRAWN);
+        recordWithdrawal(application, ApplicationWithdrawalReason.STUDENT_WITHDRAWN, LocalDateTime.now());
         applicationRepository.save(application);
         operationLogService.log(accountId, "APPLICATION_WITHDRAWN", String.valueOf(applicationId), "Withdrew project application", true, servletRequest);
         logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
@@ -272,8 +274,7 @@ public class StudentApplicationService {
             .filter(application -> application.getStatus() == ApplicationStatus.PENDING)
             .forEach(application -> {
                 application.setStatus(ApplicationStatus.WITHDRAWN);
-                application.setWithdrawnAt(LocalDateTime.now());
-                application.setNote(STUDENT_WITHDRAWN);
+                recordWithdrawal(application, ApplicationWithdrawalReason.STUDENT_WITHDRAWN, LocalDateTime.now());
                 logFlowEvent(accountId, "APPLICATION_WITHDRAWN", application, application.getProject(), student.getName() + " withdrew the application", null, null);
             });
         applicationRepository.saveAll(applications);
@@ -524,14 +525,10 @@ public class StudentApplicationService {
         if (application == null || application.getStatus() != ApplicationStatus.WITHDRAWN) {
             return null;
         }
-        String note = normalizeNullableText(application.getNote());
-        if (WITHDRAWN_BY_SECOND_ROUND_OPEN.equals(note)) {
-            return WITHDRAWN_BY_SECOND_ROUND_OPEN;
-        }
-        if (WITHDRAWN_AFTER_APPROVED_EXIT.equals(note)) {
-            return WITHDRAWN_AFTER_APPROVED_EXIT;
-        }
-        return STUDENT_WITHDRAWN;
+        return findWithdrawal(application)
+            .map(ApplicationWithdrawal::getWithdrawnReason)
+            .map(ApplicationWithdrawalReason::name)
+            .orElse(ApplicationWithdrawalReason.STUDENT_WITHDRAWN.name());
     }
 
     private String resolveExitRequestStatus(Application application) {
@@ -667,6 +664,25 @@ public class StudentApplicationService {
             return null;
         }
         return applicationOfferRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private java.util.Optional<ApplicationWithdrawal> findWithdrawal(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return java.util.Optional.empty();
+        }
+        return applicationWithdrawalRepository.findById(application.getApplicationId());
+    }
+
+    private void recordWithdrawal(
+        Application application,
+        ApplicationWithdrawalReason reason,
+        LocalDateTime withdrawnAt
+    ) {
+        ApplicationWithdrawal withdrawal = findWithdrawal(application)
+            .orElseGet(() -> ApplicationWithdrawal.builder().application(application).build());
+        withdrawal.setWithdrawnAt(withdrawnAt);
+        withdrawal.setWithdrawnReason(reason);
+        applicationWithdrawalRepository.save(withdrawal);
     }
 
     private void recordOfferResponse(Application application) {

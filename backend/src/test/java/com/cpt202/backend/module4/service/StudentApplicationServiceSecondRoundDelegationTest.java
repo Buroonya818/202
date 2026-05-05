@@ -18,6 +18,7 @@ import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
+import com.cpt202.backend.repository.ApplicationWithdrawalRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectApplicationQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
@@ -94,6 +95,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         ApplicationInterviewRepository applicationInterviewRepository = mock(ApplicationInterviewRepository.class);
         ApplicationOfferRepository applicationOfferRepository = mock(ApplicationOfferRepository.class);
         ApplicationSubmissionRepository applicationSubmissionRepository = mock(ApplicationSubmissionRepository.class);
+        ApplicationWithdrawalRepository applicationWithdrawalRepository = mock(ApplicationWithdrawalRepository.class);
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository = mock(ProjectApplicationQuestionRepository.class);
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository = mock(ApplicationQuestionAnswerRepository.class);
         ProjectMemberRepository projectMemberRepository = mock(ProjectMemberRepository.class);
@@ -127,6 +129,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             applicationInterviewRepository,
             applicationOfferRepository,
             applicationSubmissionRepository,
+            applicationWithdrawalRepository,
             projectApplicationQuestionRepository,
             applicationQuestionAnswerRepository,
             projectMemberRepository,
