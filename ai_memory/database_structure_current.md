@@ -76,7 +76,7 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `APPLICATION_QUESTION_ANSWER` points to `APPLICATION` and `PROJECT_APPLICATION_QUESTION`, with a unique constraint on `(application_id, question_id)`.
 - `PROJECT_MEMBER` points to `PROJECT` and `STUDENT`, with a unique constraint on `(student_id, project_code)`.
 - `PROJECT_CLOSURE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one closure row per project.
-- `PROJECT_SHOWCASE_PROFILE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one Module 8 public-display profile row per project when needed.
+- `PROJECT_SHOWCASE_PROFILE.project_code` is both primary key and foreign key to `PROJECT.project_code`, so it is one Module 7 public-display profile row per project when needed.
 - `EVALUATION` points one-to-one to `PROJECT_MEMBER` through unique `member_id`.
 - `FAVORITE_PROJECT` and `PROJECT_LIKE` both use unique `(account_id, project_code)` constraints.
 
@@ -231,7 +231,7 @@ Normal and second-round application submissions validate that required project q
 
 ## Project Detail Q&A Contract
 
-`PROJECT_QUESTION` is the approved project-detail Q&A table. Students ask questions from a concrete project detail page, the project supervisor answers, and normal student/teacher project-detail reads return only non-hidden rows.
+`PROJECT_QUESTION` is the approved Module 7 project-detail Q&A table. Students ask questions from a concrete project detail page, the project supervisor answers, and normal student/teacher project-detail reads return only non-hidden rows.
 
 Important `PROJECT_QUESTION` fields:
 
@@ -324,7 +324,7 @@ Retired delegated reviewer behavior:
 - Teacher application decisions are owner-only: only the project supervisor can issue offers/rejections through Module 5.
 - Module 2 teacher dashboard project cards and Module 9 admin vacancy project cards no longer expose delegated reviewer fields. The old student delegated-review compatibility response remains empty because there is no delegated reviewer source field.
 
-`PROJECT_SHOWCASE_PROFILE` is the Module 8 Past Showcase display extension:
+`PROJECT_SHOWCASE_PROFILE` is the Module 7 Past Showcase display extension:
 
 - Primary key: `project_code`
 - Display fields: `poster_url`, `academic_year`, `likes_count`, `is_excellent`

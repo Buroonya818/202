@@ -1,11 +1,11 @@
-package com.cpt202.backend.module8.controller;
+package com.cpt202.backend.module7.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.AnswerProjectQuestionRequest;
 import com.cpt202.backend.dto.flow.ProjectDetailResponse;
 import com.cpt202.backend.dto.flow.ProjectQuestionResponse;
 import com.cpt202.backend.dto.flow.SubmitProjectQuestionRequest;
-import com.cpt202.backend.module8.service.ProjectDetailService;
+import com.cpt202.backend.module7.service.ProjectDetailService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;

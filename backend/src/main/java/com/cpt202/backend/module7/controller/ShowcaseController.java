@@ -1,8 +1,8 @@
-package com.cpt202.backend.module8.controller;
+package com.cpt202.backend.module7.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.ShowcaseDashboardResponse;
-import com.cpt202.backend.module8.service.ShowcaseService;
+import com.cpt202.backend.module7.service.ShowcaseService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;

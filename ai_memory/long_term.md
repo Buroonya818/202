@@ -1,6 +1,6 @@
 # Long-Term Memory
 
-Last updated: 2026-05-03
+Last updated: 2026-05-05
 
 This file stores stable project knowledge. It should not become a daily log.
 
@@ -95,8 +95,8 @@ Other important areas:
 - `module5/controller/TeacherApplicationDecisionController.java`, `module5/controller/DelegatedOfferDecisionController.java`, and `module5/service/TeacherApplicationDecisionService.java`: Module 5 teacher main-application ownership for teacher-triggered normal application state transitions. It owns normal offer/reject decisions through `POST /api/flow/teacher/offers` and the teacher-triggered interview invitation/scheduling state writes reused by Module 6's public tool entry points. Public paths stay unchanged. The service also delegates second-round direct acceptance to Module 7 and membership side effects to shared services; the legacy delegated-offer compatibility path `POST /api/flow/student/delegated/offers` now lives in the Module 5 controller package and reuses the same decision service. Teacher application list aggregation (`GET /api/flow/teacher/dashboard`) is still a shared/Module 2 dashboard facade because Module 2 welcome, Module 5 applications page, and Module 6 candidate/interview pages all consume it.
 - `BrowseProjects` is the active project-hall feature family. Keep browse/search/filter/sort/pagination, quick-apply, and favorite/unfavorite split into separate role-specific controllers/services with shared helpers only where they are truly reusable. Do not merge student/teacher/admin behavior into one branchy service. Project detail/Q&A stays outside BrowseProjects in the flow/detail path, though BrowseProjects pages may navigate to those existing detail routes.
 - `module6/controller/` and `module6/service/`: Module 6 teacher application secondary tools/page ownership for publish-project, interview scheduling page entry points, and candidate resume/profile page route targets. Public paths still stay under `/api/flow/...`: `POST /teacher/projects`, `POST /teacher/schedule`, and the compatible single invite path `POST /teacher/applications/{applicationId}/interview`. `TeacherProjectPublishService` is `MODULE_OWNED` for publish-project writes; interview invitation/scheduling delegates to Module 5 because those are teacher-triggered normal application state transitions.
-- `module7/controller/` and `module7/service/`: Module 7 second-round / collection-stage ownership. Public paths stay unchanged. It owns teacher project-level second-round opening (`POST /api/flow/teacher/projects/{projectCode}/second-round-request`), admin second-round state mutation delegated from Module 9, student second-round submission rules and application creation/write delegated from Module 4's public student application entry point, second-round project eligibility/visibility checks used by Module 3 project-hall reads, vacancy counting, and teacher direct acceptance of second-round applications. Module 7 has no frontend route ownership in the current split. The old teacher role-assignment endpoint and teacher delegated-reviewer setter endpoint were retired on 2026-05-03 after the user confirmed they should be deleted.
-- `module8/controller/` and `module8/service/`: Module 8 ownership for Workspace, Past Showcase, and project detail/project Q&A entry points. Public paths still stay under `/api/flow/...`. `ProjectDetailService`, `ShowcaseService`, and `WorkspaceService` are now `MODULE_OWNED` for those product boundaries; Workspace still calls the TRUE_SHARED `ApplicationMembershipSupportService` for accepted-member termination approval side effects such as `ProjectMember` count sync. Admin second-round initialization and admin Project Q&A hide-only management are external/admin-owned behavior, not Module 8 ownership.
+- `module7/controller/` and `module7/service/`: Module 7 second-round / collection-stage, Past Showcase, and student/teacher project detail/project Q&A ownership. Public paths stay unchanged. It owns teacher project-level second-round opening (`POST /api/flow/teacher/projects/{projectCode}/second-round-request`), admin second-round state mutation delegated from Module 9, student second-round submission rules and application creation/write delegated from Module 4's public student application entry point, second-round project eligibility/visibility checks used by Module 3 project-hall reads, vacancy counting, teacher direct acceptance of second-round applications, `/api/flow/showcase` dashboard/like/unlike behavior, and student/teacher project-detail Q&A entry points. The old teacher role-assignment endpoint and teacher delegated-reviewer setter endpoint were retired on 2026-05-03 after the user confirmed they should be deleted.
+- `module8/controller/` and `module8/service/`: Module 8 ownership for Workspace only. Public paths still stay under `/api/flow/...`. `WorkspaceService` is `MODULE_OWNED` for student/teacher Workspace reads, outcome poster/summary workflow, evaluation, and accepted-member termination request/decision. Workspace still calls the TRUE_SHARED `ApplicationMembershipSupportService` for accepted-member termination approval side effects such as `ProjectMember` count sync. Admin second-round initialization and admin Project Q&A hide-only management are external/admin-owned behavior, not Module 8 ownership.
 - `WebMvcConfig.java`: JWT interceptor and `/uploads/**` static resource mapping.
 - Avatar uploads use the backend `uploads/avatars/` root with role subfolders: `students/` and `teachers/`. The database stores the resulting `/uploads/avatars/{students|teachers}/...` URL string in `Student.avatarUrl` or `Teacher.avatarUrl`.
 - Database structure is entity-led with H2 `ddl-auto=update`. The local H2 database files are generated under `backend/data/appdb.*`, ignored by Git, and the tracked `backend/data/.gitkeep` only preserves the directory. `ProjectClosure` currently owns the single shared Workspace outcome poster and 300-character summary; the old `ProjectArtifact` final-work/generic-upload model has been retired.
@@ -112,8 +112,8 @@ Student side:
 - `frontend/cpt202-frontend/src/views/module3/student/`: Module 3 student search-hall and favorites route targets.
 - `frontend/cpt202-frontend/src/views/module4/student/`: Module 4 student normal-application route targets: `StudentTrackerView.vue` and `StudentOfferView.vue`. Public routes stay `/student/tracker` and `/student/offer`.
 - `frontend/cpt202-frontend/src/views/module8/student/StudentWorkspaceView.vue`: Module 8 student Workspace route target.
-- `frontend/cpt202-frontend/src/views/module8/shared/StudentProjectDetailView.vue`: Module 8 shared project detail/Q&A route target used by student and teacher project-detail routes.
-- `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue`: Module 8 shared Past Showcase route target used by student and teacher showcase routes.
+- `frontend/cpt202-frontend/src/views/module7/shared/StudentProjectDetailView.vue`: Module 7 shared project detail/Q&A route target used by student and teacher project-detail routes.
+- `frontend/cpt202-frontend/src/views/module7/shared/SharedShowcaseView.vue`: Module 7 shared Past Showcase route target used by student and teacher showcase routes.
 - student composables under `frontend/cpt202-frontend/src/composables/`.
 - `frontend/cpt202-frontend/src/views/module1/`: Module 1 frontend entry area for login, registration, password recovery dialog, and auth API helpers.
 
@@ -124,13 +124,13 @@ Teacher side:
 - `frontend/cpt202-frontend/src/views/module5/teacher/TeacherApplicationsView.vue`: Module 5 teacher main applications route target. Public route stays `/teacher/applications`.
 - `frontend/cpt202-frontend/src/views/module6/teacher/`: Module 6 teacher application secondary tool route targets for publish project, interview scheduling, and candidate profile/resume review. Public frontend routes stay under `/teacher/applications/...`.
 - `frontend/cpt202-frontend/src/views/module8/teacher/`: Module 8 teacher Workspace route targets.
-- `frontend/cpt202-frontend/src/views/module8/shared/`: Module 8 shared project detail/Q&A and Past Showcase route targets used by teacher routes.
+- `frontend/cpt202-frontend/src/views/module7/shared/`: Module 7 shared project detail/Q&A and Past Showcase route targets used by teacher routes.
 - newer non-Module-2 teacher pages live under `frontend/cpt202-frontend/src/views/teacher/`.
 - some older teacher files still exist under `frontend/cpt202-frontend/src/views/`; verify router usage before editing.
 
 Showcase:
 
-- `frontend/cpt202-frontend/src/views/module8/shared/SharedShowcaseView.vue` is the current route target for student and teacher showcase pages. Student and teacher accounts may like showcase projects; admin has no UI for this and direct API calls should remain rejected.
+- `frontend/cpt202-frontend/src/views/module7/shared/SharedShowcaseView.vue` is the current route target for student and teacher showcase pages. Student and teacher accounts may like showcase projects; admin has no UI for this and direct API calls should remain rejected.
 
 Admin side:
 
