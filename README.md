@@ -174,8 +174,8 @@ npm run dev
 | Module 4 | hao | 学生端正式申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
 | Module 5 | 徐 | 教师端主申请处理、offer / reject | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
 | Module 6 | lly | 教师端辅助工具：发布项目、面试安排、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
-| Module 7 | 黄金龙 | 第二轮征集志愿 / second round 规则 | 目前没有独立 `views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
-| Module 8 | 邹嘉豪 | Workspace、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
+| Module 7 | 黄金龙 | 第二轮征集志愿 / second round 规则 ,、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
+| Module 8 | 邹嘉豪 | Workspace | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
 | Module 9 | bce | 管理员后台、全局策略、管理员治理 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
 
 ### 重要理解
@@ -292,6 +292,7 @@ npm run dev
 如果你要理解数据库当前结构，请优先看：
 
 - `ai_memory/database_structure_current.md`
+- `workflow/DatabaseRedesign/current_database_entity_structure_relationships.md`：当前数据库总结，包含总览版 ER 图、分组图和实体关系说明。
 
 不要只看根目录历史文档 `database.md` 和 `database_schema.md`，它们可能已经落后。
 
