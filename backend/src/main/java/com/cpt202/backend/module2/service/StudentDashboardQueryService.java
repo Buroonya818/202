@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.flow.StudentDelegatedReviewsResponse;
 import com.cpt202.backend.dto.flow.StudentOverviewResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
@@ -21,6 +22,7 @@ import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
@@ -72,6 +74,7 @@ public class StudentDashboardQueryService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
@@ -84,6 +87,7 @@ public class StudentDashboardQueryService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
@@ -95,6 +99,7 @@ public class StudentDashboardQueryService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
@@ -395,6 +400,7 @@ public class StudentDashboardQueryService {
     }
 
     private StudentDashboardResponse.ApplicationCard toStudentApplicationCard(Application application) {
+        ApplicationInterview interview = findInterview(application);
         ApplicationSubmission submission = findSubmission(application);
         return StudentDashboardResponse.ApplicationCard.builder()
             .applicationId(application.getApplicationId())
@@ -402,18 +408,18 @@ public class StudentDashboardQueryService {
             .projectTitle(application.getProject().getTitle())
             .teacherId(application.getTeacher().getTeacherId())
             .teacherName(application.getTeacher().getName())
-            .phase(applicationPhaseResolver.resolve(application))
+            .phase(applicationPhaseResolver.resolve(application, interview))
             .status(application.getStatus())
             .selectedResumeUrl(selectedResumeUrl(submission))
             .selectedResumeLabel(selectedResumeLabel(submission))
             .coverLetter(coverLetter(submission))
             .groupLeaderRequest(groupLeaderRequest(submission))
             .assignedRole(requestedRole(submission))
-            .interviewSlots(application.getInterviewSlots())
-            .selectedInterviewSlot(application.getSelectedInterviewSlot())
-            .interviewAccepted(application.getInterviewAccepted())
-            .interviewMode(application.getInterviewMode())
-            .interviewLocationOrLink(application.getInterviewLocationOrLink())
+            .interviewSlots(interviewSlots(interview))
+            .selectedInterviewSlot(selectedInterviewSlot(interview))
+            .interviewAccepted(interviewAccepted(interview))
+            .interviewMode(interviewMode(interview))
+            .interviewLocationOrLink(interviewLocationOrLink(interview))
             .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
@@ -532,6 +538,13 @@ public class StudentDashboardQueryService {
         return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
     }
 
+    private ApplicationInterview findInterview(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
     private String selectedResumeUrl(ApplicationSubmission submission) {
         return submission == null ? null : submission.getSelectedResumeUrl();
     }
@@ -552,6 +565,26 @@ public class StudentDashboardQueryService {
         return submission == null || submission.getRequestedRole() == null
             ? ProjectMemberRole.MEMBER
             : submission.getRequestedRole();
+    }
+
+    private List<String> interviewSlots(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewSlots();
+    }
+
+    private String selectedInterviewSlot(ApplicationInterview interview) {
+        return interview == null ? null : interview.getSelectedInterviewSlot();
+    }
+
+    private Boolean interviewAccepted(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewAccepted();
+    }
+
+    private String interviewMode(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewMode();
+    }
+
+    private String interviewLocationOrLink(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewLocationOrLink();
     }
 
     private boolean isTerminalForStudent(Application application) {

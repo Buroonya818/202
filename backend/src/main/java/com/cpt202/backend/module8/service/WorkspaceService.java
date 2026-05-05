@@ -981,7 +981,7 @@ public class WorkspaceService {
         metadata.put("studentId", application.getStudent().getStudentId());
         metadata.put("studentName", application.getStudent().getName());
         metadata.put("selectedSlot", selectedSlot);
-        metadata.put("interviewSlots", interviewSlots == null ? application.getInterviewSlots() : interviewSlots);
+        metadata.put("interviewSlots", interviewSlots);
         operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
     }
 

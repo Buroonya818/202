@@ -4,6 +4,7 @@ import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.TeacherDashboardResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
@@ -16,6 +17,7 @@ import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
@@ -42,6 +44,7 @@ public class TeacherDashboardQueryService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
@@ -51,6 +54,7 @@ public class TeacherDashboardQueryService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
@@ -59,6 +63,7 @@ public class TeacherDashboardQueryService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
@@ -160,6 +165,7 @@ public class TeacherDashboardQueryService {
     }
 
     private TeacherDashboardResponse.ApplicationCard toTeacherApplicationCard(Application application, boolean blindRecruiting) {
+        ApplicationInterview interview = findInterview(application);
         ApplicationSubmission submission = findSubmission(application);
         String name = blindRecruiting ? "Anonymous Candidate" : application.getStudent().getName();
         String department = blindRecruiting ? null : application.getStudent().getDepartment();
@@ -172,7 +178,7 @@ public class TeacherDashboardQueryService {
             .applicationId(application.getApplicationId())
             .projectCode(application.getProject().getProjectCode())
             .projectTitle(application.getProject().getTitle())
-            .phase(applicationPhaseResolver.resolve(application))
+            .phase(applicationPhaseResolver.resolve(application, interview))
             .status(application.getStatus())
             .visibleInProcessingList(isTeacherProcessingListVisible(application))
             .assignedRole(requestedRole(submission))
@@ -181,11 +187,11 @@ public class TeacherDashboardQueryService {
             .selectedResumeUrl(selectedResumeUrl(submission))
             .selectedResumeLabel(selectedResumeLabel(submission))
             .coverLetter(coverLetter(submission))
-            .interviewSlots(application.getInterviewSlots())
-            .selectedInterviewSlot(application.getSelectedInterviewSlot())
-            .interviewAccepted(application.getInterviewAccepted())
-            .interviewMode(application.getInterviewMode())
-            .interviewLocationOrLink(application.getInterviewLocationOrLink())
+            .interviewSlots(interviewSlots(interview))
+            .selectedInterviewSlot(selectedInterviewSlot(interview))
+            .interviewAccepted(interviewAccepted(interview))
+            .interviewMode(interviewMode(interview))
+            .interviewLocationOrLink(interviewLocationOrLink(interview))
             .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .note(application.getNote())
@@ -274,6 +280,13 @@ public class TeacherDashboardQueryService {
         return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
     }
 
+    private ApplicationInterview findInterview(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
     private String selectedResumeUrl(ApplicationSubmission submission) {
         return submission == null ? null : submission.getSelectedResumeUrl();
     }
@@ -290,6 +303,26 @@ public class TeacherDashboardQueryService {
         return submission == null || submission.getRequestedRole() == null
             ? ProjectMemberRole.MEMBER
             : submission.getRequestedRole();
+    }
+
+    private List<String> interviewSlots(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewSlots();
+    }
+
+    private String selectedInterviewSlot(ApplicationInterview interview) {
+        return interview == null ? null : interview.getSelectedInterviewSlot();
+    }
+
+    private Boolean interviewAccepted(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewAccepted();
+    }
+
+    private String interviewMode(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewMode();
+    }
+
+    private String interviewLocationOrLink(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewLocationOrLink();
     }
 
     private int calculateOfferLimit(Integer capacity) {

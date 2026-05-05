@@ -19,6 +19,7 @@ import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
@@ -53,6 +54,7 @@ public class SecondRoundCollectionService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
@@ -65,6 +67,7 @@ public class SecondRoundCollectionService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
@@ -76,6 +79,7 @@ public class SecondRoundCollectionService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
@@ -108,10 +112,9 @@ public class SecondRoundCollectionService {
             application.setStatus(ApplicationStatus.WITHDRAWN);
             application.setWithdrawnAt(now);
             application.setOfferExpireAt(null);
-            application.setInterviewSlots(null);
-            application.setSelectedInterviewSlot(null);
-            application.setInterviewAccepted(null);
             application.setNote("WITHDRAWN_BY_SECOND_ROUND_OPEN");
+            applicationInterviewRepository.findById(application.getApplicationId())
+                .ifPresent(applicationInterviewRepository::delete);
         }
         applicationRepository.saveAll(closedOrdinaryApplications);
 
@@ -374,7 +377,7 @@ public class SecondRoundCollectionService {
         metadata.put("studentId", application.getStudent().getStudentId());
         metadata.put("studentName", application.getStudent().getName());
         metadata.put("selectedSlot", null);
-        metadata.put("interviewSlots", application.getInterviewSlots());
+        metadata.put("interviewSlots", null);
         operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
     }
 }

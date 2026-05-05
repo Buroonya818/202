@@ -1,10 +1,8 @@
 package com.cpt202.backend.entity;
 
-import com.cpt202.backend.config.JpaConverterJson;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,7 +16,6 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.LocalDateTime;
-import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -51,23 +48,6 @@ public class Application {
 
     @Column(name = "withdrawn_at")
     private LocalDateTime withdrawnAt;
-
-    // Stores teacher-provided candidate interview slots in ISO date-time text.
-    @Convert(converter = JpaConverterJson.class)
-    @Column(name = "interview_slots")
-    private List<String> interviewSlots;
-
-    @Column(name = "selected_interview_slot", length = 50)
-    private String selectedInterviewSlot;
-
-    @Column(name = "interview_accepted")
-    private Boolean interviewAccepted;
-
-    @Column(name = "interview_mode", length = 20)
-    private String interviewMode;
-
-    @Column(name = "interview_location_or_link", length = 500)
-    private String interviewLocationOrLink;
 
     @Column(name = "offer_expire_at")
     private LocalDateTime offerExpireAt;

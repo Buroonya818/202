@@ -25,14 +25,14 @@ public class LegacySchemaPatch {
         jdbcTemplate.execute("update account set failed_login_attempts = 0 where failed_login_attempts is null");
         applySilently("alter table account alter column email drop not null", "Ensured ACCOUNT.EMAIL allows null");
 
-        applyIfMissing("APPLICATION", "INTERVIEW_MODE", "alter table application add column interview_mode varchar(20)");
-        applyIfMissing("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application add column interview_location_or_link varchar(500)");
         applyIfMissing("APPLICATION", "APPLICATION_ROUND", "alter table application add column application_round varchar(20)");
         backfillApplicationRound();
         applySilently("update application set application_round = 'NORMAL' where application_round is null", "Ensured APPLICATION.APPLICATION_ROUND has defaults");
         applySilently("alter table application alter column application_round set not null", "Ensured APPLICATION.APPLICATION_ROUND is not null");
         ensureApplicationSubmissionTable();
         backfillApplicationSubmission();
+        ensureApplicationInterviewTable();
+        backfillApplicationInterview();
         dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
@@ -72,6 +72,11 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "SELECTED_RESUME_LABEL", "alter table application drop column selected_resume_label");
         dropColumnIfExists("APPLICATION", "IS_GROUP_LEADER_REQUEST", "alter table application drop column is_group_leader_request");
         dropColumnIfExists("APPLICATION", "ASSIGNED_ROLE", "alter table application drop column assigned_role");
+        dropColumnIfExists("APPLICATION", "INTERVIEW_SLOTS", "alter table application drop column interview_slots");
+        dropColumnIfExists("APPLICATION", "SELECTED_INTERVIEW_SLOT", "alter table application drop column selected_interview_slot");
+        dropColumnIfExists("APPLICATION", "INTERVIEW_ACCEPTED", "alter table application drop column interview_accepted");
+        dropColumnIfExists("APPLICATION", "INTERVIEW_MODE", "alter table application drop column interview_mode");
+        dropColumnIfExists("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application drop column interview_location_or_link");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
         dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
@@ -275,6 +280,132 @@ public class LegacySchemaPatch {
                 createdAtExpression,
                 updatedAtExpression
             ), "Backfilled APPLICATION_SUBMISSION from legacy APPLICATION submission columns");
+    }
+
+    private void ensureApplicationInterviewTable() {
+        if (!tableExists("APPLICATION")) {
+            return;
+        }
+        applySilently("""
+            create table if not exists application_interview (
+                application_id bigint not null primary key,
+                interview_slots varchar(1000),
+                selected_interview_slot varchar(50),
+                interview_accepted boolean,
+                interview_mode varchar(20),
+                interview_location_or_link varchar(500),
+                invited_at timestamp,
+                responded_at timestamp,
+                updated_at timestamp default current_timestamp not null,
+                constraint fk_application_interview_application foreign key (application_id) references application(application_id)
+            )
+            """, "Ensured APPLICATION_INTERVIEW table exists");
+    }
+
+    private void backfillApplicationInterview() {
+        if (!tableExists("APPLICATION") || !tableExists("APPLICATION_INTERVIEW")) {
+            return;
+        }
+
+        boolean hasInterviewSlots = columnExists("APPLICATION", "INTERVIEW_SLOTS");
+        boolean hasSelectedInterviewSlot = columnExists("APPLICATION", "SELECTED_INTERVIEW_SLOT");
+        boolean hasInterviewAccepted = columnExists("APPLICATION", "INTERVIEW_ACCEPTED");
+        boolean hasInterviewMode = columnExists("APPLICATION", "INTERVIEW_MODE");
+        boolean hasInterviewLocationOrLink = columnExists("APPLICATION", "INTERVIEW_LOCATION_OR_LINK");
+        if (!hasInterviewSlots
+            && !hasSelectedInterviewSlot
+            && !hasInterviewAccepted
+            && !hasInterviewMode
+            && !hasInterviewLocationOrLink) {
+            return;
+        }
+
+        boolean hasCreatedAt = columnExists("APPLICATION", "CREATED_AT");
+        boolean hasUpdatedAt = columnExists("APPLICATION", "UPDATED_AT");
+        boolean hasApplyTime = columnExists("APPLICATION", "APPLY_TIME");
+        String interviewSlotsExpression = hasInterviewSlots ? "a.interview_slots" : "null";
+        String selectedInterviewSlotExpression = hasSelectedInterviewSlot ? "a.selected_interview_slot" : "null";
+        String interviewAcceptedExpression = hasInterviewAccepted ? "a.interview_accepted" : "null";
+        String interviewModeExpression = hasInterviewMode ? "a.interview_mode" : "null";
+        String interviewLocationOrLinkExpression = hasInterviewLocationOrLink ? "a.interview_location_or_link" : "null";
+        String timestampExpression = firstExistingTimestampExpression(hasUpdatedAt, hasCreatedAt, hasApplyTime);
+        String invitedAtExpression = "(case when %s is not null or %s is not null or %s is not null then %s else null end)"
+            .formatted(interviewSlotsExpression, interviewModeExpression, interviewLocationOrLinkExpression, timestampExpression);
+        String respondedAtExpression = "(case when %s is not null then %s else null end)"
+            .formatted(interviewAcceptedExpression, timestampExpression);
+        String rowCondition = java.util.stream.Stream.of(
+                hasInterviewSlots ? "a.interview_slots is not null" : null,
+                hasSelectedInterviewSlot ? "a.selected_interview_slot is not null" : null,
+                hasInterviewAccepted ? "a.interview_accepted is not null" : null,
+                hasInterviewMode ? "a.interview_mode is not null" : null,
+                hasInterviewLocationOrLink ? "a.interview_location_or_link is not null" : null
+            )
+            .filter(value -> value != null)
+            .collect(java.util.stream.Collectors.joining(" or "));
+
+        applySilently("""
+            insert into application_interview (
+                application_id,
+                interview_slots,
+                selected_interview_slot,
+                interview_accepted,
+                interview_mode,
+                interview_location_or_link,
+                invited_at,
+                responded_at,
+                updated_at
+            )
+            select
+                a.application_id,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s,
+                %s
+            from application a
+            where (%s)
+              and not exists (
+                  select 1 from application_interview i where i.application_id = a.application_id
+              )
+            """.formatted(
+                interviewSlotsExpression,
+                selectedInterviewSlotExpression,
+                interviewAcceptedExpression,
+                interviewModeExpression,
+                interviewLocationOrLinkExpression,
+                invitedAtExpression,
+                respondedAtExpression,
+                timestampExpression,
+                rowCondition
+            ), "Backfilled APPLICATION_INTERVIEW from legacy APPLICATION interview columns");
+    }
+
+    private String firstExistingTimestampExpression(boolean hasUpdatedAt, boolean hasCreatedAt, boolean hasApplyTime) {
+        if (hasUpdatedAt && hasCreatedAt && hasApplyTime) {
+            return "coalesce(a.updated_at, a.created_at, a.apply_time, current_timestamp)";
+        }
+        if (hasUpdatedAt && hasCreatedAt) {
+            return "coalesce(a.updated_at, a.created_at, current_timestamp)";
+        }
+        if (hasUpdatedAt && hasApplyTime) {
+            return "coalesce(a.updated_at, a.apply_time, current_timestamp)";
+        }
+        if (hasCreatedAt && hasApplyTime) {
+            return "coalesce(a.created_at, a.apply_time, current_timestamp)";
+        }
+        if (hasUpdatedAt) {
+            return "coalesce(a.updated_at, current_timestamp)";
+        }
+        if (hasCreatedAt) {
+            return "coalesce(a.created_at, current_timestamp)";
+        }
+        if (hasApplyTime) {
+            return "coalesce(a.apply_time, current_timestamp)";
+        }
+        return "current_timestamp";
     }
 
     private boolean tableExists(String tableName) {

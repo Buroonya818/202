@@ -7,6 +7,7 @@ import com.cpt202.backend.entity.ProjectMember;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -22,17 +23,20 @@ import org.springframework.stereotype.Service;
 public class ApplicationMembershipSupportService {
 
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
 
     public ApplicationMembershipSupportService(
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectRepository projectRepository,
         ProjectMemberRepository projectMemberRepository
     ) {
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -53,9 +57,8 @@ public class ApplicationMembershipSupportService {
             if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
                 application.setStatus(ApplicationStatus.REJECTED);
                 application.setOfferExpireAt(null);
-                application.setInterviewSlots(null);
-                application.setSelectedInterviewSlot(null);
-                application.setInterviewAccepted(null);
+                applicationInterviewRepository.findById(application.getApplicationId())
+                    .ifPresent(applicationInterviewRepository::delete);
             }
         }
         applicationRepository.saveAll(applications);

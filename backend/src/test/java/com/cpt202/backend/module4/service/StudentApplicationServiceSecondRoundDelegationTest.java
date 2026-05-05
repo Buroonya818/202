@@ -13,6 +13,7 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
@@ -89,6 +90,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         AccountRepository accountRepository = mock(AccountRepository.class);
         ProjectRepository projectRepository = mock(ProjectRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        ApplicationInterviewRepository applicationInterviewRepository = mock(ApplicationInterviewRepository.class);
         ApplicationSubmissionRepository applicationSubmissionRepository = mock(ApplicationSubmissionRepository.class);
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository = mock(ProjectApplicationQuestionRepository.class);
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository = mock(ApplicationQuestionAnswerRepository.class);
@@ -120,6 +122,7 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             accountRepository,
             projectRepository,
             applicationRepository,
+            applicationInterviewRepository,
             applicationSubmissionRepository,
             projectApplicationQuestionRepository,
             applicationQuestionAnswerRepository,

@@ -1,6 +1,7 @@
 package com.cpt202.backend.shared.service;
 
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.enums.ApplicationPhase;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
@@ -20,36 +21,53 @@ class ApplicationPhaseResolverTest {
             .build()))
             .isEqualTo(ApplicationPhase.SUBMITTED);
 
-        assertThat(resolver.resolve(Application.builder()
-            .status(ApplicationStatus.PENDING)
-            .interviewSlots(List.of("2026-05-03 10:00:00"))
-            .build()))
+        // Regression coverage for the major Application database redesign.
+        assertThat(resolver.resolve(
+            Application.builder()
+                .status(ApplicationStatus.PENDING)
+                .build(),
+            ApplicationInterview.builder()
+                .interviewSlots(List.of("2026-05-03 10:00:00"))
+                .build()
+        ))
             .isEqualTo(ApplicationPhase.INTERVIEW_INVITED);
 
-        assertThat(resolver.resolve(Application.builder()
-            .status(ApplicationStatus.PENDING)
-            .interviewSlots(List.of("2026-05-03 10:00:00"))
-            .interviewAccepted(true)
-            .selectedInterviewSlot("2026-05-03 10:00:00")
-            .build()))
+        assertThat(resolver.resolve(
+            Application.builder()
+                .status(ApplicationStatus.PENDING)
+                .build(),
+            ApplicationInterview.builder()
+                .interviewSlots(List.of("2026-05-03 10:00:00"))
+                .interviewAccepted(true)
+                .selectedInterviewSlot("2026-05-03 10:00:00")
+                .build()
+        ))
             .isEqualTo(ApplicationPhase.INTERVIEW_CONFIRMED);
 
-        assertThat(resolver.resolve(Application.builder()
-            .status(ApplicationStatus.PENDING)
-            .interviewSlots(List.of("2026-05-03 10:00:00"))
-            .interviewAccepted(false)
-            .build()))
+        assertThat(resolver.resolve(
+            Application.builder()
+                .status(ApplicationStatus.PENDING)
+                .build(),
+            ApplicationInterview.builder()
+                .interviewSlots(List.of("2026-05-03 10:00:00"))
+                .interviewAccepted(false)
+                .build()
+        ))
             .isEqualTo(ApplicationPhase.INTERVIEW_DECLINED);
     }
 
     @Test
     void shouldResolveSecondRoundPendingApplicationsAsSubmitted() {
         // Regression coverage for the major Application database redesign.
-        assertThat(resolver.resolve(Application.builder()
-            .status(ApplicationStatus.PENDING)
-            .interviewSlots(List.of("2026-05-03 10:00:00"))
-            .applicationRound(ApplicationRound.SECOND_ROUND)
-            .build()))
+        assertThat(resolver.resolve(
+            Application.builder()
+                .status(ApplicationStatus.PENDING)
+                .applicationRound(ApplicationRound.SECOND_ROUND)
+                .build(),
+            ApplicationInterview.builder()
+                .interviewSlots(List.of("2026-05-03 10:00:00"))
+                .build()
+        ))
             .isEqualTo(ApplicationPhase.SUBMITTED);
     }
 

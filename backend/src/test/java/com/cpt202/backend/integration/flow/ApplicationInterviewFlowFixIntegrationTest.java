@@ -2,6 +2,7 @@ package com.cpt202.backend.integration.flow;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
@@ -11,6 +12,7 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -55,6 +57,9 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ApplicationRepository applicationRepository;
+
+    @Autowired
+    private ApplicationInterviewRepository applicationInterviewRepository;
 
     @Autowired
     private ApplicationSubmissionRepository applicationSubmissionRepository;
@@ -210,7 +215,7 @@ class ApplicationInterviewFlowFixIntegrationTest {
         Application savedApplication = applicationRepository.findById(applicationId)
             .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId));
         assertThat(savedApplication.getApplicationRound()).isEqualTo(ApplicationRound.SECOND_ROUND);
-        assertThat(savedApplication.getInterviewSlots()).isNull();
+        assertThat(applicationInterviewRepository.findById(applicationId)).isEmpty();
 
         JsonNode singleInviteResult = postJson(
             "/api/flow/teacher/applications/" + applicationId + "/interview",
@@ -234,9 +239,7 @@ class ApplicationInterviewFlowFixIntegrationTest {
         Application afterSchedule = applicationRepository.findById(applicationId)
             .orElseThrow(() -> new IllegalStateException("Application not found: " + applicationId));
         assertThat(afterSchedule.getApplicationRound()).isEqualTo(ApplicationRound.SECOND_ROUND);
-        assertThat(afterSchedule.getInterviewSlots()).isNull();
-        assertThat(afterSchedule.getInterviewMode()).isNull();
-        assertThat(afterSchedule.getInterviewLocationOrLink()).isNull();
+        assertThat(applicationInterviewRepository.findById(applicationId)).isEmpty();
 
         JsonNode teacherDashboard = getJson("/api/flow/teacher/dashboard", teacherToken);
         JsonNode teacherApplication = findApplicationById(teacherDashboard.path("data").path("applications"), applicationId);
@@ -411,6 +414,32 @@ class ApplicationInterviewFlowFixIntegrationTest {
             )
         );
         assertBusinessFailure(missingOfflineLocationResult, "Offline interviews require a location");
+
+        JsonNode validScheduleResult = postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "offline",
+                "locationOrLink", "Room 101",
+                "slots", List.of("2026-05-03 14:00:00", "2026-05-03 14:30:00")
+            )
+        );
+        assertBusinessSuccess(validScheduleResult);
+
+        JsonNode declineResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/interview-response",
+            studentToken,
+            Map.of("accepted", false)
+        );
+        assertBusinessSuccess(declineResult);
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationInterview declinedInterview = applicationInterviewRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Interview row not found: " + applicationId));
+        assertThat(declinedInterview.getInterviewAccepted()).isFalse();
+        assertThat(declinedInterview.getSelectedInterviewSlot()).isNull();
+        assertThat(declinedInterview.getRespondedAt()).isNotNull();
     }
 
     @Test
@@ -438,6 +467,16 @@ class ApplicationInterviewFlowFixIntegrationTest {
         );
         assertBusinessSuccess(scheduleResult);
 
+        // Regression coverage for the major Application database redesign.
+        ApplicationInterview scheduledInterview = applicationInterviewRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Interview row not found: " + applicationId));
+        assertThat(scheduledInterview.getInterviewSlots())
+            .containsExactly("2026-05-03 10:00:00", "2026-05-03 10:30:00");
+        assertThat(scheduledInterview.getInterviewMode()).isEqualTo("online");
+        assertThat(scheduledInterview.getInterviewLocationOrLink()).isEqualTo("https://meeting.example/ui-smoke");
+        assertThat(scheduledInterview.getInvitedAt()).isNotNull();
+        assertThat(scheduledInterview.getRespondedAt()).isNull();
+
         JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
         JsonNode application = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
 
@@ -448,6 +487,22 @@ class ApplicationInterviewFlowFixIntegrationTest {
         assertThat(application.path("interviewSlots"))
             .extracting(JsonNode::asText)
             .containsExactly("2026-05-03 10:00:00", "2026-05-03 10:30:00");
+
+        JsonNode interviewResponseResult = postJson(
+            "/api/flow/student/applications/" + applicationId + "/interview-response",
+            studentToken,
+            Map.of(
+                "accepted", true,
+                "selectedSlot", "2026-05-03 10:00:00"
+            )
+        );
+        assertBusinessSuccess(interviewResponseResult);
+
+        ApplicationInterview acceptedInterview = applicationInterviewRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Interview row not found: " + applicationId));
+        assertThat(acceptedInterview.getSelectedInterviewSlot()).isEqualTo("2026-05-03 10:00:00");
+        assertThat(acceptedInterview.getInterviewAccepted()).isTrue();
+        assertThat(acceptedInterview.getRespondedAt()).isNotNull();
     }
 
     @Test

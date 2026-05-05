@@ -45,6 +45,7 @@ public class DataLoader implements CommandLineRunner {
         "ACTION_RATE_LIMIT_RECORD",
         "APPLICATION_QUESTION_ANSWER",
         "PROJECT_APPLICATION_QUESTION",
+        "APPLICATION_INTERVIEW",
         "APPLICATION_SUBMISSION",
         "APPLICATION",
         "EMERGENCY_NOTICE",

@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.flow.InterviewInviteRequest;
 import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
@@ -13,6 +14,7 @@ import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.shared.service.OperationLogService;
@@ -35,6 +37,7 @@ public class TeacherApplicationDecisionService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final OperationLogService operationLogService;
     private final SecondRoundCollectionService secondRoundCollectionService;
 
@@ -42,12 +45,14 @@ public class TeacherApplicationDecisionService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         OperationLogService operationLogService,
         SecondRoundCollectionService secondRoundCollectionService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.operationLogService = operationLogService;
         this.secondRoundCollectionService = secondRoundCollectionService;
     }
@@ -69,11 +74,17 @@ public class TeacherApplicationDecisionService {
             return Result.failure(400, processingStateMessage);
         }
 
-        application.setInterviewSlots(slots);
-        application.setSelectedInterviewSlot(null);
         application.setStatus(ApplicationStatus.PENDING);
-        application.setInterviewAccepted(null);
         applicationRepository.save(application);
+        ApplicationInterview interview = findOrCreateInterview(application);
+        interview.setInterviewSlots(slots);
+        interview.setSelectedInterviewSlot(null);
+        interview.setInterviewAccepted(null);
+        interview.setInterviewMode(null);
+        interview.setInterviewLocationOrLink(null);
+        interview.setInvitedAt(LocalDateTime.now());
+        interview.setRespondedAt(null);
+        applicationInterviewRepository.save(interview);
         logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation", null, slots);
         return Result.success("Interview invitation sent", null);
     }
@@ -109,13 +120,17 @@ public class TeacherApplicationDecisionService {
                 return Result.failure(400, processingStateMessage);
             }
 
-            application.setInterviewSlots(slots);
-            application.setSelectedInterviewSlot(null);
             application.setStatus(ApplicationStatus.PENDING);
-            application.setInterviewAccepted(null);
-            application.setInterviewMode(interviewMode);
-            application.setInterviewLocationOrLink(interviewLocationOrLink);
             applicationRepository.save(application);
+            ApplicationInterview interview = findOrCreateInterview(application);
+            interview.setInterviewSlots(slots);
+            interview.setSelectedInterviewSlot(null);
+            interview.setInterviewAccepted(null);
+            interview.setInterviewMode(interviewMode);
+            interview.setInterviewLocationOrLink(interviewLocationOrLink);
+            interview.setInvitedAt(LocalDateTime.now());
+            interview.setRespondedAt(null);
+            applicationInterviewRepository.save(interview);
             logFlowEvent(accountId, "INTERVIEW_INVITED", application, application.getProject(), teacher.getName() + " sent an interview invitation (Batch)", null, slots);
         }
 
@@ -169,16 +184,17 @@ public class TeacherApplicationDecisionService {
             if (processingStateMessage != null) {
                 return Result.failure(400, processingStateMessage);
             }
-            if (application.getApplicationRound() != ApplicationRound.SECOND_ROUND && !Boolean.TRUE.equals(application.getInterviewAccepted())) {
+            ApplicationInterview interview = findInterview(application);
+            if (application.getApplicationRound() != ApplicationRound.SECOND_ROUND && !Boolean.TRUE.equals(interviewAccepted(interview))) {
                 return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
             }
             if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
                 secondRoundCollectionService.acceptSecondRoundApplication(application);
-                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", application.getSelectedInterviewSlot(), null);
+                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", selectedInterviewSlot(interview), interviewSlots(interview));
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
                 application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
-                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", application.getSelectedInterviewSlot(), null);
+                logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", selectedInterviewSlot(interview), interviewSlots(interview));
             }
         }
 
@@ -191,12 +207,13 @@ public class TeacherApplicationDecisionService {
             if (processingStateMessage != null) {
                 return Result.failure(400, processingStateMessage);
             }
-            if (application.getInterviewSlots() != null && !application.getInterviewSlots().isEmpty() && application.getInterviewAccepted() == null) {
+            ApplicationInterview interview = findInterview(application);
+            if (!interviewSlotsOrEmpty(interview).isEmpty() && interviewAccepted(interview) == null) {
                 return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
             }
             application.setStatus(ApplicationStatus.REJECTED);
             application.setOfferExpireAt(null);
-            logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", application.getSelectedInterviewSlot(), null);
+            logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", selectedInterviewSlot(interview), interviewSlots(interview));
         }
 
         applicationRepository.saveAll(projectApplications);
@@ -238,6 +255,37 @@ public class TeacherApplicationDecisionService {
             application.setOfferExpireAt(null);
         }
         applicationRepository.saveAll(expiredApplications);
+    }
+
+    private ApplicationInterview findInterview(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private ApplicationInterview findOrCreateInterview(Application application) {
+        return applicationInterviewRepository.findById(application.getApplicationId())
+            .orElseGet(() -> ApplicationInterview.builder()
+                .application(application)
+                .build());
+    }
+
+    private List<String> interviewSlots(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewSlots();
+    }
+
+    private List<String> interviewSlotsOrEmpty(ApplicationInterview interview) {
+        List<String> slots = interviewSlots(interview);
+        return slots == null ? List.of() : slots;
+    }
+
+    private String selectedInterviewSlot(ApplicationInterview interview) {
+        return interview == null ? null : interview.getSelectedInterviewSlot();
+    }
+
+    private Boolean interviewAccepted(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewAccepted();
     }
 
     private boolean isActiveOffer(Application application) {
@@ -314,7 +362,7 @@ public class TeacherApplicationDecisionService {
         metadata.put("studentId", application.getStudent().getStudentId());
         metadata.put("studentName", application.getStudent().getName());
         metadata.put("selectedSlot", selectedSlot);
-        metadata.put("interviewSlots", interviewSlots == null ? application.getInterviewSlots() : interviewSlots);
+        metadata.put("interviewSlots", interviewSlots);
         operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
     }
 

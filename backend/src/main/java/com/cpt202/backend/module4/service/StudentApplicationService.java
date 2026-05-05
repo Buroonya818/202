@@ -9,6 +9,7 @@ import com.cpt202.backend.dto.flow.StudentDashboardResponse;
 import com.cpt202.backend.dto.flow.SubmitApplicationRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
+import com.cpt202.backend.entity.ApplicationInterview;
 import com.cpt202.backend.entity.ApplicationQuestionAnswer;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
@@ -24,6 +25,7 @@ import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
@@ -74,6 +76,7 @@ public class StudentApplicationService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
@@ -89,6 +92,7 @@ public class StudentApplicationService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
@@ -103,6 +107,7 @@ public class StudentApplicationService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
@@ -275,24 +280,27 @@ public class StudentApplicationService {
     public Result<Void> respondInterview(Long accountId, Long applicationId, InterviewResponseRequest request) {
         Student student = getStudentByAccount(accountId);
         Application application = getStudentOwnedApplication(student.getStudentId(), applicationId);
-        if (application.getStatus() != ApplicationStatus.PENDING || application.getInterviewSlots() == null || application.getInterviewSlots().isEmpty()) {
+        ApplicationInterview interview = findInterview(application);
+        if (application.getStatus() != ApplicationStatus.PENDING || interview == null || interview.getInterviewSlots() == null || interview.getInterviewSlots().isEmpty()) {
             return Result.failure(400, "This application is not waiting for interview feedback");
         }
 
         if (Boolean.TRUE.equals(request.getAccepted())) {
-            if (isBlank(request.getSelectedSlot()) || application.getInterviewSlots() == null || !application.getInterviewSlots().contains(request.getSelectedSlot())) {
+            if (isBlank(request.getSelectedSlot()) || !interview.getInterviewSlots().contains(request.getSelectedSlot())) {
                 return Result.failure(400, "You must choose one of the provided interview slots");
             }
-            application.setSelectedInterviewSlot(request.getSelectedSlot());
-            application.setInterviewAccepted(true);
-            logFlowEvent(accountId, "INTERVIEW_ACCEPTED", application, application.getProject(), student.getName() + " accepted the interview invitation", request.getSelectedSlot(), null);
+            interview.setSelectedInterviewSlot(request.getSelectedSlot());
+            interview.setInterviewAccepted(true);
+            interview.setRespondedAt(LocalDateTime.now());
+            logFlowEvent(accountId, "INTERVIEW_ACCEPTED", application, application.getProject(), student.getName() + " accepted the interview invitation", request.getSelectedSlot(), interview.getInterviewSlots());
         } else {
-            application.setSelectedInterviewSlot(null);
-            application.setInterviewAccepted(false);
-            logFlowEvent(accountId, "INTERVIEW_DECLINED", application, application.getProject(), student.getName() + " declined the interview invitation", null, null);
+            interview.setSelectedInterviewSlot(null);
+            interview.setInterviewAccepted(false);
+            interview.setRespondedAt(LocalDateTime.now());
+            logFlowEvent(accountId, "INTERVIEW_DECLINED", application, application.getProject(), student.getName() + " declined the interview invitation", null, interview.getInterviewSlots());
         }
 
-        applicationRepository.save(application);
+        applicationInterviewRepository.save(interview);
         return Result.success("Interview response submitted", null);
     }
 
@@ -309,11 +317,13 @@ public class StudentApplicationService {
             applicationRepository.save(application);
             applicationMembershipSupportService.createOrUpdateMember(application);
             applicationMembershipSupportService.rejectOtherApplications(student.getStudentId(), application.getApplicationId());
-            logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", application.getSelectedInterviewSlot(), null);
+            ApplicationInterview interview = findInterview(application);
+            logFlowEvent(accountId, "OFFER_ACCEPTED", application, application.getProject(), student.getName() + " accepted the offer", selectedInterviewSlot(interview), interviewSlots(interview));
         } else {
             application.setStatus(ApplicationStatus.REJECTED);
             applicationRepository.save(application);
-            logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", application.getSelectedInterviewSlot(), null);
+            ApplicationInterview interview = findInterview(application);
+            logFlowEvent(accountId, "OFFER_REJECTED", application, application.getProject(), student.getName() + " rejected the offer", selectedInterviewSlot(interview), interviewSlots(interview));
         }
 
         applicationMembershipSupportService.syncProjectMemberCount(application.getProject().getProjectCode());
@@ -402,6 +412,7 @@ public class StudentApplicationService {
     }
 
     private StudentDashboardResponse.ApplicationCard toStudentApplicationCard(Application application) {
+        ApplicationInterview interview = findInterview(application);
         ApplicationSubmission submission = findSubmission(application);
         return StudentDashboardResponse.ApplicationCard.builder()
             .applicationId(application.getApplicationId())
@@ -409,18 +420,18 @@ public class StudentApplicationService {
             .projectTitle(application.getProject().getTitle())
             .teacherId(application.getTeacher().getTeacherId())
             .teacherName(application.getTeacher().getName())
-            .phase(applicationPhaseResolver.resolve(application))
+            .phase(applicationPhaseResolver.resolve(application, interview))
             .status(application.getStatus())
             .selectedResumeUrl(selectedResumeUrl(submission))
             .selectedResumeLabel(selectedResumeLabel(submission))
             .coverLetter(coverLetter(submission))
             .groupLeaderRequest(groupLeaderRequest(submission))
             .assignedRole(requestedRole(submission))
-            .interviewSlots(application.getInterviewSlots())
-            .selectedInterviewSlot(application.getSelectedInterviewSlot())
-            .interviewAccepted(application.getInterviewAccepted())
-            .interviewMode(application.getInterviewMode())
-            .interviewLocationOrLink(application.getInterviewLocationOrLink())
+            .interviewSlots(interviewSlots(interview))
+            .selectedInterviewSlot(selectedInterviewSlot(interview))
+            .interviewAccepted(interviewAccepted(interview))
+            .interviewMode(interviewMode(interview))
+            .interviewLocationOrLink(interviewLocationOrLink(interview))
             .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
@@ -631,6 +642,13 @@ public class StudentApplicationService {
         return applicationSubmissionRepository.findById(application.getApplicationId()).orElse(null);
     }
 
+    private ApplicationInterview findInterview(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
     private String selectedResumeUrl(ApplicationSubmission submission) {
         return submission == null ? null : submission.getSelectedResumeUrl();
     }
@@ -651,6 +669,26 @@ public class StudentApplicationService {
         return submission == null || submission.getRequestedRole() == null
             ? ProjectMemberRole.MEMBER
             : submission.getRequestedRole();
+    }
+
+    private List<String> interviewSlots(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewSlots();
+    }
+
+    private String selectedInterviewSlot(ApplicationInterview interview) {
+        return interview == null ? null : interview.getSelectedInterviewSlot();
+    }
+
+    private Boolean interviewAccepted(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewAccepted();
+    }
+
+    private String interviewMode(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewMode();
+    }
+
+    private String interviewLocationOrLink(ApplicationInterview interview) {
+        return interview == null ? null : interview.getInterviewLocationOrLink();
     }
 
     private List<SubmitApplicationRequest.QuestionAnswerRequest> optionalQuestionAnswers(SubmitApplicationRequest request) {
@@ -687,7 +725,7 @@ public class StudentApplicationService {
         metadata.put("studentId", application.getStudent().getStudentId());
         metadata.put("studentName", application.getStudent().getName());
         metadata.put("selectedSlot", selectedSlot);
-        metadata.put("interviewSlots", interviewSlots == null ? application.getInterviewSlots() : interviewSlots);
+        metadata.put("interviewSlots", interviewSlots);
         operationLogService.log(actorAccountId, actionType, String.valueOf(application.getApplicationId()), description, true, null, metadata);
     }
 }

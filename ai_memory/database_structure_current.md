@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-05
 
-This file captures the current backend database shape after Pass 5 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after Pass 6 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -32,17 +32,18 @@ Current cleanup behavior:
 - `LegacySchemaPatch` drops retired waitlist storage if it is still present in a local H2 file: `APPLICATION.waiting_rank`.
 - `LegacySchemaPatch` backfills `APPLICATION.application_round` from old local H2 `APPLICATION.second_round_application`, defaults null/false values to `NORMAL`, maps true values to `SECOND_ROUND`, then drops the old boolean column.
 - `LegacySchemaPatch` backfills `APPLICATION_SUBMISSION` from old local H2 `APPLICATION.cover_letter`, `APPLICATION.selected_resume_url`, `APPLICATION.selected_resume_label`, `APPLICATION.is_group_leader_request`, and `APPLICATION.assigned_role`, then drops those old `APPLICATION` submission columns.
+- `LegacySchemaPatch` backfills `APPLICATION_INTERVIEW` from old local H2 `APPLICATION.interview_slots`, `APPLICATION.selected_interview_slot`, `APPLICATION.interview_accepted`, `APPLICATION.interview_mode`, and `APPLICATION.interview_location_or_link`, then drops those old `APPLICATION` interview columns.
 - `LegacySchemaPatch` drops retired teacher contact duplicates if they are still present in a local H2 file: `TEACHER.email` and `TEACHER.phone`.
 - `LegacySchemaPatch` drops retired student resume-link storage if it is still present in a local H2 file: `STUDENT.resume_links`.
 - `LegacySchemaPatch` drops the retired delegated-reviewer project column if it is still present in a local H2 file: `PROJECT.delegated_reviewer_account_id`.
-- `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_SUBMISSION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/submission/closure/profile rows behind.
+- `DataLoader.RESET_TABLES` includes `APPLICATION_QUESTION_ANSWER`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_INTERVIEW`, `APPLICATION_SUBMISSION`, `PROJECT_CLOSURE`, and `PROJECT_SHOWCASE_PROFILE`, so seed reset does not leave orphan question/answer/interview/submission/closure/profile rows behind.
 
 ## Current Tables
 
-The active entity-backed table set is now 19 tables:
+The active entity-backed table set is now 20 tables:
 
 - Identity/profile: `ACCOUNT`, `STUDENT`, `TEACHER`
-- Project/application flow: `PROJECT`, `APPLICATION`, `APPLICATION_SUBMISSION`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_QUESTION_ANSWER`, `PROJECT_QUESTION`
+- Project/application flow: `PROJECT`, `APPLICATION`, `APPLICATION_SUBMISSION`, `APPLICATION_INTERVIEW`, `PROJECT_APPLICATION_QUESTION`, `APPLICATION_QUESTION_ANSWER`, `PROJECT_QUESTION`
 - Workspace/accepted project flow: `PROJECT_MEMBER`, `PROJECT_CLOSURE`, `EVALUATION`
 - Browse/showcase extensions: `FAVORITE_PROJECT`, `PROJECT_SHOWCASE_PROFILE`, `PROJECT_LIKE`
 - Operations/policy: `OPERATION_LOG`, `EMERGENCY_NOTICE`, `ACTION_RATE_LIMIT_RECORD`, `SYSTEM_POLICY_SETTINGS`
@@ -55,6 +56,7 @@ There is no active `PROJECT_ARTIFACT`, `PROJECT_OUTCOME`, `PAST_SHOWCASE`, `SHOW
 - `PROJECT.teacher_id` points to `TEACHER`.
 - `APPLICATION` points to `PROJECT`, `STUDENT`, and `TEACHER`.
 - `APPLICATION_SUBMISSION.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one submission snapshot row per application.
+- `APPLICATION_INTERVIEW.application_id` is both primary key and foreign key to `APPLICATION.application_id`, so it is one interview-stage row per normal application that has been invited to interview.
 - `PROJECT_APPLICATION_QUESTION` points to `PROJECT`; these rows configure the teacher-defined application form for that project.
 - `APPLICATION_QUESTION_ANSWER` points to `APPLICATION` and `PROJECT_APPLICATION_QUESTION`, with a unique constraint on `(application_id, question_id)`.
 - `PROJECT_MEMBER` points to `PROJECT` and `STUDENT`, with a unique constraint on `(student_id, project_code)`.
@@ -123,6 +125,22 @@ DTO response JSON may still expose `secondRoundApplication` as a temporary compa
 
 Student/teacher/BrowseProjects DTOs may still expose `selectedResumeUrl`, `selectedResumeLabel`, `coverLetter`, `groupLeaderRequest`, and `assignedRole` for compatibility, but these values are read from `APPLICATION_SUBMISSION`.
 
+## Application Interview Contract
+
+`APPLICATION_INTERVIEW` stores normal-round interview-stage state owned by the teacher scheduling and student interview-response flows:
+
+- `application_id`
+- `interview_slots`: teacher-provided candidate slots in normalized text form.
+- `selected_interview_slot`: the student-selected slot after accepting.
+- `interview_accepted`: `true`, `false`, or `null` while waiting for student response.
+- `interview_mode`: currently `online` or `offline` for batch scheduling.
+- `interview_location_or_link`: meeting link or room/location depending on mode.
+- `invited_at`
+- `responded_at`
+- `updated_at`
+
+Teacher invite/schedule creates or updates this row and resets the selected slot, accepted flag, and response timestamp. Student interview response updates the same row. `ApplicationPhaseResolver` now resolves pending phases from `APPLICATION` plus the optional `APPLICATION_INTERVIEW` row; second-round pending applications still display as submitted and do not create interview rows through skipped scheduling paths.
+
 Retired local H2 columns:
 
 - `APPLICATION.selected_resume_ref`
@@ -134,6 +152,11 @@ Retired local H2 columns:
 - `APPLICATION.selected_resume_label`
 - `APPLICATION.is_group_leader_request`
 - `APPLICATION.assigned_role`
+- `APPLICATION.interview_slots`
+- `APPLICATION.selected_interview_slot`
+- `APPLICATION.interview_accepted`
+- `APPLICATION.interview_mode`
+- `APPLICATION.interview_location_or_link`
 
 ## Retired Waitlist Contract
 
