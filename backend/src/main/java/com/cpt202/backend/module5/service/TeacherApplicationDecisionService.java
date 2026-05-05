@@ -7,6 +7,7 @@ import com.cpt202.backend.dto.flow.OfferBatchRequest;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationInterview;
+import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
@@ -15,6 +16,7 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.shared.service.OperationLogService;
@@ -38,6 +40,7 @@ public class TeacherApplicationDecisionService {
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationInterviewRepository applicationInterviewRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final OperationLogService operationLogService;
     private final SecondRoundCollectionService secondRoundCollectionService;
 
@@ -46,6 +49,7 @@ public class TeacherApplicationDecisionService {
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
         ApplicationInterviewRepository applicationInterviewRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         OperationLogService operationLogService,
         SecondRoundCollectionService secondRoundCollectionService
     ) {
@@ -53,6 +57,7 @@ public class TeacherApplicationDecisionService {
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.applicationInterviewRepository = applicationInterviewRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.operationLogService = operationLogService;
         this.secondRoundCollectionService = secondRoundCollectionService;
     }
@@ -193,7 +198,12 @@ public class TeacherApplicationDecisionService {
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", selectedInterviewSlot(interview), interviewSlots(interview));
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);
-                application.setOfferExpireAt(LocalDateTime.now().plusHours(48));
+                ApplicationOffer offer = findOrCreateOffer(application);
+                LocalDateTime now = LocalDateTime.now();
+                offer.setOfferedAt(now);
+                offer.setOfferExpireAt(now.plusHours(48));
+                offer.setRespondedAt(null);
+                applicationOfferRepository.save(offer);
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " issued a provisional offer", selectedInterviewSlot(interview), interviewSlots(interview));
             }
         }
@@ -212,7 +222,6 @@ public class TeacherApplicationDecisionService {
                 return Result.failure(400, "Please wait for the student to respond to the interview before making a decision");
             }
             application.setStatus(ApplicationStatus.REJECTED);
-            application.setOfferExpireAt(null);
             logFlowEvent(accountId, "APPLICATION_REJECTED", application, project, resolveActorName(account) + " rejected the application", selectedInterviewSlot(interview), interviewSlots(interview));
         }
 
@@ -244,7 +253,10 @@ public class TeacherApplicationDecisionService {
         LocalDateTime now = LocalDateTime.now();
         List<Application> expiredApplications = applications.stream()
             .filter(application -> application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED)
-            .filter(application -> application.getOfferExpireAt() != null && application.getOfferExpireAt().isBefore(now))
+            .filter(application -> {
+                ApplicationOffer offer = findOffer(application);
+                return offerExpireAt(offer) != null && offerExpireAt(offer).isBefore(now);
+            })
             .toList();
         if (expiredApplications.isEmpty()) {
             return;
@@ -252,9 +264,11 @@ public class TeacherApplicationDecisionService {
 
         for (Application application : expiredApplications) {
             application.setStatus(ApplicationStatus.REJECTED);
-            application.setOfferExpireAt(null);
         }
         applicationRepository.saveAll(expiredApplications);
+        applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(expiredApplications.stream()
+            .map(Application::getApplicationId)
+            .toList()));
     }
 
     private ApplicationInterview findInterview(Application application) {
@@ -262,6 +276,20 @@ public class TeacherApplicationDecisionService {
             return null;
         }
         return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private ApplicationOffer findOffer(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationOfferRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
+    private ApplicationOffer findOrCreateOffer(Application application) {
+        return applicationOfferRepository.findById(application.getApplicationId())
+            .orElseGet(() -> ApplicationOffer.builder()
+                .application(application)
+                .build());
     }
 
     private ApplicationInterview findOrCreateInterview(Application application) {
@@ -286,6 +314,10 @@ public class TeacherApplicationDecisionService {
 
     private Boolean interviewAccepted(ApplicationInterview interview) {
         return interview == null ? null : interview.getInterviewAccepted();
+    }
+
+    private LocalDateTime offerExpireAt(ApplicationOffer offer) {
+        return offer == null ? null : offer.getOfferExpireAt();
     }
 
     private boolean isActiveOffer(Application application) {

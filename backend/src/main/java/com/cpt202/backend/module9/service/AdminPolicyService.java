@@ -21,6 +21,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService.SecondRoundInitialization;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EmergencyNoticeRepository;
 import com.cpt202.backend.repository.OperationLogRepository;
@@ -56,6 +57,7 @@ public class AdminPolicyService {
     private final ProjectRepository projectRepository;
     private final ProjectQuestionRepository projectQuestionRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
     private final OperationLogRepository operationLogRepository;
@@ -69,6 +71,7 @@ public class AdminPolicyService {
         ProjectRepository projectRepository,
         ProjectQuestionRepository projectQuestionRepository,
         ApplicationRepository applicationRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         ProjectMemberRepository projectMemberRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
         OperationLogRepository operationLogRepository,
@@ -81,6 +84,7 @@ public class AdminPolicyService {
         this.projectRepository = projectRepository;
         this.projectQuestionRepository = projectQuestionRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
         this.operationLogRepository = operationLogRepository;
@@ -192,10 +196,13 @@ public class AdminPolicyService {
             for (Application application : applications) {
                 if (application.getStatus() != ApplicationStatus.ACCEPTED) {
                     application.setStatus(ApplicationStatus.REJECTED);
-                    application.setOfferExpireAt(null);
                 }
             }
             applicationRepository.saveAll(applications);
+            applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(applications.stream()
+                .filter(application -> application.getStatus() != ApplicationStatus.ACCEPTED)
+                .map(Application::getApplicationId)
+                .toList()));
         }
 
         if (account.getIdentity() == AccountIdentity.STUDENT && account.getStudent() != null) {
@@ -203,9 +210,11 @@ public class AdminPolicyService {
             for (Application application : applications) {
                 application.setStatus(ApplicationStatus.WITHDRAWN);
                 application.setWithdrawnAt(LocalDateTime.now());
-                application.setOfferExpireAt(null);
             }
             applicationRepository.saveAll(applications);
+            applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(applications.stream()
+                .map(Application::getApplicationId)
+                .toList()));
 
             List<ProjectMember> members = projectMemberRepository.findByStudentStudentId(account.getStudent().getStudentId());
             projectMemberRepository.deleteAll(members);

@@ -6,6 +6,7 @@ import com.cpt202.backend.dto.flow.StudentProjectsResponse;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationInterview;
+import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectApplicationQuestion;
@@ -23,6 +24,7 @@ import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.FavoriteProjectRepository;
@@ -75,6 +77,7 @@ public class BrowseProjectsQuerySupport {
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationInterviewRepository applicationInterviewRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
@@ -88,6 +91,7 @@ public class BrowseProjectsQuerySupport {
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationRepository applicationRepository,
         ApplicationInterviewRepository applicationInterviewRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
@@ -100,6 +104,7 @@ public class BrowseProjectsQuerySupport {
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationRepository = applicationRepository;
         this.applicationInterviewRepository = applicationInterviewRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
@@ -412,6 +417,7 @@ public class BrowseProjectsQuerySupport {
 
     private StudentDashboardResponse.ApplicationCard toApplicationCard(Application application) {
         ApplicationInterview interview = findInterview(application);
+        ApplicationOffer offer = findOffer(application);
         ApplicationSubmission submission = findSubmission(application);
         return StudentDashboardResponse.ApplicationCard.builder()
             .applicationId(application.getApplicationId())
@@ -434,7 +440,7 @@ public class BrowseProjectsQuerySupport {
             .secondRoundApplication(application.getApplicationRound() == ApplicationRound.SECOND_ROUND)
             .withdrawnDisplayType(resolveWithdrawnDisplayType(application))
             .exitRequestStatus(resolveExitRequestStatus(application))
-            .offerExpireAt(application.getOfferExpireAt())
+            .offerExpireAt(offerExpireAt(offer))
             .applyTime(application.getApplyTime())
             .build();
     }
@@ -504,7 +510,10 @@ public class BrowseProjectsQuerySupport {
         LocalDateTime now = LocalDateTime.now();
         List<Application> expiredApplications = applications.stream()
             .filter(application -> application.getStatus() == ApplicationStatus.PROVISIONAL_ACCEPTED)
-            .filter(application -> application.getOfferExpireAt() != null && application.getOfferExpireAt().isBefore(now))
+            .filter(application -> {
+                ApplicationOffer offer = findOffer(application);
+                return offerExpireAt(offer) != null && offerExpireAt(offer).isBefore(now);
+            })
             .toList();
         if (expiredApplications.isEmpty()) {
             return;
@@ -512,9 +521,11 @@ public class BrowseProjectsQuerySupport {
 
         for (Application application : expiredApplications) {
             application.setStatus(ApplicationStatus.REJECTED);
-            application.setOfferExpireAt(null);
         }
         applicationRepository.saveAll(expiredApplications);
+        applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(expiredApplications.stream()
+            .map(Application::getApplicationId)
+            .toList()));
     }
 
     private Comparator<Application> applicationRecencyComparator() {
@@ -593,6 +604,13 @@ public class BrowseProjectsQuerySupport {
         return applicationInterviewRepository.findById(application.getApplicationId()).orElse(null);
     }
 
+    private ApplicationOffer findOffer(Application application) {
+        if (application == null || application.getApplicationId() == null) {
+            return null;
+        }
+        return applicationOfferRepository.findById(application.getApplicationId()).orElse(null);
+    }
+
     private String selectedResumeUrl(ApplicationSubmission submission) {
         return submission == null ? null : submission.getSelectedResumeUrl();
     }
@@ -633,6 +651,10 @@ public class BrowseProjectsQuerySupport {
 
     private String interviewLocationOrLink(ApplicationInterview interview) {
         return interview == null ? null : interview.getInterviewLocationOrLink();
+    }
+
+    private LocalDateTime offerExpireAt(ApplicationOffer offer) {
+        return offer == null ? null : offer.getOfferExpireAt();
     }
 
     private boolean matchesKeyword(Project project, String keyword) {

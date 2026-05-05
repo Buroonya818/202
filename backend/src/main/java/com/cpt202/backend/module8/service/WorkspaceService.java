@@ -30,6 +30,7 @@ import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.EvaluationRepository;
 import com.cpt202.backend.repository.ProjectClosureRepository;
@@ -70,6 +71,7 @@ public class WorkspaceService {
     private final AccountRepository accountRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final EvaluationRepository evaluationRepository;
     private final ProjectClosureRepository projectClosureRepository;
@@ -85,6 +87,7 @@ public class WorkspaceService {
         AccountRepository accountRepository,
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         ProjectMemberRepository projectMemberRepository,
         EvaluationRepository evaluationRepository,
         ProjectClosureRepository projectClosureRepository,
@@ -96,6 +99,7 @@ public class WorkspaceService {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.evaluationRepository = evaluationRepository;
         this.projectClosureRepository = projectClosureRepository;
@@ -462,9 +466,10 @@ public class WorkspaceService {
         if (approved) {
             acceptedApplication.setStatus(ApplicationStatus.WITHDRAWN);
             acceptedApplication.setWithdrawnAt(LocalDateTime.now());
-            acceptedApplication.setOfferExpireAt(null);
             acceptedApplication.setNote(WITHDRAWN_AFTER_APPROVED_EXIT);
             applicationRepository.save(acceptedApplication);
+            applicationOfferRepository.findById(acceptedApplication.getApplicationId())
+                .ifPresent(applicationOfferRepository::delete);
 
             String projectCode = member.getProject().getProjectCode();
             projectMemberRepository.delete(member);

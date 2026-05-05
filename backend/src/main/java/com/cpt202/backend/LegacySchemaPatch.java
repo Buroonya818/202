@@ -33,6 +33,8 @@ public class LegacySchemaPatch {
         backfillApplicationSubmission();
         ensureApplicationInterviewTable();
         backfillApplicationInterview();
+        ensureApplicationOfferTable();
+        backfillApplicationOffer();
         dropConstraintIfExists("APPLICATION", "UK_APPLICATION_STUDENT_PROJECT", "alter table application drop constraint uk_application_student_project");
 
         applyIfMissing("SYSTEM_POLICY_SETTINGS", "STUDENT_POPULATION_TARGET", "alter table system_policy_settings add column student_population_target integer default 4000");
@@ -77,6 +79,7 @@ public class LegacySchemaPatch {
         dropColumnIfExists("APPLICATION", "INTERVIEW_ACCEPTED", "alter table application drop column interview_accepted");
         dropColumnIfExists("APPLICATION", "INTERVIEW_MODE", "alter table application drop column interview_mode");
         dropColumnIfExists("APPLICATION", "INTERVIEW_LOCATION_OR_LINK", "alter table application drop column interview_location_or_link");
+        dropColumnIfExists("APPLICATION", "OFFER_EXPIRE_AT", "alter table application drop column offer_expire_at");
         dropColumnIfExists("TEACHER", "EMAIL", "alter table teacher drop column email");
         dropColumnIfExists("TEACHER", "PHONE", "alter table teacher drop column phone");
         dropColumnIfExists("STUDENT", "RESUME_LINKS", "alter table student drop column resume_links");
@@ -381,6 +384,53 @@ public class LegacySchemaPatch {
                 timestampExpression,
                 rowCondition
             ), "Backfilled APPLICATION_INTERVIEW from legacy APPLICATION interview columns");
+    }
+
+    private void ensureApplicationOfferTable() {
+        if (!tableExists("APPLICATION")) {
+            return;
+        }
+        applySilently("""
+            create table if not exists application_offer (
+                application_id bigint not null primary key,
+                offer_expire_at timestamp,
+                offered_at timestamp,
+                responded_at timestamp,
+                updated_at timestamp default current_timestamp not null,
+                constraint fk_application_offer_application foreign key (application_id) references application(application_id)
+            )
+            """, "Ensured APPLICATION_OFFER table exists");
+    }
+
+    private void backfillApplicationOffer() {
+        if (!tableExists("APPLICATION") || !tableExists("APPLICATION_OFFER") || !columnExists("APPLICATION", "OFFER_EXPIRE_AT")) {
+            return;
+        }
+
+        boolean hasCreatedAt = columnExists("APPLICATION", "CREATED_AT");
+        boolean hasUpdatedAt = columnExists("APPLICATION", "UPDATED_AT");
+        boolean hasApplyTime = columnExists("APPLICATION", "APPLY_TIME");
+        String timestampExpression = firstExistingTimestampExpression(hasUpdatedAt, hasCreatedAt, hasApplyTime);
+        applySilently("""
+            insert into application_offer (
+                application_id,
+                offer_expire_at,
+                offered_at,
+                responded_at,
+                updated_at
+            )
+            select
+                a.application_id,
+                a.offer_expire_at,
+                %s,
+                case when a.status in ('ACCEPTED', 'REJECTED') then %s else null end,
+                %s
+            from application a
+            where a.offer_expire_at is not null
+              and not exists (
+                  select 1 from application_offer o where o.application_id = a.application_id
+              )
+            """.formatted(timestampExpression, timestampExpression, timestampExpression), "Backfilled APPLICATION_OFFER from legacy APPLICATION offer timing");
     }
 
     private String firstExistingTimestampExpression(boolean hasUpdatedAt, boolean hasCreatedAt, boolean hasApplyTime) {

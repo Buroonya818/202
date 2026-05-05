@@ -49,9 +49,6 @@ public class Application {
     @Column(name = "withdrawn_at")
     private LocalDateTime withdrawnAt;
 
-    @Column(name = "offer_expire_at")
-    private LocalDateTime offerExpireAt;
-
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "application_round", nullable = false, length = 20)

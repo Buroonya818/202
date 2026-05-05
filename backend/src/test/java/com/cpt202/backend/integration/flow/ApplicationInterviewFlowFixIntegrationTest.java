@@ -3,6 +3,7 @@ package com.cpt202.backend.integration.flow;
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
 import com.cpt202.backend.entity.ApplicationInterview;
+import com.cpt202.backend.entity.ApplicationOffer;
 import com.cpt202.backend.entity.ApplicationSubmission;
 import com.cpt202.backend.entity.Project;
 import com.cpt202.backend.entity.ProjectMember;
@@ -13,6 +14,7 @@ import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -60,6 +62,9 @@ class ApplicationInterviewFlowFixIntegrationTest {
 
     @Autowired
     private ApplicationInterviewRepository applicationInterviewRepository;
+
+    @Autowired
+    private ApplicationOfferRepository applicationOfferRepository;
 
     @Autowired
     private ApplicationSubmissionRepository applicationSubmissionRepository;
@@ -506,6 +511,60 @@ class ApplicationInterviewFlowFixIntegrationTest {
     }
 
     @Test
+    @DisplayName("Expired offers are rejected from the application offer row")
+    void shouldExpireOverdueOfferFromApplicationOfferRow() throws Exception {
+        String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
+        String teacherToken = loginAndGetToken("prof.sun", "Password123!");
+        String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
+        String selectedSlot = "2026-05-08 09:00:00";
+        long applicationId = submitApplicationAndGetId(
+            studentToken,
+            projectCode,
+            resumeUrlOf("yuki.chen24"),
+            "Offer expiry table coverage"
+        );
+
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/schedule",
+            teacherToken,
+            Map.of(
+                "applicationIds", List.of(applicationId),
+                "mode", "online",
+                "locationOrLink", "https://meeting.example/expiry",
+                "slots", List.of(selectedSlot, "2026-05-08 09:30:00")
+            )
+        ));
+        assertBusinessSuccess(postJson(
+            "/api/flow/student/applications/" + applicationId + "/interview-response",
+            studentToken,
+            Map.of(
+                "accepted", true,
+                "selectedSlot", selectedSlot
+            )
+        ));
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/offers",
+            teacherToken,
+            Map.of(
+                "projectCode", projectCode,
+                "offerApplicationIds", List.of(applicationId)
+            )
+        ));
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationOffer offer = applicationOfferRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalStateException("Offer row not found: " + applicationId));
+        offer.setOfferExpireAt(LocalDateTime.now().minusMinutes(5));
+        applicationOfferRepository.saveAndFlush(offer);
+
+        JsonNode studentApplications = getJson("/api/flow/student/applications", studentToken);
+        JsonNode application = findApplicationByProjectCode(studentApplications.path("data").path("applications"), projectCode);
+        assertThat(application.path("status").asText()).isEqualTo("REJECTED");
+        assertThat(applicationRepository.findById(applicationId).orElseThrow().getStatus())
+            .isEqualTo(ApplicationStatus.REJECTED);
+    }
+
+    @Test
     @DisplayName("学生接受 Offer 后应关闭其他申请并从教师处理列表消失")
     void shouldHideAcceptedAndAutoRejectedApplicationsFromTeacherProcessingLists() throws Exception {
         String studentToken = loginAndGetToken("li.hua24", "Password123!");
@@ -561,12 +620,24 @@ class ApplicationInterviewFlowFixIntegrationTest {
         );
         assertBusinessSuccess(offerResult);
 
+        // Regression coverage for the major Application database redesign.
+        ApplicationOffer issuedOffer = applicationOfferRepository.findById(sunApplicationId)
+            .orElseThrow(() -> new IllegalStateException("Offer row not found: " + sunApplicationId));
+        assertThat(issuedOffer.getOfferedAt()).isNotNull();
+        assertThat(issuedOffer.getOfferExpireAt()).isAfter(LocalDateTime.now());
+        assertThat(issuedOffer.getRespondedAt()).isNull();
+
         JsonNode acceptOfferResult = postJson(
             "/api/flow/student/applications/" + sunApplicationId + "/offer-response",
             studentToken,
             Map.of("accepted", true)
         );
         assertBusinessSuccess(acceptOfferResult);
+
+        // Regression coverage for the major Application database redesign.
+        ApplicationOffer acceptedOffer = applicationOfferRepository.findById(sunApplicationId)
+            .orElseThrow(() -> new IllegalStateException("Offer row not found: " + sunApplicationId));
+        assertThat(acceptedOffer.getRespondedAt()).isNotNull();
 
         // Regression coverage for the major Application database redesign.
         ApplicationSubmission submission = applicationSubmissionRepository.findById(sunApplicationId)

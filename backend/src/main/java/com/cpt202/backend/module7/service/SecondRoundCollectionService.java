@@ -20,6 +20,7 @@ import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationQuestionAnswerRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
@@ -55,6 +56,7 @@ public class SecondRoundCollectionService {
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final ApplicationInterviewRepository applicationInterviewRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectApplicationQuestionRepository projectApplicationQuestionRepository;
     private final ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository;
@@ -68,6 +70,7 @@ public class SecondRoundCollectionService {
         ProjectRepository projectRepository,
         ApplicationRepository applicationRepository,
         ApplicationInterviewRepository applicationInterviewRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectApplicationQuestionRepository projectApplicationQuestionRepository,
         ApplicationQuestionAnswerRepository applicationQuestionAnswerRepository,
@@ -80,6 +83,7 @@ public class SecondRoundCollectionService {
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.applicationInterviewRepository = applicationInterviewRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectApplicationQuestionRepository = projectApplicationQuestionRepository;
         this.applicationQuestionAnswerRepository = applicationQuestionAnswerRepository;
@@ -111,12 +115,14 @@ public class SecondRoundCollectionService {
         for (Application application : closedOrdinaryApplications) {
             application.setStatus(ApplicationStatus.WITHDRAWN);
             application.setWithdrawnAt(now);
-            application.setOfferExpireAt(null);
             application.setNote("WITHDRAWN_BY_SECOND_ROUND_OPEN");
             applicationInterviewRepository.findById(application.getApplicationId())
                 .ifPresent(applicationInterviewRepository::delete);
         }
         applicationRepository.saveAll(closedOrdinaryApplications);
+        applicationOfferRepository.deleteAll(applicationOfferRepository.findAllById(closedOrdinaryApplications.stream()
+            .map(Application::getApplicationId)
+            .toList()));
 
         List<Account> unmatchedStudents = accountRepository.findAll().stream()
             .filter(account -> account.getIdentity() == AccountIdentity.STUDENT && Boolean.TRUE.equals(account.getIsActive()))
@@ -229,8 +235,9 @@ public class SecondRoundCollectionService {
 
     public void acceptSecondRoundApplication(Application application) {
         application.setStatus(ApplicationStatus.ACCEPTED);
-        application.setOfferExpireAt(null);
         applicationRepository.save(application);
+        applicationOfferRepository.findById(application.getApplicationId())
+            .ifPresent(applicationOfferRepository::delete);
         applicationMembershipSupportService.acceptApplicationIntoMembership(application);
     }
 

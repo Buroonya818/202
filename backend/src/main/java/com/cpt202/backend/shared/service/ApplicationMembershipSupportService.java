@@ -8,6 +8,7 @@ import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
+import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
 import com.cpt202.backend.repository.ApplicationSubmissionRepository;
 import com.cpt202.backend.repository.ProjectMemberRepository;
@@ -24,6 +25,7 @@ public class ApplicationMembershipSupportService {
 
     private final ApplicationRepository applicationRepository;
     private final ApplicationInterviewRepository applicationInterviewRepository;
+    private final ApplicationOfferRepository applicationOfferRepository;
     private final ApplicationSubmissionRepository applicationSubmissionRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -31,12 +33,14 @@ public class ApplicationMembershipSupportService {
     public ApplicationMembershipSupportService(
         ApplicationRepository applicationRepository,
         ApplicationInterviewRepository applicationInterviewRepository,
+        ApplicationOfferRepository applicationOfferRepository,
         ApplicationSubmissionRepository applicationSubmissionRepository,
         ProjectRepository projectRepository,
         ProjectMemberRepository projectMemberRepository
     ) {
         this.applicationRepository = applicationRepository;
         this.applicationInterviewRepository = applicationInterviewRepository;
+        this.applicationOfferRepository = applicationOfferRepository;
         this.applicationSubmissionRepository = applicationSubmissionRepository;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -56,7 +60,8 @@ public class ApplicationMembershipSupportService {
             }
             if (!Set.of(ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN).contains(application.getStatus())) {
                 application.setStatus(ApplicationStatus.REJECTED);
-                application.setOfferExpireAt(null);
+                applicationOfferRepository.findById(application.getApplicationId())
+                    .ifPresent(applicationOfferRepository::delete);
                 applicationInterviewRepository.findById(application.getApplicationId())
                     .ifPresent(applicationInterviewRepository::delete);
             }
