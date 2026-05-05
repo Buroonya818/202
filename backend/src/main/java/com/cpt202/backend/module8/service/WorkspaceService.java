@@ -186,7 +186,7 @@ public class WorkspaceService {
         ProjectMember member = getActiveStudentProjectMember(account.getStudent().getStudentId(), projectCode);
         ProjectClosure closure = projectClosureRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project closure has not been started"));
-        if (closure.getClosureStatus() != ProjectClosureStatus.EVALUATION_OPEN) {
+        if (!canSubmitEvaluation(closure)) {
             return Result.failure(400, "Project evaluation is not open");
         }
         if (isEvaluationExempt(member)) {
@@ -207,7 +207,6 @@ public class WorkspaceService {
         evaluation.setIsStudentEvaluated(true);
         evaluationRepository.save(evaluation);
         operationLogService.log(accountId, "STUDENT_PROJECT_EVALUATION_SUBMITTED", projectCode, "Student submitted project evaluation", true, request);
-        completeWorkspaceIfReady(closure, account);
         return Result.success("Student project evaluation submitted", null);
     }
 
@@ -353,6 +352,7 @@ public class WorkspaceService {
         PosterPublicationRequest body,
         HttpServletRequest request
     ) {
+        Account account = getAccount(accountId);
         Teacher teacher = getTeacherByAccount(accountId);
         Project project = getTeacherOwnedProject(teacher.getTeacherId(), projectCode);
         ProjectClosure closure = findOrCreateProjectClosure(project);
@@ -380,10 +380,16 @@ public class WorkspaceService {
                     projectShowcaseProfileRepository.save(profile);
                 });
         }
-        closure.setClosureStatus(ProjectClosureStatus.EVALUATION_OPEN);
+        closure.setClosureStatus(ProjectClosureStatus.COMPLETED);
         if (closure.getEvaluationOpenedAt() == null) {
             closure.setEvaluationOpenedAt(LocalDateTime.now());
         }
+        if (closure.getFinalizedAt() == null) {
+            closure.setFinalizedAt(LocalDateTime.now());
+        }
+        closure.setFinalizedBy(account);
+        project.setStatus(ProjectStatus.COMPLETED);
+        projectRepository.save(project);
         projectClosureRepository.save(closure);
         operationLogService.log(accountId, "WORKSPACE_POSTER_PUBLICATION_DECIDED", projectCode, "Teacher decided poster publication", true, request);
         return Result.success("Poster publication decision saved", null);
@@ -410,7 +416,7 @@ public class WorkspaceService {
         }
         ProjectClosure closure = projectClosureRepository.findById(projectCode)
             .orElseThrow(() -> new IllegalArgumentException("Project closure has not been started"));
-        if (closure.getClosureStatus() != ProjectClosureStatus.EVALUATION_OPEN) {
+        if (!canSubmitEvaluation(closure)) {
             return Result.failure(400, "Project evaluation is not open");
         }
         if (isEvaluationExempt(member)) {
@@ -427,7 +433,6 @@ public class WorkspaceService {
         evaluation.setIsTeacherEvaluated(true);
         evaluationRepository.save(evaluation);
         operationLogService.log(accountId, "TEACHER_PROJECT_EVALUATION_SUBMITTED", String.valueOf(memberId), "Teacher submitted project member evaluation", true, request);
-        completeWorkspaceIfReady(closure, account);
         return Result.success("Teacher project evaluation submitted", null);
     }
 
@@ -561,7 +566,7 @@ public class WorkspaceService {
             .projectStatus(project.getStatus())
             .closureStatus(status.name())
             .pendingTerminationCount(pendingTerminationCount)
-            .evaluationOpen(status == ProjectClosureStatus.EVALUATION_OPEN)
+            .evaluationOpen(canSubmitEvaluation(closure))
             .completed(status == ProjectClosureStatus.COMPLETED || project.getStatus() == ProjectStatus.COMPLETED)
             .canManage(status != ProjectClosureStatus.COMPLETED)
             .build();
@@ -639,8 +644,8 @@ public class WorkspaceService {
             .studentEvaluationCompletedCount(includeStudentEvaluationStats ? studentEvaluationCompletedCount : 0)
             .teacherEvaluationCompletedCount(teacherEvaluationCompletedCount)
             .canUpload(status == ProjectClosureStatus.OPEN)
-            .canSubmitStudentEvaluation(status == ProjectClosureStatus.EVALUATION_OPEN)
-            .canSubmitTeacherEvaluation(status == ProjectClosureStatus.EVALUATION_OPEN)
+            .canSubmitStudentEvaluation(canSubmitEvaluation(closure))
+            .canSubmitTeacherEvaluation(canSubmitEvaluation(closure))
             .completed(status == ProjectClosureStatus.COMPLETED || project.getStatus() == ProjectStatus.COMPLETED)
             .build();
     }
@@ -828,6 +833,12 @@ public class WorkspaceService {
         };
     }
 
+    private boolean canSubmitEvaluation(ProjectClosure closure) {
+        ProjectClosureStatus status = closureStatus(closure);
+        return status == ProjectClosureStatus.EVALUATION_OPEN
+            || status == ProjectClosureStatus.COMPLETED;
+    }
+
     private Evaluation findOrCreateEvaluation(ProjectMember member) {
         return evaluationRepository.findByProjectMemberMemberId(member.getMemberId()).orElseGet(() ->
             evaluationRepository.save(
@@ -838,44 +849,6 @@ public class WorkspaceService {
                     .build()
             )
         );
-    }
-
-    private void completeWorkspaceIfReady(ProjectClosure closure, Account actor) {
-        if (closureStatus(closure) != ProjectClosureStatus.EVALUATION_OPEN) {
-            return;
-        }
-        Project project = closure.getProject();
-        List<ProjectMember> activeMembers = activeProjectMembers(project).stream()
-            .filter(member -> !isEvaluationExempt(member))
-            .toList();
-        if (activeMembers.isEmpty()) {
-            return;
-        }
-        Map<Long, Evaluation> evaluationsByMemberId = evaluationRepository.findByProjectMemberProjectProjectCode(project.getProjectCode()).stream()
-            .filter(evaluation -> evaluation.getProjectMember() != null)
-            .collect(Collectors.toMap(
-                evaluation -> evaluation.getProjectMember().getMemberId(),
-                evaluation -> evaluation,
-                (first, second) -> first
-            ));
-        boolean ready = activeMembers.stream().allMatch(member -> {
-            Evaluation evaluation = evaluationsByMemberId.get(member.getMemberId());
-            return evaluation != null
-                && Boolean.TRUE.equals(evaluation.getIsStudentEvaluated())
-                && Boolean.TRUE.equals(evaluation.getIsTeacherEvaluated());
-        });
-        if (!ready) {
-            return;
-        }
-
-        closure.setClosureStatus(ProjectClosureStatus.COMPLETED);
-        if (closure.getFinalizedAt() == null) {
-            closure.setFinalizedAt(LocalDateTime.now());
-        }
-        closure.setFinalizedBy(actor);
-        project.setStatus(ProjectStatus.COMPLETED);
-        projectRepository.save(project);
-        projectClosureRepository.save(closure);
     }
 
     private String resolveEvaluationStageBlocker(Project project, ProjectClosure closure) {
@@ -889,13 +862,6 @@ public class WorkspaceService {
             return "A final poster must be uploaded before evaluation can open";
         }
         return null;
-    }
-
-    private List<ProjectMember> activeProjectMembers(Project project) {
-        return projectMemberRepository.findByProjectProjectCode(project.getProjectCode()).stream()
-            .filter(member -> member.getStatus() == ProjectMemberStatus.ACTIVE)
-            .sorted(Comparator.comparing(ProjectMember::getJoinTime, Comparator.nullsLast(Comparator.reverseOrder())))
-            .toList();
     }
 
     private boolean isEvaluationExempt(ProjectMember member) {

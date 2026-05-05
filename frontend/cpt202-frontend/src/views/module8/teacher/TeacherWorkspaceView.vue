@@ -18,10 +18,10 @@
         v-for="project in projects"
         :key="project.projectCode"
         class="project-card"
-        :class="{ completed: isCompleted(project), attention: project.pendingTerminationCount }"
+        :class="{ evaluated: isEvaluated(project), attention: project.pendingTerminationCount }"
       >
-        <div v-if="isCompleted(project)" class="stamp-overlay">
-            <span>Completed</span>
+        <div v-if="isEvaluated(project)" class="stamp-overlay">
+            <span>Evaluated</span>
         </div>
 
         <div class="card-head">
@@ -47,7 +47,7 @@
         </div>
 
         <div class="card-foot">
-          <template v-if="isCompleted(project)">
+          <template v-if="isEvaluated(project)">
             <button
               type="button"
               class="primary-btn"
@@ -58,7 +58,7 @@
           </template>
 
           <button
-            v-else-if="isEvaluationOpen(project)"
+            v-else-if="isEvaluationAvailable(project)"
             type="button"
             class="primary-btn evaluation-btn"
             @click="completeEvaluation(project)"
@@ -122,7 +122,7 @@ async function enrichProjectEvaluationState(project) {
         const members = detail.teamMembers || []
 
         const evaluableMembers = members.filter((member) => {
-            return member.status !== 'PENDING_TERMINATION'
+            return member.status !== 'PENDING_TERMINATION' && !member.teacherFeedback
         })
 
         const allTeacherEvaluated = (
@@ -132,8 +132,7 @@ async function enrichProjectEvaluationState(project) {
 
         return {
             ...project,
-            allTeacherEvaluated,
-            closureStatus: allTeacherEvaluated ? 'ARCHIVED' : project.closureStatus
+            allTeacherEvaluated
         }
     } catch (error) {
         return project
@@ -142,10 +141,10 @@ async function enrichProjectEvaluationState(project) {
 
 function projectStatusLabel(project) {
   if (isCompleted(project)) {
-    return 'Archived'
+    return 'Completed'
   }
 
-  if (isEvaluationOpen(project)) {
+  if (isEvaluationAvailable(project)) {
     return 'Evaluation Open'
   }
 
@@ -154,10 +153,10 @@ function projectStatusLabel(project) {
 
 function projectStatusClass(project) {
   if (isCompleted(project)) {
-    return 'archived'
+    return 'completed'
   }
 
-  if (isEvaluationOpen(project)) {
+  if (isEvaluationAvailable(project)) {
     return 'evaluation-open'
   }
 
@@ -186,11 +185,12 @@ function hasOutcomeDecision(project) {
     )
 }
 
-function isEvaluationOpen(project) {
+function isEvaluationAvailable(project) {
     const status = String(project.closureStatus || '').toUpperCase()
 
     return (
         status === 'EVALUATION_OPEN' ||
+        status === 'COMPLETED' ||
         hasOutcomeDecision(project)
     )
 }
@@ -200,10 +200,12 @@ function isCompleted(project) {
 
     return (
         project.completed ||
-        project.allTeacherEvaluated ||
-        status === 'ARCHIVED' ||
         status === 'COMPLETED'
     )
+}
+
+function isEvaluated(project) {
+    return !!project.allTeacherEvaluated
 }
 
 function completeEvaluation(project) {
@@ -462,7 +464,7 @@ onMounted(fetchWorkspace)
         box-shadow: 0 10px 28px rgba(162, 77, 69, 0.08);
     }
 
-    .project-card.completed {
+    .project-card.evaluated {
         border-color: #d6e0d5;
         background:
             linear-gradient(180deg, rgba(255, 253, 250, 0.96), rgba(248, 250, 247, 0.96));

@@ -74,7 +74,7 @@
                             class="member-card"
                             :class="{
                                 warning: member.status === 'PENDING_TERMINATION',
-                                completed: isMemberArchived(member)
+                                evaluated: isMemberEvaluated(member)
                             }"
                         >
                             <div class="member-shell">
@@ -95,8 +95,8 @@
                                         This member has requested to leave the project and is waiting for your review.
                                     </p>
 
-                                    <p v-else-if="isMemberArchived(member)" class="status-note success-note">
-                                        This member has completed the project and the teacher evaluation is already on file.
+                                    <p v-else-if="isMemberEvaluated(member)" class="status-note success-note">
+                                        Teacher evaluation is already on file for this member.
                                     </p>
 
                                     <p v-else class="status-note">
@@ -146,7 +146,7 @@
                                         </button>
 
                                         <button
-                                            v-if="canEvaluateProject"
+                                            v-if="canEvaluateProject && !isEvaluationExempt(member)"
                                             type="button"
                                             class="primary-btn evaluation-submit-btn"
                                             :disabled="!member.evaluation?.teacherEvaluated && route.query.mode === 'readonly'"
@@ -157,8 +157,8 @@
                                     </template>
                                 </div>
 
-                                <div v-if="isMemberArchived(member)" class="stamp-overlay small">
-                                    <span>Completed</span>
+                                <div v-if="isMemberEvaluated(member)" class="stamp-overlay small">
+                                    <span>Evaluated</span>
                                 </div>
                             </div>
                         </article>
@@ -282,6 +282,7 @@ import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProjectOutcomePanel from '@/components/ProjectOutcomePanel.vue'
 import api from '@/lib/api'
+import { candidateProfileRouteForMember } from '@/views/module6/teacher/teacherCandidateProfileNavigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -310,15 +311,8 @@ const teamMembers = computed(() => workspaceProject.value.teamMembers || [])
 
 const evaluableMembers = computed(() => {
     return teamMembers.value.filter((member) => {
-        return member.status !== 'PENDING_TERMINATION'
+        return member.status !== 'PENDING_TERMINATION' && !isEvaluationExempt(member)
     })
-})
-
-const allMembersArchived = computed(() => {
-    return (
-        evaluableMembers.value.length > 0 &&
-        evaluableMembers.value.every((member) => !!member.evaluation?.teacherEvaluated)
-    )
 })
 
 const outcomeDecisionMade = computed(() => {
@@ -334,10 +328,9 @@ const projectStageStatus = computed(() => {
 
     if (
         status === 'ARCHIVED' ||
-        status === 'COMPLETED' ||
-        allMembersArchived.value
+        status === 'COMPLETED'
     ) {
-        return 'ARCHIVED'
+        return 'COMPLETED'
     }
 
     if (
@@ -351,8 +344,8 @@ const projectStageStatus = computed(() => {
 })
 
 const projectStageLabel = computed(() => {
-    if (projectStageStatus.value === 'ARCHIVED') {
-        return 'Archived'
+    if (projectStageStatus.value === 'COMPLETED') {
+        return 'Completed'
     }
 
     if (projectStageStatus.value === 'EVALUATION_OPEN') {
@@ -374,7 +367,7 @@ const canDecideOutcome = computed(() => closure.value.closureStatus === 'OPEN' &
 const canEvaluateProject = computed(() => {
     return (
         projectStageStatus.value === 'EVALUATION_OPEN' ||
-        projectStageStatus.value === 'ARCHIVED'
+        projectStageStatus.value === 'COMPLETED'
     )
 })
 
@@ -400,13 +393,13 @@ function statusClass(status = '') {
     return String(status || 'ACTIVE').toLowerCase().replaceAll('_', '-')
 }
 
-function isMemberArchived(member) {
+function isMemberEvaluated(member) {
     return !!member.evaluation?.teacherEvaluated
 }
 
 function memberStatusLabel(member) {
-    if (isMemberArchived(member)) {
-        return 'Archived'
+    if (isMemberEvaluated(member)) {
+        return 'Evaluated'
     }
 
     if (member.status === 'PENDING_TERMINATION') {
@@ -421,8 +414,8 @@ function memberStatusLabel(member) {
 }
 
 function memberStatusClass(member) {
-    if (isMemberArchived(member)) {
-        return 'archived'
+    if (isMemberEvaluated(member)) {
+        return 'evaluated'
     }
 
     if (member.status === 'PENDING_TERMINATION') {
@@ -437,7 +430,7 @@ function memberStatusClass(member) {
 }
 
 function isEvaluationExempt(member) {
-    return false
+    return member?.status === 'ACTIVE' && !!member?.teacherFeedback
 }
 
 async function uploadPoster(file) {
@@ -509,17 +502,14 @@ async function decidePoster(publish) {
 }
 
 function viewMemberProfile(member) {
-    if (!member.applicationId) {
+    const targetRoute = candidateProfileRouteForMember(member)
+
+    if (!targetRoute) {
         ElMessage.warning('This member profile is not available.')
         return
     }
 
-    router.push({
-        name: 'teacher-application-candidate',
-        params: {
-            applicationId: member.applicationId
-        }
-    })
+    router.push(targetRoute)
 }
 
 function openTerminationDialog(member) {
@@ -604,7 +594,7 @@ function openFirstPendingEvaluation() {
     }
 
     const pendingMember = teamMembers.value.find((member) => {
-        return member.status !== 'PENDING_TERMINATION' && !member.evaluation?.teacherEvaluated
+        return member.status !== 'PENDING_TERMINATION' && !isEvaluationExempt(member) && !member.evaluation?.teacherEvaluated
     })
 
     if (!pendingMember) {
@@ -871,7 +861,7 @@ onMounted(fetchProject)
     box-shadow: 0 22px 44px rgba(162, 77, 69, 0.1);
 }
 
-.member-card.completed {
+.member-card.evaluated {
     border-color: #d6e0d5;
 }
 
@@ -958,7 +948,8 @@ onMounted(fetchProject)
     white-space: nowrap;
 }
 
-.status-pill.archived {
+.status-pill.archived,
+.status-pill.evaluated {
     background: #f3eee6;
     color: #7a6b5c;
     border-color: #e3d8ca;
@@ -1214,7 +1205,7 @@ button:disabled,
     text-transform: uppercase;
 }
 
-/* Student member card completed watermark: same style as project card */
+/* Student member card evaluated watermark: same style as project card */
 .member-card .stamp-overlay {
     position: absolute;
     left: 0;

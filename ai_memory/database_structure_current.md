@@ -282,7 +282,7 @@ Retired Workspace backend contracts:
 
 `PROJECT_CLOSURE` owns the shared final outcome poster and the shared 300-character project summary.
 
-Students and teachers can both overwrite the same poster and same summary while closure status is `OPEN`. When the teacher chooses `Publish` or `Keep Private`, closure status moves to `EVALUATION_OPEN`, the outcome locks, and evaluation entry points open. `COMPLETED` is still used after required non-exempt student/teacher evaluations are complete.
+Students and teachers can both overwrite the same poster and same summary while closure status is `OPEN`. When the teacher chooses `Publish` or `Keep Private`, closure status moves directly to `COMPLETED`, `PROJECT.status` is also set to `COMPLETED`, the outcome locks, and optional evaluation entry points remain open. `EVALUATION_OPEN` is retained for old local data and frontend compatibility, but evaluation completion no longer drives project completion.
 
 Important `PROJECT_CLOSURE` fields:
 

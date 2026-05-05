@@ -91,7 +91,7 @@
 
             <div class="evaluation-actions">
               <button
-                v-if="project.closure?.closureStatus === 'EVALUATION_OPEN' && !project.evaluation?.studentEvaluated"
+                v-if="canSubmitStudentEvaluation(project)"
                 type="button"
                 class="primary-btn"
                 @click="openEvaluationDialog(project)"
@@ -375,13 +375,13 @@ const evaluationQuestions = [
   {
     key: 'supervisorRespect',
     section: 'Supervisor Feedback',
-    label: '4. Did your supervisor respect students’ time, ability, and personal boundaries during the project?',
+    label: "4. Did your supervisor respect students' time, ability, and personal boundaries during the project?",
     options: ['Strongly agree', 'Agree', 'Neutral', 'Disagree', 'Strongly disagree', 'Not applicable']
   },
   {
     key: 'departmentAttentionIssue',
     section: 'Supervisor Feedback',
-    label: '5. Are there any supervision issues that should be brought to the department’s attention?',
+    label: "5. Are there any supervision issues that should be brought to the department's attention?",
     options: ['No major issue', 'Lack of guidance', 'Limited communication', 'Excessive workload', 'Unclear requirements', 'Other']
   },
   {
@@ -446,13 +446,17 @@ function isCompleted(project) {
   return project?.closure?.closureStatus === 'COMPLETED' || project?.projectStatus === 'COMPLETED'
 }
 
-function isStudentArchived(project) {
-  return isCompleted(project) || !!project?.evaluation?.studentEvaluated
+function isStudentEvaluated(project) {
+  return !!project?.evaluation?.studentEvaluated
 }
 
 function projectDisplayStatus(project) {
-  if (isStudentArchived(project)) {
-    return 'ARCHIVED'
+  if (isCompleted(project)) {
+    return 'COMPLETED'
+  }
+
+  if (isStudentEvaluated(project)) {
+    return 'EVALUATED'
   }
 
   if (project?.closure?.closureStatus === 'EVALUATION_OPEN') {
@@ -473,8 +477,12 @@ function canUploadProject(project) {
 function currentActionText(project) {
   const status = project?.closure?.closureStatus
 
-  if (isStudentArchived(project)) {
-    return 'This project has been archived. You can review the final outcome.'
+  if (isStudentEvaluated(project)) {
+    return 'Your evaluation has been submitted. You can review the final outcome.'
+  }
+
+  if (isCompleted(project)) {
+    return 'The project outcome is complete. You can submit the optional final evaluation.'
   }
 
   if (status === 'EVALUATION_OPEN') {
@@ -505,24 +513,24 @@ function exitText(project) {
 }
 
 function evaluationTitle(project) {
-  if (isStudentArchived(project)) {
-    return 'Archived'
+  if (isStudentEvaluated(project)) {
+    return 'Submitted'
   }
 
-  if (project.closure?.closureStatus === 'EVALUATION_OPEN') {
-    return 'Required'
+  if (canSubmitStudentEvaluation(project)) {
+    return 'Optional'
   }
 
   return 'Locked'
 }
 
 function evaluationText(project) {
-  if (isStudentArchived(project)) {
-    return 'Your evaluation has been submitted. The project is now archived.'
+  if (isStudentEvaluated(project)) {
+    return 'Your evaluation has been submitted.'
   }
 
-  if (project.closure?.closureStatus === 'EVALUATION_OPEN') {
-    return 'Submit your final project evaluation.'
+  if (canSubmitStudentEvaluation(project)) {
+    return 'Submit your optional final project evaluation.'
   }
 
   return 'Evaluation opens after the supervisor starts the closure stage.'
@@ -531,13 +539,19 @@ function evaluationText(project) {
 function shouldShowEvaluation(project) {
   return !isEvaluationExempt(project) && (
     project?.closure?.closureStatus === 'EVALUATION_OPEN' ||
-    project?.evaluation?.studentEvaluated ||
-    isCompleted(project)
+    isCompleted(project) ||
+    isStudentEvaluated(project)
   )
 }
 
 function canViewTeacherEvaluation(project) {
     return !!project?.evaluation?.teacherEvaluated
+}
+
+function canSubmitStudentEvaluation(project) {
+  return !isEvaluationExempt(project)
+    && !!project?.closure?.canSubmitStudentEvaluation
+    && !isStudentEvaluated(project)
 }
 
 function canRequestTermination(project) {
@@ -943,7 +957,8 @@ onMounted(fetchWorkspace)
   border-color: #cfe2d5;
 }
 
-.status-pill.archived {
+.status-pill.archived,
+.status-pill.evaluated {
   color: #8a6a43;
   background: #f9f0e6;
   border-color: #e7d8c5;

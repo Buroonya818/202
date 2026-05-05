@@ -98,7 +98,8 @@ class WorkspaceOutcomeIntegrationTest {
         JsonNode lockedWorkspace = getJson("/api/flow/student/workspace", studentToken);
         JsonNode lockedProject = findWorkspaceProjectByProjectCode(lockedWorkspace.path("data").path("activeProjects"), projectCode);
         JsonNode lockedClosure = lockedProject.path("closure");
-        assertThat(lockedClosure.path("closureStatus").asText()).isEqualTo("EVALUATION_OPEN");
+        assertThat(lockedProject.path("projectStatus").asText()).isEqualTo("COMPLETED");
+        assertThat(lockedClosure.path("closureStatus").asText()).isEqualTo("COMPLETED");
         assertThat(lockedClosure.path("canUpload").asBoolean()).isFalse();
         assertThat(lockedClosure.path("canSubmitStudentEvaluation").asBoolean()).isTrue();
 
@@ -190,6 +191,8 @@ class WorkspaceOutcomeIntegrationTest {
 
         JsonNode publishedWorkspace = getJson("/api/flow/teacher/workspace/projects/" + sunProjectCode, sunTeacherToken);
         JsonNode publishedClosureJson = publishedWorkspace.path("data").path("closure");
+        assertThat(publishedWorkspace.path("data").path("project").path("status").asText()).isEqualTo("COMPLETED");
+        assertThat(publishedClosureJson.path("closureStatus").asText()).isEqualTo("COMPLETED");
         assertThat(publishedClosureJson.path("posterPublishDecision").asBoolean()).isTrue();
         assertThat(publishedClosureJson.path("posterPublished").asBoolean()).isTrue();
         JsonNode publishedDetail = getJson("/api/flow/student/projects/" + sunProjectCode, studentToken);
@@ -210,6 +213,8 @@ class WorkspaceOutcomeIntegrationTest {
 
         JsonNode privateWorkspace = getJson("/api/flow/teacher/workspace/projects/" + wangProjectCode, wangTeacherToken);
         JsonNode privateClosureJson = privateWorkspace.path("data").path("closure");
+        assertThat(privateWorkspace.path("data").path("project").path("status").asText()).isEqualTo("COMPLETED");
+        assertThat(privateClosureJson.path("closureStatus").asText()).isEqualTo("COMPLETED");
         assertThat(privateClosureJson.path("posterPublishDecision").asBoolean()).isFalse();
         assertThat(privateClosureJson.path("posterPublished").asBoolean()).isFalse();
         JsonNode privateDetail = getJson("/api/flow/student/projects/" + wangProjectCode, studentToken);
@@ -285,12 +290,28 @@ class WorkspaceOutcomeIntegrationTest {
         JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
         JsonNode project = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
         JsonNode closure = project.path("closure");
-        assertThat(closure.path("closureStatus").asText()).isEqualTo("EVALUATION_OPEN");
+        assertThat(project.path("projectStatus").asText()).isEqualTo("COMPLETED");
+        assertThat(closure.path("closureStatus").asText()).isEqualTo("COMPLETED");
         assertThat(closure.path("posterPublishDecision").asBoolean()).isFalse();
         assertThat(closure.path("posterPublished").asBoolean()).isFalse();
         assertThat(closure.path("posterUrl").asText()).contains("/uploads/workspace/" + projectCode);
         assertThat(closure.path("projectSummary").isMissingNode() || closure.path("projectSummary").isNull()).isTrue();
         assertThat(closure.path("canUpload").asBoolean()).isFalse();
+        assertThat(closure.path("canSubmitTeacherEvaluation").asBoolean()).isTrue();
+
+        JsonNode teacherProject = getJson("/api/flow/teacher/workspace/projects/" + projectCode, teacherToken);
+        long memberId = teacherProject.path("data").path("teamMembers").get(0).path("memberId").asLong();
+        assertBusinessSuccess(postJson(
+            "/api/flow/teacher/workspace/projects/" + projectCode + "/members/" + memberId + "/evaluation",
+            teacherToken,
+            Map.of("teacherAdvice", "Strong delivery and thoughtful final reflection.")
+        ));
+
+        JsonNode advisedWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode advisedProject = findWorkspaceProjectByProjectCode(advisedWorkspace.path("data").path("activeProjects"), projectCode);
+        JsonNode teacherEvaluation = advisedProject.path("evaluation");
+        assertThat(teacherEvaluation.path("teacherEvaluated").asBoolean()).isTrue();
+        assertThat(teacherEvaluation.path("teacherAdvice").asText()).isEqualTo("Strong delivery and thoughtful final reflection.");
 
         JsonNode projectDetail = getJson("/api/flow/student/projects/" + projectCode, studentToken);
         assertThat(projectDetail.path("data").path("outcomePublished").asBoolean()).isFalse();
@@ -316,6 +337,11 @@ class WorkspaceOutcomeIntegrationTest {
             teacherToken,
             Map.of("publish", true)
         ));
+
+        JsonNode completedWorkspace = getJson("/api/flow/student/workspace", studentToken);
+        JsonNode completedProject = findWorkspaceProjectByProjectCode(completedWorkspace.path("data").path("activeProjects"), projectCode);
+        assertThat(completedProject.path("projectStatus").asText()).isEqualTo("COMPLETED");
+        assertThat(completedProject.path("closure").path("closureStatus").asText()).isEqualTo("COMPLETED");
         assertBusinessSuccess(postJson(
             "/api/flow/student/workspace/projects/" + projectCode + "/evaluation",
             studentToken,
