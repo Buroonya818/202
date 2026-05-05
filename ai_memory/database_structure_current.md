@@ -2,7 +2,7 @@
 
 Last verified: 2026-05-05
 
-This file captures the current backend database shape after Pass 8 of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
+This file captures the current backend database shape after the Pass 9 final audit of the application/profile clarity work. It is an agent handoff map, not a generated schema dump. If this conflicts with active Java entities or the H2 database, trust code and re-check the database.
 
 ## Sources Of Truth
 
@@ -13,6 +13,17 @@ This file captures the current backend database shape after Pass 8 of the applic
 - Config: `backend/src/main/resources/application.yml`
 
 Root `database.md` and `database_schema.md` are historical references. They are not authoritative for the current table set, constraints, or status semantics.
+
+## Final Application/Profile Clarity Audit
+
+The 2026-05-05 Pass 9 source audit re-read the active entity/repository set and searched active backend/frontend source for retired profile/application fields.
+
+- `Application` now contains only application identity, round, status, timing, project/student/teacher links, and audit/version fields. Submission, interview, offer, and withdrawal lifecycle data live in the extension entities below.
+- `Student` has `resumeMetadata` only; old `resumeLinks` storage is absent from the entity. `Teacher` has no duplicate email/phone fields; contact data lives in `Account`.
+- `waitingRank` / `waiting_rank` and `resumeLinks` / `resume_links` remain only in `LegacySchemaPatch` old-column drops/backfills and negative regression tests.
+- `secondRoundApplication` remains only as a derived JSON compatibility field in DTO/frontend paths. There is no active persisted boolean, and old `second_round_application` appears only in `LegacySchemaPatch` migration logic.
+- `selectedResumeUrl`, `selectedResumeLabel`, interview fields, `offerExpireAt`, and `withdrawnAt` are absent from `Application`; they live in `ApplicationSubmission`, `ApplicationInterview`, `ApplicationOffer`, or `ApplicationWithdrawal` respectively, plus DTO/frontend compatibility names.
+- `Application.note` is retired. The remaining `note` matches in active source are either old-column migration logic in `LegacySchemaPatch` or unrelated UI wording/classes.
 
 ## Runtime Database Settings
 
