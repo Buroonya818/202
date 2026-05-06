@@ -1,8 +1,8 @@
 <template>
   <section>
     <section class="page-title">
-      <h2>个人资料设置</h2>
-      <p>请先完善必填信息，再开始新的项目申请。</p>
+      <h2>Profile</h2>
+      <p>Complete the required profile fields before submitting project applications.</p>
     </section>
 
     <section class="profile-vertical-layout" style="display: flex; flex-direction: column; gap: 24px; padding-bottom: 100px;">
@@ -17,16 +17,16 @@
           <div class="profile-summary">
             <h3>{{ profileForm.name || userStore.username || 'Student User' }}</h3>
             <p>{{ text(profileForm.major) || 'Student Profile' }}</p>
-            <span class="student-id">学号：{{ profileForm.studentNo || '未填写' }}</span>
+            <span class="student-id">Student ID: {{ profileForm.studentNo || 'Not provided' }}</span>
           </div>
           <div class="photo-actions">
-            <button class="secondary-btn" @click="triggerAvatarUpload">编辑头像</button>
+            <button class="secondary-btn" @click="triggerAvatarUpload">Edit Photo</button>
             <input ref="avatarInputRef" type="file" accept="image/*" style="display: none;" @change="handleAvatarChange">
           </div>
         </div>
         <div class="progress-section">
           <div class="progress-header">
-            <span>基本信息完整度</span>
+            <span>Profile Completion</span>
             <strong>{{ fullProfileCompletionPercent(profileForm) }}%</strong>
           </div>
           <div class="progress-bar">
@@ -37,47 +37,48 @@
 
       <div class="form-panel large-panel" style="width: 100%;">
         <div class="panel-header">
-          <h3>基本信息</h3>
+          <h3>Personal Details</h3>
         </div>
         <div class="form-grid-inner">
           <div class="form-group">
-            <label>学生姓名 *</label>
+            <label>Full Name *</label>
             <input v-model="profileForm.name" type="text">
-            <p v-if="errors.name" class="field-error">此字段为必填项</p>
+            <p v-if="errors.name" class="field-error">This field is required.</p>
           </div>
           <div class="form-group">
-            <label>学号 *</label>
+            <label>Student ID *</label>
             <input v-model="profileForm.studentNo" type="text">
-            <p v-if="errors.studentNo" class="field-error">此字段为必填项</p>
+            <p v-if="errors.studentNo" class="field-error">This field is required.</p>
           </div>
           <div class="form-group">
-            <label>电子邮件 *</label>
+            <label>Email *</label>
             <input v-model="profileForm.email" type="email">
-            <p v-if="errors.email" class="field-error">此字段为必填项</p>
+            <p v-if="errors.email" class="field-error">This field is required.</p>
+            <p v-else-if="emailInvalid" class="field-error">Enter a valid email address.</p>
           </div>
           <div class="form-group">
-            <label>电话 *</label>
+            <label>Phone *</label>
             <input v-model="profileForm.phone" type="text">
-            <p v-if="errors.phone" class="field-error">此字段为必填项</p>
-            <p v-else-if="phoneInvalid" class="field-error">电话号码格式无效</p>
+            <p v-if="errors.phone" class="field-error">This field is required.</p>
+            <p v-else-if="phoneInvalid" class="field-error">Enter a valid phone number.</p>
           </div>
           <div class="form-group">
-            <label>联系地址</label>
+            <label>Contact Address</label>
             <input v-model="profileForm.contactAddress" type="text">
-            <p v-if="addressInvalid" class="field-error">联系地址格式无效</p>
+            <p v-if="addressInvalid" class="field-error">Contact address must be at most 255 characters.</p>
           </div>
           <div class="form-group">
-            <label>院系 *</label>
+            <label>Department *</label>
             <input v-model="profileForm.department" type="text">
-            <p v-if="errors.department" class="field-error">此字段为必填项</p>
+            <p v-if="errors.department" class="field-error">This field is required.</p>
           </div>
           <div class="form-group">
-            <label>专业 *</label>
+            <label>Major *</label>
             <input v-model="profileForm.major" type="text">
-            <p v-if="errors.major" class="field-error">此字段为必填项</p>
+            <p v-if="errors.major" class="field-error">This field is required.</p>
           </div>
           <div class="form-group">
-            <label>年级 *</label>
+            <label>Grade *</label>
             <select v-model="profileForm.grade">
               <option value="" disabled>Select grade</option>
               <option value="FRESHMAN">Year 1</option>
@@ -86,18 +87,18 @@
               <option value="SENIOR">Year 4</option>
               <option value="GRADUATE">Graduate</option>
             </select>
-            <p v-if="errors.grade" class="field-error">此字段为必填项</p>
+            <p v-if="errors.grade" class="field-error">This field is required.</p>
           </div>
         </div>
       </div>
 
       <div class="form-panel large-panel" style="width: 100%;">
         <div class="panel-header">
-          <h3>个人简介</h3>
+          <h3>Profile Summary</h3>
         </div>
         <div class="form-group full-width">
           <label>Personal Statement</label>
-          <textarea v-model="profileForm.profileSummary" rows="6" placeholder="Please briefly describe your strengths and characteristics"></textarea>
+          <textarea v-model="profileForm.profileSummary" rows="6" placeholder="Briefly describe your strengths and project interests"></textarea>
         </div>
         <div class="form-group full-width" style="margin-top: 20px;">
           <label>Skills & Expertise (Max 10)</label>
@@ -129,27 +130,27 @@
       <div class="form-panel" style="width: 100%;">
         <div class="panel-header">
           <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-            <h3>文档</h3>
-            <span style="color: #8c90a8; font-size: 13px;">已上传 {{ resumeItems.length }} / 5 份简历</span>
+            <h3>Resume Library</h3>
+            <span style="color: #8c90a8; font-size: 13px;">Uploaded {{ resumeItems.length }} / 5 resumes</span>
           </div>
         </div>
 
         <input ref="resumeInputRef" type="file" accept="application/pdf,.pdf" style="display: none;" @change="handleResumeFileChange">
-        <div 
-          class="upload-box" 
+        <div
+          class="upload-box"
           :class="{ 'disabled': resumeItems.length >= 5 }"
-          style="cursor: pointer; margin-bottom: 20px;" 
+          style="cursor: pointer; margin-bottom: 20px;"
           @click="resumeItems.length < 5 && resumeInputRef?.click()"
         >
           <el-icon size="28"><UploadFilled /></el-icon>
-          <h4>上传简历</h4>
-          <p v-if="resumeItems.length < 5">仅支持 .pdf，且文件大小不超过 5MB。</p>
-          <p v-else style="color: #ff6767;">已达到上限 (最多 5 份)</p>
+          <h4>Upload Resume</h4>
+          <p v-if="resumeItems.length < 5">PDF only. Maximum file size is 5 MB.</p>
+          <p v-else style="color: #ff6767;">Upload limit reached. Maximum 5 resumes.</p>
         </div>
 
         <div v-if="uploading" class="upload-progress-box">
           <div class="progress-header">
-            <span>上传进度</span>
+            <span>Upload Progress</span>
             <strong>{{ uploadProgress }}%</strong>
           </div>
           <div class="progress-bar">
@@ -162,14 +163,14 @@
             <div style="flex: 1;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <h4>{{ resume.name }}</h4>
-                <el-tag v-if="resume.isDefault" size="small" type="primary">默认</el-tag>
+                <el-tag v-if="resume.isDefault" size="small" type="primary">Default</el-tag>
               </div>
-              <p>上传日期：{{ resume.date }}</p>
+              <p>Uploaded: {{ resume.date }}</p>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">
-              <a class="text-btn" :href="resume.url" target="_blank" rel="noreferrer">预览</a>
-              <button v-if="!resume.isDefault" class="text-btn action-link" @click="setResumeDefault(resume.id)">设为默认</button>
-              <button class="text-btn delete-link" style="color: #ef4444;" @click="deleteResume(resume.id)">删除</button>
+              <a class="text-btn" :href="resume.url" target="_blank" rel="noreferrer">Preview</a>
+              <button v-if="!resume.isDefault" class="text-btn action-link" @click="setResumeDefault(resume.id)">Make Default</button>
+              <button class="text-btn delete-link" style="color: #ef4444;" @click="deleteResume(resume.id)">Delete</button>
             </div>
           </div>
         </div>
@@ -177,8 +178,8 @@
     </section>
 
     <div class="bottom-action-bar">
-      <button class="ghost-btn" style="width:160px; height: 44px; border-radius: 12px; border: none; font-weight: bold; color: #555; background: #f2f2f7;" @click="resetProfileForm">取消</button>
-      <button class="primary-btn" style="width:160px; height: 44px; border-radius: 12px;" :disabled="saveDisabled" @click="saveProfile">保存</button>
+      <button class="ghost-btn" style="width:160px; height: 44px; border-radius: 12px; border: none; font-weight: bold; color: #555; background: #f2f2f7;" @click="resetProfileForm">Cancel</button>
+      <button class="primary-btn" style="width:160px; height: 44px; border-radius: 12px;" :disabled="saveDisabled" @click="saveProfile">Save</button>
     </div>
 
     <el-dialog v-model="cropDialogVisible" width="520px" title="Crop Avatar">
@@ -198,14 +199,16 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 import api from '@/lib/api'
 import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
-import { shouldSyncProfileFormAfterDocumentMutation } from './studentProfileFormState'
+import { shouldDisableProfileSave, shouldSyncProfileFormAfterDocumentMutation } from './studentProfileFormState'
 
+const router = useRouter()
 const userStore = useUserStore()
 const { dashboard, fetchDashboard, text, fullProfileCompletionPercent } = useStudentDashboard()
 
@@ -232,6 +235,7 @@ const cropSource = ref('')
 const cropPreview = ref('')
 const uploadProgress = ref(0)
 const uploading = ref(false)
+const saving = ref(false)
 const newSkill = ref('')
 
 const hasCustomAvatar = computed(() => !!(profileForm.avatarUrl || dashboard.value.student?.avatarUrl || userStore.avatarUrl))
@@ -240,7 +244,7 @@ const phoneInvalid = computed(() => !!profileForm.phone && !/^\+?[0-9\-()\s]{7,2
 const emailInvalid = computed(() => !!profileForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.email))
 const addressInvalid = computed(() => !!profileForm.contactAddress && profileForm.contactAddress.length > 255)
 const changed = computed(() => JSON.stringify(profileForm) !== initialProfile.value)
-const saveDisabled = computed(() => phoneInvalid.value || emailInvalid.value || addressInvalid.value)
+const saveDisabled = computed(() => shouldDisableProfileSave({ saving: saving.value }))
 
 function resetErrors() {
   errors.name = false
@@ -304,9 +308,8 @@ function cancelCrop() {
 async function confirmCrop() {
   try {
     const croppedDataUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
-    // Convert dataUrl to Blob
-    const response_blob = await fetch(croppedDataUrl)
-    const blob = await response_blob.blob()
+    const responseBlob = await fetch(croppedDataUrl)
+    const blob = await responseBlob.blob()
     const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' })
 
     const formData = new FormData()
@@ -321,7 +324,7 @@ async function confirmCrop() {
     profileForm.avatarUrl = data.avatarUrl
     profileForm.removeAvatar = false
     cropDialogVisible.value = false
-    ElMessage.success('Avatar updated successfully')
+    ElMessage.success('Avatar updated successfully.')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Avatar upload failed.')
   }
@@ -333,9 +336,9 @@ async function setResumeDefault(resumeId) {
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
     syncProfileFormAfterDocumentMutation()
-    ElMessage.success('Default resume updated')
+    ElMessage.success('Default resume updated.')
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to set default resume')
+    ElMessage.error(error.response?.data?.message || 'Failed to set default resume.')
   }
 }
 
@@ -345,9 +348,9 @@ async function deleteResume(resumeId) {
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
     syncProfileFormAfterDocumentMutation()
-    ElMessage.success('Resume deleted')
+    ElMessage.success('Resume deleted.')
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to delete resume')
+    ElMessage.error(error.response?.data?.message || 'Failed to delete resume.')
   }
 }
 
@@ -390,17 +393,17 @@ async function handleResumeFileChange(event) {
   const file = event.target?.files?.[0]
   if (!file) return
   if (resumeItems.value.length >= 5) {
-    ElMessage.warning('Maximum 5 resumes allowed')
+    ElMessage.warning('Maximum 5 resumes allowed.')
     event.target.value = ''
     return
   }
   if (!file.name.toLowerCase().endsWith('.pdf')) {
-    ElMessage.error('仅支持上传 PDF 文件')
+    ElMessage.error('Only PDF files are supported.')
     event.target.value = ''
     return
   }
   if (file.size > 5 * 1024 * 1024) {
-    ElMessage.error('文件大小超过5MB限制')
+    ElMessage.error('File size must be 5 MB or less.')
     event.target.value = ''
     return
   }
@@ -420,9 +423,9 @@ async function handleResumeFileChange(event) {
     userStore.setUserInfo(response.data?.data || {})
     await fetchDashboard()
     syncProfileFormAfterDocumentMutation()
-    ElMessage.success('简历上传成功')
+    ElMessage.success('Resume uploaded successfully.')
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '简历上传失败')
+    ElMessage.error(error.response?.data?.message || 'Resume upload failed.')
   } finally {
     uploading.value = false
     if (event.target) event.target.value = ''
@@ -430,12 +433,28 @@ async function handleResumeFileChange(event) {
 }
 
 async function saveProfile() {
-  if (!validateRequired()) return
-  if (phoneInvalid.value || emailInvalid.value || addressInvalid.value) return
+  if (saving.value) return
+  if (!validateRequired()) {
+    ElMessage.warning('Please complete all required profile fields.')
+    return
+  }
+  if (phoneInvalid.value) {
+    ElMessage.warning('Please enter a valid phone number.')
+    return
+  }
+  if (emailInvalid.value) {
+    ElMessage.warning('Please enter a valid email address.')
+    return
+  }
+  if (addressInvalid.value) {
+    ElMessage.warning('Contact address must be at most 255 characters.')
+    return
+  }
   if (!changed.value) {
     ElMessage.warning('No changes detected.')
     return
   }
+  saving.value = true
   try {
     const response = await api.post('/auth/profile', {
       name: profileForm.name.trim(),
@@ -453,16 +472,16 @@ async function saveProfile() {
     })
     const data = response.data?.data || {}
     userStore.setUserInfo(data)
-    ElMessage.success('Information saved successfully')
+    ElMessage.success('Profile saved successfully.')
     await fetchDashboard()
     syncProfileForm()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Profile update failed.')
+  } finally {
+    saving.value = false
   }
 }
 
-import { useRouter } from 'vue-router'
-const router = useRouter()
 function resetProfileForm() {
   router.push('/student/dashboard')
 }

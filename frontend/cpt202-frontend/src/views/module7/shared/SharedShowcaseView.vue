@@ -2,22 +2,14 @@
     <section class="showcase-page">
         <section class="page-title plain-title">
             <h2>Past Showcase</h2>
-            <p>
-                {{ isChinese
-                    ? '查看往届项目成果、优秀作品与项目详情。'
-                    : 'Browse past projects, outstanding works, and project details.' }}
-            </p>
+            <p>Browse past projects, outstanding work, and project details.</p>
         </section>
 
         <section class="timeline-section">
             <div class="timeline-top">
                 <div class="timeline-heading">
-                    <h3>{{ isChinese ? '年份时间轴' : 'Year Timeline' }}</h3>
-                    <p>
-                        {{ isChinese
-                            ? '点击年份节点切换项目展示，或直接输入具体年份。'
-                            : 'Click a year on the timeline or search by a specific year.' }}
-                    </p>
+                    <h3>Year Timeline</h3>
+                    <p>Click a year on the timeline or search by keyword.</p>
                 </div>
 
                 <div class="year-search-box">
@@ -31,7 +23,7 @@
                     <input
                         v-model="keywordQuery"
                         type="text"
-                        :placeholder="isChinese ? '输入关键字搜索...' : 'Search keywords...'"
+                        placeholder="Search keywords..."
                         @keyup.enter="fetchShowcase"
                     >
 
@@ -39,9 +31,10 @@
                         v-if="keywordQuery"
                         class="year-clear-btn"
                         type="button"
+                        aria-label="Clear search"
                         @click="keywordQuery = ''; fetchShowcase()"
                     >
-                        ×
+                        x
                     </button>
                 </div>
             </div>
@@ -55,7 +48,7 @@
                     @click="selectedYear = 'all'; fetchShowcase()"
                 >
                     <span class="dot"></span>
-                    <span class="year-text">{{ isChinese ? '全部' : 'All' }}</span>
+                    <span class="year-text">All</span>
                 </button>
 
                 <button
@@ -75,21 +68,21 @@
             <div class="toolbar-left">
                 <label class="checkbox-row">
                     <input v-model="showExcellentOnly" type="checkbox">
-                    <span>{{ isChinese ? '仅看优秀作品' : 'Outstanding only' }}</span>
+                    <span>Outstanding only</span>
                 </label>
 
                 <label class="checkbox-row">
                     <input v-model="showLikedOnly" type="checkbox">
-                    <span>{{ isChinese ? '仅看已喜欢作品' : 'Liked only' }}</span>
+                    <span>Liked only</span>
                 </label>
             </div>
 
             <div class="toolbar-right">
-                <label for="sortSelect">{{ isChinese ? '排序方式' : 'Sort by' }}</label>
+                <label for="sortSelect">Sort by</label>
                 <select id="sortSelect" v-model="sortBy">
-                    <option value="likes">{{ isChinese ? '按点赞数' : 'By likes' }}</option>
-                    <option value="year">{{ isChinese ? '按年份' : 'By year' }}</option>
-                    <option value="title">{{ isChinese ? '按标题' : 'By title' }}</option>
+                    <option value="likes">Likes</option>
+                    <option value="year">Year</option>
+                    <option value="title">Title</option>
                 </select>
             </div>
         </section>
@@ -104,10 +97,7 @@
                     <iframe v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&navpanes=0&scrollbar=0&view=Fit'" class="card-cover pdf-cover" scrolling="no" frameborder="0" style="pointer-events: none; border: none;"></iframe>
                     <img v-else :src="project.cover" :alt="project.title" class="card-cover">
 
-                    <span v-if="project.isExcellent" class="excellent-badge">
-                        {{ isChinese ? '优秀作品' : 'Top 5%' }}
-                    </span>
-
+                    <span v-if="project.isExcellent" class="excellent-badge">Top 5%</span>
                     <span class="year-badge">{{ project.year }}</span>
                 </div>
 
@@ -115,7 +105,7 @@
                     <div class="card-top">
                         <div class="title-block">
                             <h4>{{ project.title }}</h4>
-                            <p>{{ project.department }} · {{ project.supervisor }}</p>
+                            <p>{{ project.department }} | {{ project.supervisor }}</p>
                         </div>
 
                         <button
@@ -146,12 +136,12 @@
                     </div>
 
                     <div class="team-row">
-                        <span class="team-label">{{ isChinese ? '团队成员' : 'Team' }}</span>
+                        <span class="team-label">Team</span>
                         <span class="team-value">{{ project.team.join(', ') }}</span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="secondary-btn" style="flex:1;" @click="goDetail(project.projectCode)">查看详情</button>
+                        <button class="secondary-btn" style="flex:1;" @click="goDetail(project.projectCode)">View Details</button>
                     </div>
                 </div>
             </article>
@@ -180,7 +170,6 @@ import api from '@/lib/api'
 const router = useRouter()
 const userStore = useUserStore()
 
-const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const selectedYear = ref('all')
 const keywordQuery = ref('')
 const showExcellentOnly = ref(false)
@@ -220,13 +209,13 @@ async function fetchShowcase() {
                 year: selectedYear.value === 'all' ? null : selectedYear.value
             }
         })
-        const data = unwrapResult(response, isChinese.value ? '加载优秀作品失败。' : 'Failed to load showcase projects.')
+        const data = unwrapResult(response, 'Failed to load showcase projects.')
         projects.value = (data?.projects || []).map(normalizeProject)
         yearOptions.value = data?.availableYears || []
         currentPage.value = 1
     } catch (e) {
         console.error('Failed to fetch showcase projects', e)
-        ElMessage.error(e.response?.data?.message || e.message || (isChinese.value ? '加载优秀作品失败。' : 'Failed to load showcase projects.'))
+        ElMessage.error(e.response?.data?.message || e.message || 'Failed to load showcase projects.')
     }
 }
 
@@ -277,11 +266,11 @@ async function toggleLike(project) {
         const response = previousLiked
             ? await api.delete(`/flow/showcase/${project.projectCode}/like`)
             : await api.post(`/flow/showcase/${project.projectCode}/like`)
-        unwrapResult(response, isChinese.value ? '点赞更新失败。' : 'Failed to update like status.')
+        unwrapResult(response, 'Failed to update like status.')
     } catch (error) {
         target.liked = previousLiked
         target.likes = previousLikes
-        ElMessage.error(error.response?.data?.message || error.message || (isChinese.value ? '点赞更新失败。' : 'Failed to update like status.'))
+        ElMessage.error(error.response?.data?.message || error.message || 'Failed to update like status.')
     } finally {
         likeSubmittingMap[project.projectCode] = false
     }

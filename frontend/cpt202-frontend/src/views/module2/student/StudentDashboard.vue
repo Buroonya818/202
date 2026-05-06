@@ -32,13 +32,13 @@
           <el-dropdown trigger="click">
             <div class="profile-box" style="cursor: pointer;">
               <img :src="avatarSrc" alt="avatar">
-              <span>{{ userStore.name || userStore.username || 'Hong Xiao' }}</span>
+              <span>{{ userStore.name || userStore.username || 'Student' }}</span>
               <el-icon><ArrowDown /></el-icon>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="router.push('/student/profile')"> Profile Settings </el-dropdown-item>
-                <el-dropdown-item divided @click="logout" style="color: #ff6767; font-weight: bold;"> Logout </el-dropdown-item>
+                <el-dropdown-item @click="router.push('/student/profile')">Profile</el-dropdown-item>
+                <el-dropdown-item divided @click="logout" style="color: #ff6767; font-weight: bold;">Logout</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -49,7 +49,7 @@
     </main>
 
     <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
-    <FlowNotificationDrawer v-model="drawerVisible" :items="studentNotifications" title="学生通知中心" />
+    <FlowNotificationDrawer v-model="drawerVisible" :items="studentNotifications" title="Student Notification Center" />
   </div>
 </template>
 
@@ -62,9 +62,7 @@ import {
   Document,
   Files,
   Grid,
-  QuestionFilled,
   Search,
-  Setting,
   Star,
   User
 } from '@element-plus/icons-vue'
@@ -83,16 +81,14 @@ const drawerVisible = ref(false)
 const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
 const { studentNotifications, studentUnread, fetchStudentNotifications, markSeen, markNoticeAcknowledged } = useFlowNotifications()
 
-const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const avatarSrc = computed(() => resolveAvatarUrl(userStore.avatarUrl, DEFAULT_STUDENT_AVATAR))
 const menuItems = computed(() => [
-  { label: isChinese.value ? '总览' : 'Dashboard', path: '/student/dashboard', icon: Grid },
-  { label: isChinese.value ? '项目大厅' : 'Browse Projects', path: '/student/hall', icon: Search },
-  { label: isChinese.value ? '我的申请' : 'My Applications', path: '/student/tracker', icon: Files },
-  { label: isChinese.value ? '我的在研' : 'Workspace', path: '/student/workspace', icon: Document },
-  { label: isChinese.value ? '优秀作品' : 'Past Showcase', path: '/student/showcase', icon: Star },
-  { label: isChinese.value ? '个人资料' : 'Profile', path: '/student/profile', icon: User },
-  { label: isChinese.value ? '设置' : 'Settings', path: '/student/settings', icon: Setting }
+  { label: 'Dashboard', path: '/student/dashboard', icon: Grid },
+  { label: 'Browse Projects', path: '/student/hall', icon: Search },
+  { label: 'My Applications', path: '/student/tracker', icon: Files },
+  { label: 'Workspace', path: '/student/workspace', icon: Document },
+  { label: 'Past Showcase', path: '/student/showcase', icon: Star },
+  { label: 'Profile', path: '/student/profile', icon: User }
 ])
 
 let timerId = null

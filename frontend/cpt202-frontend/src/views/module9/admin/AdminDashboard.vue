@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Connection, Document, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
@@ -53,17 +53,15 @@ const router = useRouter()
 const userStore = useUserStore()
 const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
 
-const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
-const menuItems = computed(() => [
-  { label: isChinese.value ? '总览' : 'Overview', path: '/admin/overview', icon: Setting },
-  { label: isChinese.value ? '账号管理' : 'Accounts', path: '/admin/accounts', icon: UserFilled },
-  { label: isChinese.value ? '二轮征集' : 'Second Round', path: '/admin/second-round', icon: SwitchButton },
-  { label: isChinese.value ? '盲审设置' : 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
-  { label: isChinese.value ? '项目问答' : 'Project Q&A', path: '/admin/qa-moderation', icon: Connection },
-  { label: isChinese.value ? '推荐策略' : 'Recommendation', path: '/admin/recommendation', icon: Promotion },
-  { label: isChinese.value ? '全局日志' : 'Operation Logs', path: '/admin/logs', icon: Document },
-  { label: isChinese.value ? '设置' : 'Settings', path: '/admin/settings', icon: Setting }
-])
+const menuItems = [
+  { label: 'Overview', path: '/admin/overview', icon: Setting },
+  { label: 'Accounts', path: '/admin/accounts', icon: UserFilled },
+  { label: 'Supplementary Round', path: '/admin/second-round', icon: SwitchButton },
+  { label: 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
+  { label: 'Project Q&A', path: '/admin/qa-moderation', icon: Connection },
+  { label: 'Recommendation', path: '/admin/recommendation', icon: Promotion },
+  { label: 'Operation Logs', path: '/admin/logs', icon: Document }
+]
 
 let timerId = null
 

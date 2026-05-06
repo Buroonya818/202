@@ -751,8 +751,20 @@ class ApplicationInterviewFlowFixIntegrationTest {
         JsonNode sunTeacherDashboard = getJson("/api/flow/teacher/dashboard", sunTeacherToken);
         JsonNode wangTeacherDashboard = getJson("/api/flow/teacher/dashboard", wangTeacherToken);
 
-        assertThat(extractApplicationIds(sunTeacherDashboard.path("data").path("applications"))).doesNotContain(sunApplicationId);
-        assertThat(extractApplicationIds(wangTeacherDashboard.path("data").path("applications"))).doesNotContain(wangApplicationId);
+        JsonNode acceptedTeacherApplication = findApplicationById(
+            sunTeacherDashboard.path("data").path("applications"),
+            sunApplicationId
+        );
+        assertThat(acceptedTeacherApplication.path("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(acceptedTeacherApplication.path("visibleInProcessingList").asBoolean()).isFalse();
+        assertThat(acceptedTeacherApplication.path("selectedResumeUrl").asText()).isEqualTo(resumeUrl);
+
+        JsonNode rejectedTeacherApplication = findApplicationById(
+            wangTeacherDashboard.path("data").path("applications"),
+            wangApplicationId
+        );
+        assertThat(rejectedTeacherApplication.path("status").asText()).isEqualTo("REJECTED");
+        assertThat(rejectedTeacherApplication.path("visibleInProcessingList").asBoolean()).isFalse();
 
         JsonNode illegalRejectResult = postJson(
             "/api/flow/teacher/offers",

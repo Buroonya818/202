@@ -2,9 +2,9 @@
   <section>
     <el-alert
       v-if="hasAcceptedOffer()"
-      title="你已确认接受一个 Offer"
+      title="You have accepted an offer"
       type="success"
-      description="你当前已经完成录取确认，不能再继续申请其他项目；其余未结束申请会自动关闭。这里会继续展示你的面试与 Offer 结果。"
+      description="Your admission is confirmed. New applications are locked, and unfinished applications are closed automatically."
       show-icon
       :closable="false"
       class="accepted-offer-banner"
@@ -12,29 +12,29 @@
 
     <section class="overview-grid">
       <div class="stat-card soft-peach">
-        <h3>面试邀请</h3>
+        <h3>Interview Invites</h3>
         <div class="stat-number">{{ interviewInvitations.length }}</div>
-        <p>{{ interviewInvitations.length }} 个面试待回复</p>
+        <p>{{ interviewInvitations.length }} invite(s) waiting for your response</p>
       </div>
       <div class="stat-card soft-blue">
-        <h3>已确认面试</h3>
+        <h3>Scheduled Interviews</h3>
         <div class="stat-number">{{ scheduledInterviews.length }}</div>
-        <p>已确认的面试安排</p>
+        <p>Confirmed interview arrangements</p>
       </div>
       <div class="stat-card soft-purple">
-        <h3>收到 Offer</h3>
+        <h3>Offers</h3>
         <div class="stat-number">{{ offers.length }}</div>
-        <p>{{ offers.length }} 个 Offer 等待处理</p>
+        <p>{{ offers.length }} offer(s) waiting for a decision</p>
       </div>
       <div class="activity-card">
-        <h3>状态概览</h3>
+        <h3>Status Summary</h3>
         <div class="activity-body">
-          <p><strong>待回复面试：</strong> {{ interviewInvitations.length }}</p>
-          <p><strong>已确认面试：</strong> {{ scheduledInterviews.length }}</p>
-          <p><strong>待处理 Offer：</strong> {{ offers.length }}</p>
-          <p><strong>已结束：</strong> {{ terminalResults.length }}</p>
+          <p><strong>Interview invites:</strong> {{ interviewInvitations.length }}</p>
+          <p><strong>Scheduled interviews:</strong> {{ scheduledInterviews.length }}</p>
+          <p><strong>Pending offers:</strong> {{ offers.length }}</p>
+          <p><strong>Closed records:</strong> {{ terminalResults.length }}</p>
         </div>
-        <button class="primary-btn" @click="fetchDashboard">刷新时间线</button>
+        <button class="primary-btn" @click="fetchDashboard">Refresh</button>
       </div>
     </section>
 
@@ -48,7 +48,12 @@
         </div>
 
         <div class="interview-list">
-          <div v-for="application in interviewCards" :key="application.applicationId" class="interview-card" :class="{ 'highlight-card': canRespondInterview(application) }">
+          <div
+            v-for="application in interviewCards"
+            :key="application.applicationId"
+            class="interview-card"
+            :class="{ 'highlight-card': canRespondInterview(application) }"
+          >
             <div class="card-top-row">
               <div>
                 <span v-if="canRespondInterview(application)" class="badge">Action Required</span>
@@ -133,7 +138,12 @@
         </div>
 
         <div class="offer-list">
-          <div v-for="application in offerCards" :key="application.applicationId" class="offer-card" :class="{ 'offer-highlight': isOfferPending(application) }">
+          <div
+            v-for="application in offerCards"
+            :key="application.applicationId"
+            class="offer-card"
+            :class="{ 'offer-highlight': isOfferPending(application) }"
+          >
             <div class="card-top-row">
               <div>
                 <span v-if="isOfferPending(application)" class="offer-badge">Offer Received</span>
@@ -151,7 +161,7 @@
 
             <div class="detail-grid">
               <div class="detail-item">
-                <span class="detail-label">Offer Date</span>
+                <span class="detail-label">Submitted</span>
                 <strong>{{ formatDateTime(application.applyTime) }}</strong>
               </div>
               <div class="detail-item">
@@ -181,8 +191,8 @@
     <section v-if="(dashboard.delegatedReviews || []).length" class="panel">
       <div class="panel-header">
         <div>
-          <h3>Delegated Second-Round Review</h3>
-          <p>You have been delegated approval rights for the projects below.</p>
+          <h3>Delegated Supplementary Review</h3>
+          <p>You have approval rights for the projects below.</p>
         </div>
       </div>
 
@@ -204,7 +214,7 @@
               <p>{{ application.coverLetter || 'No motivation submitted.' }}</p>
               <div class="card-actions">
                 <button class="ghost-btn" @click="delegatedDecision(project.projectCode, application.applicationId, false)">Reject</button>
-                <button class="primary-btn" @click="delegatedDecision(project.projectCode, application.applicationId, true)">Issue final offer</button>
+                <button class="primary-btn" @click="delegatedDecision(project.projectCode, application.applicationId, true)">Issue Offer</button>
               </div>
             </div>
           </div>
@@ -329,7 +339,7 @@ function isOfflineInterview(application) {
 
 function interviewModeText(application) {
   if (!application?.interviewMode) {
-    return canRespondInterview(application) ? '待确认形式' : '待教师确认'
+    return canRespondInterview(application) ? 'Pending choice' : 'Pending teacher confirmation'
   }
   return isOfflineInterview(application) ? 'Offline' : 'Online'
 }
@@ -364,12 +374,12 @@ function offerCardDescription(application) {
     return 'You have received an offer for this project. Please confirm before the deadline.'
   }
   if (phase === 'INTERVIEW_DECLINED') {
-    return 'You declined the interview invitation. The application remains visible here for workflow tracking.'
+    return 'You declined the interview invitation. The application remains visible here for tracking.'
   }
   if (phase === 'WITHDRAWN') {
     return withdrawnDisplayDescription(application)
   }
-  return 'This application has reached a terminal decision.'
+  return 'This application has reached a final decision.'
 }
 
 async function respondInterview(applicationId, accepted, selectedSlot) {

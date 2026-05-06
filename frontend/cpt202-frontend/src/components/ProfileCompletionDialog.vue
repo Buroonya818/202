@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="完善个人信息"
+    title="Complete Your Profile"
     width="500px"
     :close-on-click-modal="false"
     :close-on-press-escape="false"
@@ -11,8 +11,8 @@
   >
     <div class="dialog-intro">
       <el-icon class="welcome-icon" color="#2563eb" size="40"><UserFilled /></el-icon>
-      <h3>欢迎来到项目双选平台</h3>
-      <p>为了让系统正确展示你的身份信息，请先完善基础资料。</p>
+      <h3>Welcome to Projex</h3>
+      <p>Complete the required details so the system can show the right profile information across applications and project pages.</p>
     </div>
 
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="completion-form">
@@ -80,7 +80,7 @@ watch(
   () => visible.value,
   (next) => {
     if (next) {
-      form.name = '' // PBI-A003: name 不再预填充 username
+      form.name = ''
     }
   },
   { immediate: true }

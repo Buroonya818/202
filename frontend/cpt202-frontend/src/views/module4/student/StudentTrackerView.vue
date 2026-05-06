@@ -2,29 +2,29 @@
   <section class="tracker-hub-container" :class="{ 'clearing-mode': isSecondRoundMode() }">
     <el-alert
       v-if="isSecondRoundMode()"
-      title="征集志愿已开启"
+      title="Supplementary Round is open"
       type="warning"
-      description="当前申请页已切换为征集志愿模式。征集志愿阶段仅允许提交 1 个项目，请及时处理现有记录。"
+      description="My Applications now uses supplementary rules. You can submit only one project in this round."
       show-icon
       :closable="false"
       class="phase-banner"
     />
 
     <section class="page-title">
-      <h2>我的申请</h2>
-      <p>统一查看收藏、申请、面试和录取进度，并根据当前模式处理后续动作。</p>
+      <h2>My Applications</h2>
+      <p>Track applications, interviews, offers, and saved projects from one workspace.</p>
     </section>
 
     <div class="hub-tabs-wrapper">
       <div class="hub-tabs">
         <button class="tab-btn" :class="{ active: activeTab === 'tracker' }" @click="activeTab = 'tracker'">
-          申请追踪
+          Applications
         </button>
         <button class="tab-btn" :class="{ active: activeTab === 'favorites' }" @click="activeTab = 'favorites'">
-          我的收藏
+          Favorites
         </button>
         <button class="tab-btn" :class="{ active: activeTab === 'offer' }" @click="activeTab = 'offer'">
-          面试与录取
+          Interviews & Offers
         </button>
       </div>
     </div>
@@ -33,32 +33,32 @@
       <div v-if="activeTab === 'tracker'" key="tracker" class="tab-content-area">
         <section class="overview-grid">
           <div class="stat-card soft-peach">
-            <h3>申请位占用</h3>
+            <h3>Slots Used</h3>
             <div class="stat-number">{{ applicationUsage }}</div>
             <p>{{ remainingText }}</p>
           </div>
 
           <div class="stat-card soft-blue">
-            <h3>待回覆面试</h3>
+            <h3>Interview Invites</h3>
             <div class="stat-number">{{ interviewCount }}</div>
-            <p>{{ interviewCount }} 个邀请等待你的处理</p>
+            <p>{{ interviewCount }} invitation(s) need a response</p>
           </div>
 
           <div class="stat-card soft-purple">
-            <h3>待处理录取</h3>
+            <h3>Pending Offers</h3>
             <div class="stat-number">{{ waitingCount }}</div>
-            <p>请在截止前确认或放弃录取</p>
+            <p>Respond before the offer deadline</p>
           </div>
 
           <div class="activity-card">
-            <h3>申请概览</h3>
+            <h3>Application Summary</h3>
             <div class="activity-body">
-              <p><strong>待审核：</strong> {{ submittedCount }}</p>
-              <p><strong>待面试：</strong> {{ interviewCount }}</p>
-              <p><strong>待确认 Offer：</strong> {{ waitingCount }}</p>
-              <p><strong>已接受：</strong> {{ acceptedCount }}</p>
+              <p><strong>Submitted:</strong> {{ submittedCount }}</p>
+              <p><strong>Interviews:</strong> {{ interviewCount }}</p>
+              <p><strong>Offers:</strong> {{ waitingCount }}</p>
+              <p><strong>Accepted:</strong> {{ acceptedCount }}</p>
             </div>
-            <button class="primary-btn" @click="activeTab = 'offer'">查看时间线</button>
+            <button class="primary-btn" @click="activeTab = 'offer'">View Timeline</button>
           </div>
         </section>
 
@@ -116,7 +116,7 @@
             </div>
 
             <div v-else class="empty-updates">
-              暂无最近动态。
+              No recent updates yet.
             </div>
           </div>
         </section>
@@ -145,7 +145,6 @@ const {
   fetchApplications,
   text,
   applicationPhase,
-  phaseText,
   applicationDisplayText,
   withdrawnDisplayDescription,
   phaseClass,
@@ -190,12 +189,12 @@ const applicationUsage = computed(() => {
 
 const remainingText = computed(() => {
   if (hasAcceptedOffer()) {
-    return '你已接受录取，新的申请入口已锁定。'
+    return 'You accepted an offer, so new applications are locked.'
   }
   if (isSecondRoundMode()) {
-    return `征集志愿阶段剩余 ${remainingSlots()} 个名额。`
+    return `${remainingSlots()} supplementary slot(s) remaining.`
   }
-  return `普通轮次剩余 ${remainingSlots()} 个申请位。`
+  return `${remainingSlots()} normal application slot(s) remaining.`
 })
 
 function applicationDetail(application) {
@@ -239,20 +238,7 @@ async function withdrawAll() {
   }
 }
 
-async function respondInterview(application, accepted) {
-  try {
-    const response = await api.post(`/flow/student/applications/${application.applicationId}/interview-response`, {
-      accepted,
-      selectedSlot: application.interviewSlots?.[0] || null
-    })
-    ElMessage.success(response.data?.message || 'Interview response submitted.')
-    await fetchDashboard()
-  } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Interview response failed.')
-  }
-}
-
-function respondOrView(application) {
+function respondOrView() {
   activeTab.value = 'offer'
 }
 
@@ -289,6 +275,7 @@ onMounted(fetchDashboard)
   color: #8c90a8;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
 }
 
 .tab-btn:hover {

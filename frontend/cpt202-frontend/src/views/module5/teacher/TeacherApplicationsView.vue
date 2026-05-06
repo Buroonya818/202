@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <section class="page-wrap">
     <section class="capsule-rail">
       <button
@@ -37,7 +37,7 @@
       </div>
 
       <button class="view-project-link" @click="openProjectDetail">
-        View Project Detail ->
+        View Details
       </button>
     </section>
 
@@ -70,7 +70,7 @@
       </article>
 
       <article class="teacher-stat-card stat-collection">
-        <p class="stat-label">征集志愿</p>
+        <p class="stat-label">Supplementary Round</p>
         <strong class="stat-value collection-status">{{ supplementaryStatusTitle }}</strong>
         <span class="stat-desc">{{ supplementaryStatusDescription }}</span>
 
@@ -247,7 +247,7 @@ const applicantFilters = reactive({
 
 const withdrawnDisplayText = {
   STUDENT_WITHDRAWN: 'Withdrawn by student',
-  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'Closed for second round',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'Closed for supplementary round',
   WITHDRAWN_AFTER_APPROVED_EXIT: 'Exited project'
 }
 
@@ -332,9 +332,9 @@ const showSupplementaryAction = computed(() => {
 })
 
 const supplementaryActionLabel = computed(() => {
-  if (!activeProjectHasVacancy.value) return 'Project Full'
-  if (!secondRoundEnabled.value) return 'Locked until admin opens'
-  return 'Open 征集志愿'
+  if (!activeProjectHasVacancy.value) return 'Full'
+  if (!secondRoundEnabled.value) return 'Locked'
+  return 'Open Round'
 })
 
 const supplementaryStatusTitle = computed(() => {
@@ -343,22 +343,22 @@ const supplementaryStatusTitle = computed(() => {
   if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) return 'Open'
   if (activeProject.value.secondRoundRequested) return 'Requested'
   if (!secondRoundEnabled.value) return 'Locked'
-  return 'Available'
+  return 'Ready'
 })
 
 const supplementaryStatusDescription = computed(() => {
   if (!activeProject.value) return 'Select one project first.'
   if (!activeProjectHasVacancy.value) return 'This project has no remaining capacity.'
   if (activeProject.value.secondRoundRequested && secondRoundEnabled.value) {
-    return 'This project is open for 征集志愿 applications.'
+    return 'This project is open for supplementary applications.'
   }
   if (activeProject.value.secondRoundRequested) {
-    return 'This project is marked for 征集志愿 and will open after admin initialization.'
+    return 'This project will open once the admin initializes the supplementary round.'
   }
   if (!secondRoundEnabled.value) {
-    return '管理员开放征集志愿后，未招满项目才可开启征集志愿。'
+    return 'The admin must initialize the supplementary round before teachers can open underfilled projects.'
   }
-  return 'Global 征集志愿 is open. Open this underfilled project to accept 征集志愿 applications.'
+  return 'The global round is open. Open this underfilled project to accept supplementary applications.'
 })
 
 watch(filteredApplications, () => {
@@ -487,7 +487,7 @@ function isVisibleInProcessingList(application) {
 
 function openInterviewPage() {
   if (!showInterviewAction.value) {
-    ElMessage.warning('征集志愿阶段不需要面试，请直接 Offer 或 Reject。')
+    ElMessage.warning('The supplementary round does not use interviews. Please choose Offer or Reject.')
     return
   }
   if (!selectedRows.value.length) {
@@ -528,10 +528,10 @@ async function requestSecondRound() {
 
   try {
     const response = await api.post(`/flow/teacher/projects/${activeProject.value.projectCode}/second-round-request`)
-    ElMessage.success(response.data?.message || '征集志愿 opened for this project.')
+    ElMessage.success(response.data?.message || 'Supplementary Round opened for this project.')
     await fetchDashboard()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to open 征集志愿 for this project.')
+    ElMessage.error(error.response?.data?.message || 'Failed to open the supplementary round for this project.')
   }
 }
 

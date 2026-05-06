@@ -3,38 +3,37 @@
     <section class="hero-panel">
       <div class="hero-text">
         <p class="eyebrow">Teacher Dashboard</p>
-        <h2>{{ dashboard.teacher?.name || '教师工作台' }}</h2>
+        <h2>{{ dashboard.teacher?.name || 'Teacher Workspace' }}</h2>
         <p class="muted">
           {{ dashboard.teacher?.department || 'Department unavailable' }}
-          <span v-if="dashboard.teacher?.email"> · {{ dashboard.teacher?.email }}</span>
+          <span v-if="dashboard.teacher?.email"> | {{ dashboard.teacher?.email }}</span>
         </p>
       </div>
 
       <div class="hero-actions">
-        <el-button plain @click="router.push('/teacher/applications')">Review applicants</el-button>
-        <el-button plain @click="router.push('/teacher/projects')">Manage projects</el-button>
-        <el-button plain @click="router.push('/teacher/settings')">Settings</el-button>
+        <el-button plain @click="router.push('/teacher/applications')">Review Applicants</el-button>
+        <el-button plain @click="router.push('/teacher/projects')">Manage Projects</el-button>
       </div>
     </section>
 
     <section class="metric-grid">
       <article class="metric-card">
-        <span>活跃项目数</span>
+        <span>Active Projects</span>
         <strong>{{ (dashboard.projects || []).filter(p => !['COMPLETED', 'ARCHIVED'].includes(p.status)).length }}</strong>
       </article>
 
       <article class="metric-card">
-        <span>待处理申请</span>
+        <span>Pending Applications</span>
         <strong>{{ pendingApplications }}</strong>
       </article>
 
       <article class="metric-card">
-        <span>已发 Offer</span>
+        <span>Offers Sent</span>
         <strong>{{ dashboard.summary?.totalOffers || 0 }}</strong>
       </article>
 
       <article class="metric-card">
-        <span>已录取学生</span>
+        <span>Accepted Students</span>
         <strong>{{ dashboard.summary?.totalAccepted || 0 }}</strong>
       </article>
     </section>
@@ -43,8 +42,8 @@
       <article class="panel">
         <div class="panel-head">
           <div>
-            <h3>全局最近动态</h3>
-            <p>这里聚合了新申请、项目缺额和待跟进事项。</p>
+            <h3>Recent Activity</h3>
+            <p>Track new applications, project vacancies, and follow-up items.</p>
           </div>
         </div>
 
@@ -66,7 +65,7 @@
           </div>
 
           <div v-if="!timelineItems.length" class="empty-lite">
-            当前暂无动态。
+            No recent activity yet.
           </div>
         </div>
       </article>
@@ -74,8 +73,8 @@
       <article class="panel">
         <div class="panel-head">
           <div>
-            <h3>今日日程</h3>
-            <p>展示当天面试与已确认安排。</p>
+            <h3>Today's Schedule</h3>
+            <p>Confirmed interviews and meeting details for today.</p>
           </div>
         </div>
 
@@ -96,7 +95,7 @@
                 plain
                 @click="openAgendaLink(agenda.link)"
               >
-                查看会议链接
+                Open Meeting
               </el-button>
 
               <p v-else class="location-copy">{{ agenda.location }}</p>
@@ -104,7 +103,7 @@
           </div>
 
           <div v-if="!agendaItems.length" class="empty-lite">
-            今天暂无已排定事项。
+            No confirmed interviews today.
           </div>
         </div>
       </article>
@@ -113,103 +112,102 @@
 </template>
 
 <script setup>
-    import { computed, onMounted, ref } from 'vue'
-    import { useRouter } from 'vue-router'
-    import api from '@/lib/api'
-    import { deriveApplicationPhase } from '@/composables/studentFlowShared'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import api from '@/lib/api'
+import { deriveApplicationPhase } from '@/composables/studentFlowShared'
 
-    const router = useRouter()
-    const dashboard = ref({})
-    const DEMO_MODE = false
+const router = useRouter()
+const dashboard = ref({})
 
-    const pendingApplications = computed(() =>
-      (dashboard.value.applications || []).filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
-    )
+const pendingApplications = computed(() =>
+  (dashboard.value.applications || []).filter((item) => deriveApplicationPhase(item) === 'SUBMITTED').length
+)
 
-    const timelineItems = computed(() => {
-      const items = []
-      const applications = dashboard.value.applications || []
-      const projects = dashboard.value.projects || []
+const timelineItems = computed(() => {
+  const items = []
+  const applications = dashboard.value.applications || []
+  const projects = dashboard.value.projects || []
 
-      const pendingList = applications.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED')
-      if (pendingList.length) {
-        const first = pendingList[0]
-        items.push({
-          kind: 'apply',
-          title: `${first.student?.name || '匿名同学'} 等 ${pendingList.length} 名学生提交了申请`,
-          description: first.projectTitle || first.projectCode || '申请记录',
-          time: formatDate(first.applyTime),
-          actionPath: '/teacher/applications',
-          actionLabel: '查看申请'
-        })
-      }
-
-      const vacancyProject = projects.find(
-        (project) => Number(project.currentMembers || 0) < Number(project.capacity || 0)
-      )
-      if (vacancyProject) {
-        items.push({
-          kind: 'project',
-          title: `${vacancyProject.title} 仍有空缺名额`,
-          description: `当前成员 ${vacancyProject.currentMembers || 0}/${vacancyProject.capacity || 0}，可继续关注候选人或二轮管理。`,
-          time: '项目状态',
-          actionPath: '/teacher/projects',
-          actionLabel: '查看项目'
-        })
-      }
-
-      if (applications.some((item) => deriveApplicationPhase(item) === 'OFFER_SENT')) {
-        items.push({
-          kind: 'follow',
-          title: '候补名单中仍有可继续跟进的申请',
-          description: '建议在 Application 中统一查看候补学生状态，并决定是否继续安排面试或发出 Offer。',
-          time: '提醒',
-          actionPath: '/teacher/applications',
-          actionLabel: '继续处理'
-        })
-      }
-
-      return items.slice(0, 5)
+  const pendingList = applications.filter((item) => deriveApplicationPhase(item) === 'SUBMITTED')
+  if (pendingList.length) {
+    const first = pendingList[0]
+    items.push({
+      kind: 'apply',
+      title: `${first.student?.name || 'A student'} and ${Math.max(pendingList.length - 1, 0)} more submitted applications`,
+      description: first.projectTitle || first.projectCode || 'Application record',
+      time: formatDate(first.applyTime),
+      actionPath: '/teacher/applications',
+      actionLabel: 'Review'
     })
+  }
 
-    const agendaItems = computed(() => {
-      const acceptedInterviews = (dashboard.value.applications || [])
-        .filter((item) => deriveApplicationPhase(item) === 'INTERVIEW_CONFIRMED' && item.selectedInterviewSlot)
-        .slice(0, 5)
-
-      return acceptedInterviews.map((item) => ({
-        time: String(item.selectedInterviewSlot),
-        mode: item.interviewMode === 'offline' ? 'Offline' : 'Online',
-        student: item.student?.name || '匿名同学',
-        project: item.projectTitle || item.projectCode || '未命名项目',
-        link: item.interviewMode === 'offline' ? '' : (item.interviewLocationOrLink || ''),
-        location: item.interviewMode === 'offline' ? (item.interviewLocationOrLink || 'Location TBD') : ''
-      }))
+  const vacancyProject = projects.find(
+    (project) => Number(project.currentMembers || 0) < Number(project.capacity || 0)
+  )
+  if (vacancyProject) {
+    items.push({
+      kind: 'project',
+      title: `${vacancyProject.title} still has openings`,
+      description: `Current members ${vacancyProject.currentMembers || 0}/${vacancyProject.capacity || 0}. Review candidates or open the supplementary round when eligible.`,
+      time: 'Project status',
+      actionPath: '/teacher/projects',
+      actionLabel: 'View Project'
     })
+  }
 
-    function formatDate(value) {
-      if (!value) return '刚刚'
-      try {
-        return new Date(String(value).replace(' ', 'T')).toLocaleString()
-      } catch {
-        return String(value)
-      }
-    }
+  if (applications.some((item) => deriveApplicationPhase(item) === 'OFFER_SENT')) {
+    items.push({
+      kind: 'follow',
+      title: 'Offers are waiting for student responses',
+      description: 'Check the Applications page to follow up on offer decisions and candidate status.',
+      time: 'Reminder',
+      actionPath: '/teacher/applications',
+      actionLabel: 'Continue'
+    })
+  }
 
-    function openAgendaLink(link) {
-      window.open(link, '_blank')
-    }
+  return items.slice(0, 5)
+})
 
-    async function fetchDashboard() {
-      try {
-        const response = await api.get('/flow/teacher/dashboard')
-        dashboard.value = response.data?.data || {}
-      } catch {
-        dashboard.value = {}
-      }
-    }
+const agendaItems = computed(() => {
+  const acceptedInterviews = (dashboard.value.applications || [])
+    .filter((item) => deriveApplicationPhase(item) === 'INTERVIEW_CONFIRMED' && item.selectedInterviewSlot)
+    .slice(0, 5)
 
-    onMounted(fetchDashboard)
+  return acceptedInterviews.map((item) => ({
+    time: String(item.selectedInterviewSlot),
+    mode: item.interviewMode === 'offline' ? 'Offline' : 'Online',
+    student: item.student?.name || 'Student',
+    project: item.projectTitle || item.projectCode || 'Untitled project',
+    link: item.interviewMode === 'offline' ? '' : (item.interviewLocationOrLink || ''),
+    location: item.interviewMode === 'offline' ? (item.interviewLocationOrLink || 'Location TBD') : ''
+  }))
+})
+
+function formatDate(value) {
+  if (!value) return 'Just now'
+  try {
+    return new Date(String(value).replace(' ', 'T')).toLocaleString()
+  } catch {
+    return String(value)
+  }
+}
+
+function openAgendaLink(link) {
+  window.open(link, '_blank')
+}
+
+async function fetchDashboard() {
+  try {
+    const response = await api.get('/flow/teacher/dashboard')
+    dashboard.value = response.data?.data || {}
+  } catch {
+    dashboard.value = {}
+  }
+}
+
+onMounted(fetchDashboard)
 </script>
 
 <style scoped>

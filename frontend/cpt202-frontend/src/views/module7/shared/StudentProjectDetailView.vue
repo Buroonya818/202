@@ -193,52 +193,29 @@ const submittingQuestion = ref(false)
 const answerDrafts = reactive({})
 const submittingAnswers = reactive({})
 
-const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
 const currentIdentity = computed(() => userStore.identity || readStoredIdentity())
 const isTeacher = computed(() => currentIdentity.value === 'TEACHER')
 const canAskQuestion = computed(() => currentIdentity.value === 'STUDENT')
 
-const posterEmptyTitle = computed(() => (
-  isChinese.value ? '\u6210\u679c\u4ecd\u5728\u6574\u7406\u4e2d' : 'Results in Progress'
-))
+const posterEmptyTitle = computed(() => 'Results in Progress')
 
-const posterEmptyText = computed(() => (
-  isChinese.value
-    ? '\u8be5\u9879\u76ee\u6682\u672a\u53d1\u5e03\u6700\u7ec8\u6d77\u62a5\u6216\u7ed3\u9898\u603b\u7ed3\uff0c\u8bf7\u7a0d\u540e\u518d\u56de\u6765\u67e5\u770b\u3002'
-    : "This project has not published a final poster or outcome summary yet. Please check again later."
-))
+const posterEmptyText = computed(() => "This project has not published a final poster or outcome summary yet. Please check again later.")
 
-const outcomeDescription = computed(() => (
-  isChinese.value
-    ? '\u8fd9\u91cc\u5c55\u793a\u6559\u5e08\u53d1\u5e03\u540e\u7684\u9879\u76ee\u7ed3\u9898\u6210\u679c\u3002'
-    : 'Published project outcomes appear here once the supervisor has approved them.'
-))
+const outcomeDescription = computed(() => 'Published project outcomes appear here once the supervisor has approved them.')
 
-const summaryEmptyText = computed(() => (
-  isChinese.value
-    ? '\u8be5\u9879\u76ee\u6682\u672a\u53d1\u5e03\u7ed3\u9898\u603b\u7ed3\u3002'
-    : 'This project has not published a final summary yet.'
-))
+const summaryEmptyText = computed(() => 'This project has not published a final summary yet.')
 
 const qaIntroText = computed(() => {
   if (isTeacher.value) {
-    return isChinese.value
-      ? '\u6559\u5e08\u89c6\u56fe\u53ea\u7528\u4e8e\u56de\u7b54\u5b66\u751f\u95ee\u9898\uff0c\u4e0d\u80fd\u5728\u8fd9\u91cc\u53d1\u8d77\u63d0\u95ee\u3002'
-      : 'Teacher view is answer-only. You can reply to student questions here.'
+    return 'Teacher view is answer-only. You can reply to student questions here.'
   }
 
-  return isChinese.value
-    ? '\u5b66\u751f\u89c6\u56fe\u53ea\u80fd\u63d0\u95ee\uff0c\u5e76\u67e5\u770b\u6559\u5e08\u56de\u590d\u3002'
-    : 'Student view lets you ask questions and read teacher replies.'
+  return 'Student view lets you ask questions and read teacher replies.'
 })
 
-const emptyQuestionText = computed(() => (
-  isChinese.value ? '\u6682\u65f6\u8fd8\u6ca1\u6709\u95ee\u9898\u3002' : 'No questions yet.'
-))
+const emptyQuestionText = computed(() => 'No questions yet.')
 
-const pendingAnswerText = computed(() => (
-  isChinese.value ? '\u7b49\u5f85\u6559\u5e08\u56de\u590d\u3002' : 'Waiting for teacher reply.'
-))
+const pendingAnswerText = computed(() => 'Waiting for teacher reply.')
 
 const posterUrl = computed(() => project.value?.outcomePosterUrl || project.value?.posterUrl || '')
 const outcomeSummary = computed(() => project.value?.outcomeSummary || '')

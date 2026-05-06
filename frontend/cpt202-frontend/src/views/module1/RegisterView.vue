@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card wide-card">
       <div class="brand-block">
-        <p class="eyebrow">Module 1 · Account Entry</p>
+        <p class="eyebrow">Module 1 - Account Entry</p>
         <h1>Create Account</h1>
         <p class="subtitle">Create your login first. Profile details can be completed later from your workspace.</p>
       </div>

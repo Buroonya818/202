@@ -3,20 +3,22 @@
     <section class="hero-card">
       <div>
         <p class="eyebrow">PBI 1</p>
-        <h2>账号删除与级联清理</h2>
-        <p class="muted">支持按角色、院系和关键词筛选账号。删除教师会归档项目，删除学生会撤销申请并移除成员关系。</p>
+        <h2>Account Cleanup</h2>
+        <p class="muted">
+          Filter accounts by role, department, or keyword. Deleting a teacher archives their projects; deleting a student withdraws applications and removes team membership.
+        </p>
       </div>
-      <el-button plain @click="fetchDashboard">刷新</el-button>
+      <el-button plain @click="fetchDashboard">Refresh</el-button>
     </section>
 
     <section class="filter-card">
-      <el-input v-model="keyword" placeholder="搜索姓名、用户名、学号或工号" clearable />
-      <el-select v-model="identityFilter" clearable placeholder="角色筛选">
-        <el-option label="学生" value="STUDENT" />
-        <el-option label="教师" value="TEACHER" />
-        <el-option label="管理员" value="ADMIN" />
+      <el-input v-model="keyword" placeholder="Search name, username, student ID, or staff ID" clearable />
+      <el-select v-model="identityFilter" clearable placeholder="Role">
+        <el-option label="Student" value="STUDENT" />
+        <el-option label="Teacher" value="TEACHER" />
+        <el-option label="Admin" value="ADMIN" />
       </el-select>
-      <el-select v-model="departmentFilter" clearable placeholder="院系筛选">
+      <el-select v-model="departmentFilter" clearable placeholder="Department">
         <el-option v-for="item in departments" :key="item" :label="item" :value="item" />
       </el-select>
     </section>
@@ -25,13 +27,14 @@
       <div v-for="account in filteredAccounts" :key="account.accountId" class="account-row">
         <div>
           <strong>{{ account.displayName }}</strong>
-          <p>{{ identityText(account.identity) }} · {{ account.department || '未填写院系' }} · {{ account.username }}</p>
+          <p>{{ identityText(account.identity) }} / {{ account.department || 'Department missing' }} / {{ account.username }}</p>
         </div>
         <div class="action-side">
-          <span class="muted">项目 {{ account.projectCount }} · 申请 {{ account.applicationCount }}</span>
-          <el-button v-if="account.identity !== 'ADMIN'" type="danger" plain @click="confirmDelete(account)">删除账号</el-button>
+          <span class="muted">Projects {{ account.projectCount }} / Applications {{ account.applicationCount }}</span>
+          <el-button v-if="account.identity !== 'ADMIN'" type="danger" plain @click="confirmDelete(account)">Delete Account</el-button>
         </div>
       </div>
+      <div v-if="!filteredAccounts.length" class="empty-state">No accounts match the current filters.</div>
     </section>
   </section>
 </template>
@@ -64,30 +67,30 @@ const filteredAccounts = computed(() =>
 )
 
 function identityText(identity) {
-  if (identity === 'STUDENT') return '学生'
-  if (identity === 'TEACHER') return '教师'
-  if (identity === 'ADMIN') return '管理员'
+  if (identity === 'STUDENT') return 'Student'
+  if (identity === 'TEACHER') return 'Teacher'
+  if (identity === 'ADMIN') return 'Admin'
   return identity
 }
 
 async function confirmDelete(account) {
   try {
     await ElMessageBox.confirm(
-      `确认删除 ${account.displayName}（${identityText(account.identity)}）并执行级联清理吗？`,
-      '第一次确认：删除账号',
-      { confirmButtonText: '继续', cancelButtonText: '取消', type: 'warning' }
+      `Delete ${account.displayName} (${identityText(account.identity)}) and run cascading cleanup?`,
+      'First Confirmation',
+      { confirmButtonText: 'Continue', cancelButtonText: 'Cancel', type: 'warning' }
     )
     await ElMessageBox.confirm(
-      `这是最后确认。删除 ${account.displayName} 后将无法恢复，并会触发相关项目/申请的级联清理。是否确认执行？`,
-      '第二次确认：不可恢复',
-      { confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'error' }
+      `Final confirmation: deleting ${account.displayName} cannot be undone and will update related projects, applications, and memberships. Continue?`,
+      'Permanent Deletion',
+      { confirmButtonText: 'Delete', cancelButtonText: 'Cancel', type: 'error' }
     )
     const response = await deleteAccount(account.accountId)
-    ElMessage.success(response.data?.message || '账号已删除。')
+    ElMessage.success(response.data?.message || 'Account deleted.')
     await fetchDashboard()
   } catch (error) {
     if (error === 'cancel' || error === 'close') return
-    ElMessage.error(error.response?.data?.message || '账号删除失败。')
+    ElMessage.error(error.response?.data?.message || 'Account deletion failed.')
   }
 }
 
@@ -108,6 +111,14 @@ h2, p { margin: 0; }
   border-radius: 18px; background: #fffaf6;
 }
 .action-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.empty-state {
+  border: 1px dashed #d8dbe8;
+  border-radius: 14px;
+  padding: 18px;
+  color: #7d8198;
+  background: #fff;
+  text-align: center;
+}
 @media (max-width: 720px) {
   .filter-card {
     grid-template-columns: 1fr;

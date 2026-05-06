@@ -2,71 +2,71 @@
   <section :class="{ 'clearing-mode': isSecondRoundMode() }">
     <el-alert
       v-if="isSecondRoundMode()"
-      title="征集志愿已开启"
+      title="Supplementary Round is open"
       type="warning"
-      description="当前页面已切换为征集志愿模式。你只能提交 1 个征集志愿项目，请谨慎选择。"
+      description="You may submit one supplementary application. Choose carefully because this round is limited."
       show-icon
       :closable="false"
       class="phase-banner"
     />
     <el-alert
       v-if="hasAcceptedOffer()"
-      title="你已确认接受一个 Offer"
+      title="You have accepted an offer"
       type="info"
-      description="根据当前流程，你不能再继续申请其他项目；其余未结束申请也会自动关闭。当前页面保留浏览和查看详情功能。"
+      description="New applications are locked. You can still browse projects and view details."
       show-icon
       :closable="false"
       class="phase-banner accepted-banner"
     />
 
     <section class="page-title">
-      <h2>项目大厅</h2>
-      <p>浏览开放项目，按条件筛选，并直接收藏或申请感兴趣的项目。</p>
+      <h2>Browse Projects</h2>
+      <p>Search available projects, review supervisor details, save favorites, and submit applications.</p>
     </section>
 
     <section class="filter-panel">
       <div class="filter-row">
         <div class="filter-box large-filter">
-          <label>关键词</label>
-          <input v-model="filters.keyword" type="text" placeholder="例如：AI、医疗、Web 平台">
+          <label>Keyword</label>
+          <input v-model="filters.keyword" type="text" placeholder="Search project title, AI, web, or skills">
         </div>
 
         <div class="filter-box">
-          <label>院系</label>
+          <label>Department</label>
           <select v-model="filters.department">
-            <option value="">全部院系</option>
+            <option value="">All departments</option>
             <option v-for="department in displayList(dashboard.departments)" :key="department" :value="department">{{ department }}</option>
           </select>
         </div>
 
         <div class="filter-box">
-          <label>标签</label>
+          <label>Tag</label>
           <select v-model="filters.tag">
-            <option value="">全部标签</option>
+            <option value="">All tags</option>
             <option v-for="tag in displayList(dashboard.tags)" :key="tag" :value="tag">{{ tag }}</option>
           </select>
         </div>
 
         <div class="filter-box">
-          <label>状态</label>
+          <label>Status</label>
           <select v-model="filters.status">
-            <option value="all">全部</option>
-            <option value="applied">已申请</option>
-            <option value="open">未申请</option>
+            <option value="all">All</option>
+            <option value="applied">Applied</option>
+            <option value="open">Open</option>
           </select>
         </div>
       </div>
 
       <div class="filter-actions">
-        <button class="secondary-btn" @click="resetFilters">重置筛选</button>
-        <button class="primary-btn" @click="fetchDashboard(apiFilters)">搜索项目</button>
+        <button class="secondary-btn" @click="resetFilters">Reset</button>
+        <button class="primary-btn" @click="fetchDashboard(apiFilters)">Search</button>
       </div>
     </section>
 
     <section class="results-header">
       <div>
-        <h3>开放项目列表</h3>
-        <p>当前显示 {{ sortedProjects.length }} / {{ (dashboard.projects || []).length }} 个项目</p>
+        <h3>Project Results</h3>
+        <p>Showing {{ sortedProjects.length }} / {{ (dashboard.projects || []).length }} projects</p>
       </div>
       <p class="usage-copy">{{ applicationUsageText }}</p>
     </section>
@@ -75,13 +75,13 @@
       <div v-for="(project, index) in sortedProjects" :key="project.projectCode" class="project-card" :class="{ featured: index === 0 }">
         <div class="card-top">
           <div>
-            <span v-if="index === 0" class="badge">推荐</span>
-            <span v-if="isSecondRoundMode() && project.secondRoundProject" class="badge clearing-badge">征集志愿项目</span>
+            <span v-if="index === 0" class="badge">Featured</span>
+            <span v-if="isSecondRoundMode() && project.secondRoundProject" class="badge clearing-badge">Supplementary</span>
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>
           </div>
-          <button class="heart-btn" :class="{ active: project.favorited }" :title="project.favorited ? '已收藏' : '加入收藏'" @click="toggleFavorite(project)">
-            {{ project.favorited ? '♥' : '♡' }}
+          <button class="heart-btn" :class="{ active: project.favorited }" :title="project.favorited ? 'Remove favorite' : 'Add favorite'" @click="toggleFavorite(project)">
+            {{ project.favorited ? 'Saved' : 'Save' }}
           </button>
         </div>
 
@@ -93,24 +93,24 @@
 
         <div class="meta-grid">
           <div class="meta-item">
-            <span class="meta-label">名额</span>
-            <strong>{{ project.capacity ?? '-' }} 人</strong>
+            <span class="meta-label">Capacity</span>
+            <strong>{{ project.capacity ?? '-' }} students</strong>
           </div>
           <div class="meta-item">
-            <span class="meta-label">导师</span>
-            <strong>{{ text(project.teacher?.name) || '待定' }}</strong>
+            <span class="meta-label">Supervisor</span>
+            <strong>{{ text(project.teacher?.name) || 'TBD' }}</strong>
           </div>
           <div class="meta-item">
-            <span class="meta-label">发布时间</span>
+            <span class="meta-label">Published</span>
             <strong>{{ formatDate(project.createdAt) }}</strong>
           </div>
         </div>
 
         <div class="card-actions hall-actions">
           <button class="secondary-btn" @click="toggleFavorite(project)">
-            {{ project.favorited ? '取消收藏' : '收藏' }}
+            {{ project.favorited ? 'Unfavorite' : 'Favorite' }}
           </button>
-          <button class="secondary-btn" @click="openDetail(project.projectCode)">查看详情</button>
+          <button class="secondary-btn" @click="openDetail(project.projectCode)">Details</button>
           <button
             class="primary-btn"
             :disabled="isProjectActionDisabled(project)"
@@ -122,12 +122,12 @@
       </div>
     </section>
 
-    <el-dialog v-model="applyDialogVisible" width="560px" title="提交项目申请">
+    <el-dialog v-model="applyDialogVisible" width="560px" title="Submit Application">
       <el-alert
         v-if="isSecondRoundMode()"
-        title="当前为征集志愿申请"
+        title="Supplementary application"
         type="warning"
-        description="征集志愿阶段只允许提交 1 个项目，通过后将直接进入正式录取。"
+        description="You can submit only one project in this round. Accepted supplementary applications move directly to final admission."
         :closable="false"
         show-icon
         class="dialog-banner"
@@ -139,13 +139,13 @@
       </div>
 
       <el-form label-position="top">
-        <el-form-item label="选择简历">
-          <el-select v-model="applicationForm.selectedResumeUrl" placeholder="请选择一份简历">
+        <el-form-item label="Resume">
+          <el-select v-model="applicationForm.selectedResumeUrl" placeholder="Select a resume">
             <el-option v-for="resume in resumeOptions()" :key="resume.value" :label="resume.label" :value="resume.value" />
           </el-select>
         </el-form-item>
 
-        <el-form-item label="申请理由">
+        <el-form-item label="Motivation">
           <el-input v-model="applicationForm.motivation" type="textarea" :rows="5" />
         </el-form-item>
 
@@ -161,8 +161,8 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="applyDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitApplication">确认提交</el-button>
+        <el-button @click="applyDialogVisible = false">Cancel</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitApplication">Submit</el-button>
       </template>
     </el-dialog>
   </section>
@@ -220,13 +220,11 @@ const sortedProjects = computed(() => [...filteredProjects.value])
 
 const applicationUsageText = computed(() => {
   const activeCount = Number(dashboard.value.summary?.activeApplicationCount || 0)
-  if (hasAcceptedOffer()) {
-    return '你已接受录取，申请入口已锁定。'
-  }
+  if (hasAcceptedOffer()) return 'Applications are locked after accepting an offer.'
   if (isSecondRoundMode()) {
-    return `征集志愿模式：已占用 ${activeCount} / ${applicationSlotLimit()}，剩余 ${remainingSlots()} 个征集志愿名额。`
+    return `Supplementary Round: ${activeCount} / ${applicationSlotLimit()} used, ${remainingSlots()} remaining.`
   }
-  return `普通模式：已占用 ${activeCount} / ${applicationSlotLimit()} 个申请位。`
+  return `Normal Round: ${activeCount} / ${applicationSlotLimit()} application slots used.`
 })
 
 function resumeFileName(url) {
@@ -287,19 +285,17 @@ function projectActionLabel(project) {
   if (phase === 'REJECTED') return 'Rejected'
   if (phase === 'OFFER_SENT') return 'Offer Pending'
   if (phase === 'ACCEPTED') return 'Accepted'
-  if (!project?.application && hasAcceptedOffer()) return '不可继续申请'
+  if (!project?.application && hasAcceptedOffer()) return 'Locked'
   const status = project?.application?.status
-  if (status === 'PENDING') return '查看申请'
-  if (status === 'REJECTED') return '已拒绝'
-  if (status === 'PROVISIONAL_ACCEPTED') return '待确认Offer'
-  if (status === 'ACCEPTED') return '已录取'
-  return '立即申请'
+  if (status === 'PENDING') return 'View Application'
+  if (status === 'REJECTED') return 'Rejected'
+  if (status === 'PROVISIONAL_ACCEPTED') return 'Offer Pending'
+  if (status === 'ACCEPTED') return 'Accepted'
+  return 'Apply'
 }
 
 function isProjectActionDisabled(project) {
-  if (isProjectLocked(project)) {
-    return true
-  }
+  if (isProjectLocked(project)) return true
   return !isProjectApplying(project) && !canSubmitNewApplication()
 }
 
@@ -317,24 +313,24 @@ function openDetail(projectCode) {
 
 function warnCannotApply() {
   if (hasAcceptedOffer()) {
-    ElMessage.warning('你已接受录取，当前不能继续提交新申请。')
+    ElMessage.warning('You have accepted an offer and cannot submit new applications.')
     router.push('/student/tracker')
     return
   }
 
   if (isSecondRoundMode()) {
-    ElMessage.warning('当前征集志愿名额已用完，请前往申请页查看现有记录。')
+    ElMessage.warning('Your supplementary application slot is already used. Check existing records in My Applications.')
     router.push('/student/tracker')
     return
   }
 
-  ElMessage.warning('当前 5 个普通申请位已占满，请先撤回待处理申请后再继续提交。')
+  ElMessage.warning('All normal application slots are used. Withdraw a pending application before submitting another one.')
   router.push('/student/tracker')
 }
 
 function openApplyDialog(project) {
   if (!isProfileReady()) {
-    ElMessage.warning('请先完善个人资料后再申请项目。')
+    ElMessage.warning('Please complete your profile before applying.')
     router.push('/student/profile')
     return
   }
@@ -344,9 +340,7 @@ function openApplyDialog(project) {
     return
   }
 
-  if (isProjectLocked(project)) {
-    return
-  }
+  if (isProjectLocked(project)) return
 
   if (!canSubmitNewApplication()) {
     warnCannotApply()
@@ -380,11 +374,11 @@ async function submitApplication() {
         answerText: item.answerText
       }))
     })
-    ElMessage.success(response.data?.message || '申请已提交。')
+    ElMessage.success(response.data?.message || 'Application submitted.')
     applyDialogVisible.value = false
     await fetchDashboard(apiFilters.value)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '申请提交失败。')
+    ElMessage.error(error.response?.data?.message || 'Application submission failed.')
   } finally {
     submitting.value = false
   }
@@ -394,14 +388,14 @@ async function toggleFavorite(project) {
   try {
     if (project.favorited) {
       const response = await api.delete(`/browse-projects/student/favorites/${project.projectCode}`)
-      ElMessage.success(response.data?.message || '已取消收藏。')
+      ElMessage.success(response.data?.message || 'Removed from favorites.')
     } else {
       const response = await api.post(`/browse-projects/student/favorites/${project.projectCode}`)
-      ElMessage.success(response.data?.message || '已加入收藏。')
+      ElMessage.success(response.data?.message || 'Added to favorites.')
     }
     await fetchDashboard(apiFilters.value)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '收藏状态更新失败。')
+    ElMessage.error(error.response?.data?.message || 'Failed to update favorite status.')
   }
 }
 
@@ -456,15 +450,20 @@ onMounted(fetchDashboard)
 }
 
 .heart-btn {
-  border: none;
-  background: transparent;
-  font-size: 24px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
   cursor: pointer;
-  color: #999;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .heart-btn.active {
-  color: #ff3b30;
+  border-color: #ffd1d1;
+  background: #fff5f5;
+  color: #d23f31;
 }
 
 .phase-banner {

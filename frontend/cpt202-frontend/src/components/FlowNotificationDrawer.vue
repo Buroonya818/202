@@ -6,8 +6,8 @@
           <div class="notice-heading">
             <div class="pill-row" v-if="item.sourceType === 'EMERGENCY_NOTICE'">
               <span class="notice-pill" :class="String(item.severity || 'INFO').toLowerCase()">{{ item.severity || 'INFO' }}</span>
-              <span v-if="item.active" class="notice-pill active">当前公告</span>
-              <span v-if="!item.acknowledged" class="notice-pill unread">未确认</span>
+              <span v-if="item.active" class="notice-pill active">Active</span>
+              <span v-if="!item.acknowledged" class="notice-pill unread">Unread</span>
             </div>
             <h4>{{ item.title }}</h4>
           </div>
@@ -17,15 +17,17 @@
         <p class="notice-message">{{ item.message }}</p>
       </article>
     </div>
-    <el-empty v-else description="暂无通知" />
+    <el-empty v-else description="No notifications" />
   </el-drawer>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   items: { type: Array, default: () => [] },
-  title: { type: String, default: '通知中心' }
+  title: { type: String, default: 'Notification Center' }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -39,8 +41,6 @@ function formatTime(value) {
   if (!value) return '-'
   return new Date(String(value).replace(' ', 'T')).toLocaleString()
 }
-
-import { computed } from 'vue'
 </script>
 
 <style scoped>

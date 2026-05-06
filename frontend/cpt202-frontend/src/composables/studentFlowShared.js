@@ -21,14 +21,14 @@ const PHASE_CLASS_MAP = {
 }
 
 const WITHDRAWN_DISPLAY_TEXT_MAP = {
-  STUDENT_WITHDRAWN: '已撤回 / Withdrawn by student',
-  WITHDRAWN_BY_SECOND_ROUND_OPEN: '征集志愿开放，普通申请已关闭 / Closed for second round',
-  WITHDRAWN_AFTER_APPROVED_EXIT: '已退出项目 / Exited after approved request'
+  STUDENT_WITHDRAWN: 'Withdrawn by student',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'Closed for supplementary round',
+  WITHDRAWN_AFTER_APPROVED_EXIT: 'Exited after approved request'
 }
 
 const WITHDRAWN_DISPLAY_DESCRIPTION_MAP = {
   STUDENT_WITHDRAWN: 'You withdrew this application before it reached a final decision.',
-  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'The normal-round application was closed when 征集志愿 opened.',
+  WITHDRAWN_BY_SECOND_ROUND_OPEN: 'The normal-round application was closed when the Supplementary Round opened.',
   WITHDRAWN_AFTER_APPROVED_EXIT: 'Your approved project exit changed the accepted application to withdrawn.'
 }
 

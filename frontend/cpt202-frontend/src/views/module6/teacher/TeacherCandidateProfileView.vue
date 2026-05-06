@@ -49,13 +49,13 @@
         <div class="profile-left">
           <article class="profile-card identity-card">
             <div class="identity-avatar">
-              {{ (application.student?.name || '匿').slice(0, 1) }}
+              {{ (application.student?.name || 'C').slice(0, 1) }}
             </div>
             <div>
               <h3>{{ maskName(application) }}</h3>
               <p>{{ academicLine(application.student) }}</p>
               <span class="identity-chip">
-                {{ joinList(application.student?.skills) || '暂无技能标签' }}
+                {{ joinList(application.student?.skills) || 'No skills listed' }}
               </span>
             </div>
           </article>
@@ -85,12 +85,12 @@
 
           <article class="profile-card">
             <h3>Self Introduction</h3>
-            <p>{{ application.student?.selfIntroduction || application.coverLetter || '暂无自我介绍。' }}</p>
+            <p>{{ application.student?.selfIntroduction || application.coverLetter || 'No self introduction available.' }}</p>
           </article>
 
           <article class="profile-card">
             <h3>Application Motivation</h3>
-            <p>{{ application.coverLetter || '暂无申请理由。' }}</p>
+            <p>{{ application.coverLetter || 'No motivation submitted.' }}</p>
           </article>
 
           <article class="profile-card">
@@ -101,7 +101,7 @@
                 <p>{{ item.answer }}</p>
               </div>
               <div v-if="!profileAnswers(application).length" class="empty-lite">
-                当前没有附加问题回答。
+                No additional answers yet.
               </div>
             </div>
           </article>
@@ -122,7 +122,7 @@
             ></iframe>
 
             <div v-else class="resume-empty">
-              没有查找到学生的简历
+              No student resume found.
             </div>
           </div>
         </div>
@@ -137,6 +137,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { applicationPhaseText, deriveApplicationPhase } from '@/composables/studentFlowShared'
+import { candidateProfileBackRoute } from './teacherCandidateProfileNavigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -161,21 +162,21 @@ const previewResumeUrl = computed(() => {
 })
 
 function joinList(values) {
-  return (values || []).filter(Boolean).join('、')
+  return (values || []).filter(Boolean).join(' / ')
 }
 
 function maskName(applicationItem) {
   if (dashboard.value?.policy?.blindRecruiting) {
-    return `候选人 ${applicationItem.applicationId}`
+    return `Candidate ${applicationItem.applicationId}`
   }
-  return applicationItem.student?.name || '匿名候选人'
+  return applicationItem.student?.name || 'Anonymous Candidate'
 }
 
 function academicLine(student = {}) {
   if (dashboard.value?.policy?.blindRecruiting) {
-    return '盲审模式下已隐藏'
+    return 'Hidden under blind recruiting'
   }
-  return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || '信息缺失'
+  return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || 'Academic profile missing'
 }
 
 function statusType(applicationItem) {
@@ -228,7 +229,11 @@ function interviewModeLabel(applicationItem) {
 
 function profileAnswers(applicationItem) {
   const raw = applicationItem.additionalQuestionAnswers || []
-  return Array.isArray(raw) ? raw : []
+  if (!Array.isArray(raw)) return []
+  return raw.map((item) => ({
+    question: item.question || item.questionText || 'Question',
+    answer: item.answer || item.answerText || 'No answer submitted.'
+  }))
 }
 
 function resumeFileName(applicationItem) {
@@ -256,10 +261,7 @@ async function fetchDashboard() {
 }
 
 function goBack() {
-  router.push({
-    name: 'teacher-applications',
-    query: activeProjectCode.value ? { projectCode: activeProjectCode.value } : {}
-  })
+  router.push(candidateProfileBackRoute(route, application.value || {}))
 }
 
 function openInterview() {

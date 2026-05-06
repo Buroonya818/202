@@ -2,15 +2,15 @@ package com.cpt202.backend.module8.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.flow.PosterPublicationRequest;
-import com.cpt202.backend.dto.flow.StudentProjectEvaluationRequest;
-import com.cpt202.backend.dto.flow.StudentWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TeacherProjectEvaluationRequest;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceProjectResponse;
 import com.cpt202.backend.dto.flow.TeacherWorkspaceResponse;
 import com.cpt202.backend.dto.flow.TerminationDecisionRequest;
-import com.cpt202.backend.dto.flow.TerminationRequest;
 import com.cpt202.backend.dto.flow.WorkspaceSummaryRequest;
-import com.cpt202.backend.module8.service.WorkspaceService;
+import com.cpt202.backend.module8.service.TeacherWorkspaceService;
+import com.cpt202.backend.module8.service.WorkspaceEvaluationService;
+import com.cpt202.backend.module8.service.WorkspaceOutcomeService;
+import com.cpt202.backend.module8.service.WorkspaceTerminationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -26,92 +26,69 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/flow")
-public class WorkspaceController {
+public class TeacherWorkspaceController {
 
-    private final WorkspaceService workspaceService;
+    // 老师 Workspace 的入口层。URL 仍沿用原来的 /api/flow/...，这里只负责分发。
+    private final TeacherWorkspaceService teacherWorkspaceService;
+    private final WorkspaceOutcomeService workspaceOutcomeService;
+    private final WorkspaceEvaluationService workspaceEvaluationService;
+    private final WorkspaceTerminationService workspaceTerminationService;
 
-    public WorkspaceController(WorkspaceService workspaceService) {
-        this.workspaceService = workspaceService;
-    }
-
-    @GetMapping("/student/workspace")
-    public Result<StudentWorkspaceResponse> getStudentWorkspace(HttpServletRequest request) {
-        return workspaceService.getStudentWorkspace(getCurrentAccountId(request));
-    }
-
-    @PostMapping(path = "/student/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Result<Void> uploadStudentWorkspacePoster(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestParam("file") MultipartFile file
+    public TeacherWorkspaceController(
+        TeacherWorkspaceService teacherWorkspaceService,
+        WorkspaceOutcomeService workspaceOutcomeService,
+        WorkspaceEvaluationService workspaceEvaluationService,
+        WorkspaceTerminationService workspaceTerminationService
     ) {
-        return workspaceService.uploadStudentWorkspacePoster(getCurrentAccountId(request), projectCode, file, request);
+        this.teacherWorkspaceService = teacherWorkspaceService;
+        this.workspaceOutcomeService = workspaceOutcomeService;
+        this.workspaceEvaluationService = workspaceEvaluationService;
+        this.workspaceTerminationService = workspaceTerminationService;
     }
 
-    @PutMapping("/student/workspace/projects/{projectCode}/summary")
-    public Result<Void> saveStudentWorkspaceSummary(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @RequestBody WorkspaceSummaryRequest body
-    ) {
-        return workspaceService.saveStudentWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
-    }
-
-    @PostMapping("/student/workspace/projects/{projectCode}/evaluation")
-    public Result<Void> submitStudentProjectEvaluation(
-        HttpServletRequest request,
-        @PathVariable String projectCode,
-        @Valid @RequestBody StudentProjectEvaluationRequest body
-    ) {
-        return workspaceService.submitStudentProjectEvaluation(getCurrentAccountId(request), projectCode, body, request);
-    }
-
-    @PostMapping("/student/members/{memberId}/termination-request")
-    public Result<Void> requestProjectTermination(
-        HttpServletRequest request,
-        @PathVariable Long memberId,
-        @Valid @RequestBody TerminationRequest body
-    ) {
-        return workspaceService.requestProjectTermination(getCurrentAccountId(request), memberId, body, request);
-    }
-
+    // 老师 Workspace 首页：项目列表、成员列表和整体统计。
     @GetMapping("/teacher/workspace")
     public Result<TeacherWorkspaceResponse> getTeacherWorkspace(HttpServletRequest request) {
-        return workspaceService.getTeacherWorkspace(getCurrentAccountId(request));
+        return teacherWorkspaceService.getTeacherWorkspace(getCurrentAccountId(request));
     }
 
+    // 老师进入单个项目的 Workspace 详情页。
     @GetMapping("/teacher/workspace/projects/{projectCode}")
     public Result<TeacherWorkspaceProjectResponse> getTeacherWorkspaceProject(HttpServletRequest request, @PathVariable String projectCode) {
-        return workspaceService.getTeacherWorkspaceProject(getCurrentAccountId(request), projectCode);
+        return teacherWorkspaceService.getTeacherWorkspaceProject(getCurrentAccountId(request), projectCode);
     }
 
+    // 老师上传或替换项目 poster。这里和学生上传写的是同一份 outcome。
     @PostMapping(path = "/teacher/workspace/projects/{projectCode}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<Void> uploadTeacherWorkspacePoster(
         HttpServletRequest request,
         @PathVariable String projectCode,
         @RequestParam("file") MultipartFile file
     ) {
-        return workspaceService.uploadTeacherWorkspacePoster(getCurrentAccountId(request), projectCode, file, request);
+        return workspaceOutcomeService.uploadTeacherWorkspacePoster(getCurrentAccountId(request), projectCode, file, request);
     }
 
+    // 老师保存项目 summary，最终给 Project Detail / Showcase 复用。
     @PutMapping("/teacher/workspace/projects/{projectCode}/summary")
     public Result<Void> saveTeacherWorkspaceSummary(
         HttpServletRequest request,
         @PathVariable String projectCode,
         @RequestBody WorkspaceSummaryRequest body
     ) {
-        return workspaceService.saveTeacherWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
+        return workspaceOutcomeService.saveTeacherWorkspaceSummary(getCurrentAccountId(request), projectCode, body, request);
     }
 
+    // 老师做最终发布决定：Publish 或 Keep Private。这一步就是 Workspace 的完成点。
     @PostMapping("/teacher/workspace/projects/{projectCode}/poster-publication")
     public Result<Void> decideWorkspacePosterPublication(
         HttpServletRequest request,
         @PathVariable String projectCode,
         @Valid @RequestBody PosterPublicationRequest body
     ) {
-        return workspaceService.decideWorkspacePosterPublication(getCurrentAccountId(request), projectCode, body, request);
+        return workspaceOutcomeService.decideWorkspacePosterPublication(getCurrentAccountId(request), projectCode, body, request);
     }
 
+    // 老师给某个学生写评价。这个水印叫 Evaluated，不等同于项目 Completed。
     @PostMapping("/teacher/workspace/projects/{projectCode}/members/{memberId}/evaluation")
     public Result<Void> submitTeacherProjectEvaluation(
         HttpServletRequest request,
@@ -119,18 +96,20 @@ public class WorkspaceController {
         @PathVariable Long memberId,
         @Valid @RequestBody TeacherProjectEvaluationRequest body
     ) {
-        return workspaceService.submitTeacherProjectEvaluation(getCurrentAccountId(request), projectCode, memberId, body, request);
+        return workspaceEvaluationService.submitTeacherProjectEvaluation(getCurrentAccountId(request), projectCode, memberId, body, request);
     }
 
+    // 老师处理学生退出申请：同意会移除成员，拒绝会恢复 ACTIVE 并留下反馈。
     @PostMapping("/teacher/members/{memberId}/termination-decision")
     public Result<Void> decideProjectTermination(
         HttpServletRequest request,
         @PathVariable Long memberId,
         @Valid @RequestBody TerminationDecisionRequest body
     ) {
-        return workspaceService.decideProjectTermination(getCurrentAccountId(request), memberId, body, request);
+        return workspaceTerminationService.decideProjectTermination(getCurrentAccountId(request), memberId, body, request);
     }
 
+    // 和学生 controller 一样，从 JWT 拦截器写入的 request attribute 中取账号 ID。
     private Long getCurrentAccountId(HttpServletRequest request) {
         Object value = request.getAttribute("currentAccountId");
         if (value instanceof Long longValue) {

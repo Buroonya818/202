@@ -4,11 +4,11 @@
       <div class="sidebar-top">
         <div class="brand-block">
           <h1>Projex</h1>
-          <p>{{ isChinese ? '教师工作台' : 'Teacher Workspace' }}</p>
+          <p>Teacher Workspace</p>
         </div>
 
         <nav class="nav-group">
-          <p class="nav-title">{{ isChinese ? '导航' : 'Navigation' }}</p>
+          <p class="nav-title">Navigation</p>
 
           <button
             v-for="item in menuItems"
@@ -47,22 +47,15 @@
               </div>
               <div class="profile-text">
                 <strong>{{ userStore.username || 'Teacher' }}</strong>
-                <span>{{ isChinese ? '教师账号' : 'Teacher account' }}</span>
+                <span>Teacher account</span>
               </div>
               <el-icon><ArrowDown /></el-icon>
             </div>
 
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="router.push('/teacher/profile')">
-                  {{ isChinese ? '个人资料' : 'Profile' }}
-                </el-dropdown-item>
-                <el-dropdown-item @click="router.push('/teacher/settings')">
-                  {{ isChinese ? '偏好设置' : 'Settings' }}
-                </el-dropdown-item>
-                <el-dropdown-item divided @click="logout" class="logout-item">
-                  {{ isChinese ? '退出登录' : 'Logout' }}
-                </el-dropdown-item>
+                <el-dropdown-item @click="router.push('/teacher/profile')">Profile</el-dropdown-item>
+                <el-dropdown-item divided @click="logout" class="logout-item">Logout</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -72,132 +65,119 @@
       <router-view />
 
       <EmergencyNoticeDialog :notice="activeNotice" @acknowledged="onAcknowledged" />
-      <FlowNotificationDrawer v-model="drawerVisible" :items="teacherNotifications" :title="isChinese ? '教师通知中心' : 'Teacher Notification Center'" />
+      <FlowNotificationDrawer v-model="drawerVisible" :items="teacherNotifications" title="Teacher Notification Center" />
     </main>
   </div>
 </template>
 
 <script setup>
-    import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-    import { useRoute, useRouter } from 'vue-router'
-    import {
-      ArrowDown,
-      Bell,
-      Compass,
-      Document,
-      PictureFilled,
-      Setting,
-      TrendCharts,
-      Briefcase,
-      User
-    } from '@element-plus/icons-vue'
-    import { useUserStore } from '@/stores/user'
-    import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
-    import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
-    import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
-    import { useFlowNotifications } from '@/composables/useFlowNotifications'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  ArrowDown,
+  Bell,
+  Briefcase,
+  Compass,
+  Document,
+  PictureFilled,
+  TrendCharts,
+  User
+} from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
+import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
+import FlowNotificationDrawer from '@/components/FlowNotificationDrawer.vue'
+import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
+import { useFlowNotifications } from '@/composables/useFlowNotifications'
 
-    const route = useRoute()
-    const router = useRouter()
-    const userStore = useUserStore()
-    const drawerVisible = ref(false)
-    const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
-    const { teacherNotifications, teacherUnread, fetchTeacherNotifications, markSeen, markNoticeAcknowledged } = useFlowNotifications()
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+const drawerVisible = ref(false)
+const { activeNotice, fetchActiveNotice } = useEmergencyNotice()
+const { teacherNotifications, teacherUnread, fetchTeacherNotifications, markSeen, markNoticeAcknowledged } = useFlowNotifications()
 
-    const isChinese = computed(() => userStore.preferredLanguage === 'CHINESE')
+const menuItems = computed(() => [
+  {
+    label: 'Dashboard',
+    path: '/teacher/dashboard',
+    icon: TrendCharts,
+    matchPrefix: '/teacher/dashboard'
+  },
+  {
+    label: 'Applications',
+    path: '/teacher/applications',
+    icon: Document,
+    matchPrefix: '/teacher/applications'
+  },
+  {
+    label: 'Browse Projects',
+    path: '/teacher/browse-projects',
+    icon: Compass,
+    matchPrefix: '/teacher/browse-projects'
+  },
+  {
+    label: 'Past Showcase',
+    path: '/teacher/showcase',
+    icon: PictureFilled,
+    matchPrefix: '/teacher/showcase'
+  },
+  {
+    label: 'Workspace',
+    path: '/teacher/workspace',
+    icon: Briefcase,
+    matchPrefix: '/teacher/workspace'
+  },
+  {
+    label: 'Profile',
+    path: '/teacher/profile',
+    icon: User,
+    matchPrefix: '/teacher/profile'
+  }
+])
 
-    const menuItems = computed(() => [
-      {
-        label: isChinese.value ? '仪表盘总览' : 'Dashboard',
-        path: '/teacher/dashboard',
-        icon: TrendCharts,
-        matchPrefix: '/teacher/dashboard'
-      },
-      {
-        label: isChinese.value ? '申请中心' : 'Applications',
-        path: '/teacher/applications',
-        icon: Document,
-        matchPrefix: '/teacher/applications'
-      },
-      {
-        label: isChinese.value ? '浏览项目' : 'Browse Projects',
-        path: '/teacher/browse-projects',
-        icon: Compass,
-        matchPrefix: '/teacher/browse-projects'
-      },
-      {
-        label: isChinese.value ? '往期展厅' : 'Past Showcase',
-        path: '/teacher/showcase',
-        icon: PictureFilled,
-        matchPrefix: '/teacher/showcase'
-      },
-      {
-        label: isChinese.value ? 'Workspace' : 'Workspace',
-        path: '/teacher/workspace',
-        icon: Briefcase,
-        matchPrefix: '/teacher/workspace'
-      },
-      {
-        label: isChinese.value ? '个人资料' : 'Profile',
-        path: '/teacher/profile',
-        icon: User,
-        matchPrefix: '/teacher/profile'
-      },
-      {
-        label: isChinese.value ? '偏好设置' : 'Settings',
-        path: '/teacher/settings',
-        icon: Setting,
-        matchPrefix: '/teacher/settings'
-      }
-    ])
+function isMenuItemActive(item) {
+  return route.path === item.path || route.path.startsWith(`${item.matchPrefix}/`)
+}
 
-    function isMenuItemActive(item) {
-      return route.path === item.path || route.path.startsWith(`${item.matchPrefix}/`)
-    }
+const currentPageLabel = computed(() => {
+  const current = menuItems.value.find((item) => isMenuItemActive(item))
+  if (current) return current.label
+  if (route.path.startsWith('/teacher/projects/')) return 'Project Detail'
+  return 'Teacher Portal'
+})
 
-    const currentPageLabel = computed(() => {
-      const current = menuItems.value.find((item) => isMenuItemActive(item))
-      if (current) {
-        return current.label
-      }
-      if (route.path.startsWith('/teacher/projects/')) {
-        return isChinese.value ? '项目详情' : 'Project Detail'
-      }
-      return isChinese.value ? '教师端' : 'Teacher Portal'
-    })
+let timerId = null
 
-    let timerId = null
+async function logout() {
+  userStore.logout()
+  await router.push('/login')
+}
 
-    async function logout() {
-      userStore.logout()
-      await router.push('/login')
-    }
+function onAcknowledged(noticeId) {
+  if (activeNotice.value?.noticeId === noticeId) {
+    activeNotice.value = { ...activeNotice.value, acknowledged: true }
+  }
+  markNoticeAcknowledged(noticeId)
+}
 
-    function onAcknowledged(noticeId) {
-      if (activeNotice.value?.noticeId === noticeId) {
-        activeNotice.value = { ...activeNotice.value, acknowledged: true }
-      }
-      markNoticeAcknowledged(noticeId)
-    }
+async function openNotifications() {
+  await fetchTeacherNotifications()
+  drawerVisible.value = true
+  markSeen('teacher')
+}
 
-    async function openNotifications() {
-      await fetchTeacherNotifications()
-      drawerVisible.value = true
-      markSeen('teacher')
-    }
+onMounted(async () => {
+  await fetchActiveNotice()
+  await fetchTeacherNotifications()
+  timerId = window.setInterval(() => {
+    fetchActiveNotice()
+    fetchTeacherNotifications()
+  }, 60000)
+})
 
-    onMounted(async () => {
-      await fetchActiveNotice()
-      await fetchTeacherNotifications()
-      timerId = window.setInterval(() => {
-        fetchActiveNotice()
-        fetchTeacherNotifications()
-      }, 60000)
-    })
-
-    onBeforeUnmount(() => {
-      if (timerId) window.clearInterval(timerId)
-    })
+onBeforeUnmount(() => {
+  if (timerId) window.clearInterval(timerId)
+})
 </script>
 
 <style scoped>

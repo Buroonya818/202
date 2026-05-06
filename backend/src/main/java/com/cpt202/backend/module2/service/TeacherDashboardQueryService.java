@@ -107,7 +107,7 @@ public class TeacherDashboardQueryService {
             .sorted(applicationRecencyComparator())
             .toList();
         expireOverdueOffers(allVisibleApplications);
-        List<Application> applications = allVisibleApplications.stream()
+        List<Application> processingApplications = allVisibleApplications.stream()
             .filter(this::isTeacherProcessingListVisible)
             .toList();
 
@@ -125,7 +125,7 @@ public class TeacherDashboardQueryService {
             )
             .summary(
                 TeacherDashboardResponse.TeacherFlowSummary.builder()
-                    .totalApplications(applications.size())
+                    .totalApplications(processingApplications.size())
                     .totalOffers((int) allVisibleApplications.stream().filter(this::isActiveOffer).count())
                     .totalAccepted((int) allVisibleApplications.stream().filter(application -> application.getStatus() == ApplicationStatus.ACCEPTED).count())
                     .build()
@@ -138,11 +138,11 @@ public class TeacherDashboardQueryService {
                     .secondRoundInitializedAt(settings.getSecondRoundInitializedAt())
                     .build()
             )
-            .departments(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : applications.stream().map(application -> application.getStudent().getDepartment()).filter(Objects::nonNull).distinct().sorted().toList())
-            .majors(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : applications.stream().map(application -> application.getStudent().getMajor()).filter(Objects::nonNull).distinct().sorted().toList())
-            .grades(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : applications.stream().map(application -> application.getStudent().getGrade().name()).distinct().sorted().toList())
+            .departments(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : processingApplications.stream().map(application -> application.getStudent().getDepartment()).filter(Objects::nonNull).distinct().sorted().toList())
+            .majors(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : processingApplications.stream().map(application -> application.getStudent().getMajor()).filter(Objects::nonNull).distinct().sorted().toList())
+            .grades(Boolean.TRUE.equals(settings.getBlindRecruiting()) ? List.of() : processingApplications.stream().map(application -> application.getStudent().getGrade().name()).distinct().sorted().toList())
             .projects(projects.stream().map(this::toTeacherProjectCard).toList())
-            .applications(applications.stream().map(application -> toTeacherApplicationCard(application, Boolean.TRUE.equals(settings.getBlindRecruiting()))).toList())
+            .applications(allVisibleApplications.stream().map(application -> toTeacherApplicationCard(application, Boolean.TRUE.equals(settings.getBlindRecruiting()))).toList())
             .build();
 
         return Result.success("Teacher dashboard fetched", response);

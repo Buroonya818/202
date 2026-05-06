@@ -138,59 +138,60 @@ public class FlowNotificationService {
         }
         String projectTitle = valueOr(application == null ? null : application.getProject().getTitle(), metadata.get("projectTitle"));
         String projectCode = valueOr(application == null ? null : application.getProject().getProjectCode(), metadata.get("projectCode"));
-        String teacherName = stringify(metadata.get("teacherName"));
+        String projectLabel = projectLabel(projectTitle, projectCode);
+        String teacherName = valueOr(stringify(metadata.get("teacherName")), "your teacher");
         String slot = stringify(metadata.get("selectedSlot"));
         String actionTime = formatTimelineTime(log.getCreatedAt());
         String title;
         String message;
         switch (category) {
             case "APPLICATION_SUBMITTED" -> {
-                title = "申请已提交";
-                message = "你于 " + actionTime + " 提交了项目“" + projectTitle + "”的申请";
+                title = "Application Submitted";
+                message = "You submitted an application for " + projectLabel + " at " + actionTime + ".";
             }
             case "APPLICATION_WITHDRAWN" -> {
-                title = "申请已撤回";
-                message = "你于 " + actionTime + " 撤回了项目“" + projectTitle + "”的申请";
+                title = "Application Withdrawn";
+                message = "You withdrew your application for " + projectLabel + " at " + actionTime + ".";
             }
             case "INTERVIEW_INVITED" -> {
-                title = "面试邀请";
-                message = teacherName + " 于 " + actionTime + " 为项目“" + projectTitle + "”发出了面试邀请" + buildSlotSuffix(metadata, slot);
+                title = "Interview Invitation";
+                message = teacherName + " invited you to interview for " + projectLabel + " at " + actionTime + buildSlotSuffix(metadata, slot) + ".";
             }
             case "INTERVIEW_ACCEPTED" -> {
-                title = "已确认面试";
-                message = "你已于 " + actionTime + " 确认项目“" + projectTitle + "”的面试" + (isBlank(slot) ? "" : "，时间：" + slot);
+                title = "Interview Confirmed";
+                message = "You confirmed the interview for " + projectLabel + " at " + actionTime + selectedSlotSuffix(slot) + ".";
             }
             case "INTERVIEW_DECLINED" -> {
-                title = "已拒绝面试";
-                message = "你已于 " + actionTime + " 拒绝项目“" + projectTitle + "”的面试邀请";
+                title = "Interview Declined";
+                message = "You declined the interview invitation for " + projectLabel + " at " + actionTime + ".";
             }
             case "OFFER_ISSUED" -> {
-                title = "收到录取";
-                message = teacherName + " 于 " + actionTime + " 向你发出项目“" + projectTitle + "”的录取通知";
+                title = "Offer Received";
+                message = teacherName + " sent you an offer for " + projectLabel + " at " + actionTime + ".";
             }
             case "APPLICATION_REJECTED" -> {
-                title = "申请被拒绝";
-                message = teacherName + " 于 " + actionTime + " 拒绝了你对项目“" + projectTitle + "”的申请";
+                title = "Application Rejected";
+                message = teacherName + " rejected your application for " + projectLabel + " at " + actionTime + ".";
             }
             case "OFFER_ACCEPTED" -> {
-                title = "已接受录取";
-                message = "你已于 " + actionTime + " 接受项目“" + projectTitle + "”的录取";
+                title = "Offer Accepted";
+                message = "You accepted the offer for " + projectLabel + " at " + actionTime + ".";
             }
             case "OFFER_REJECTED" -> {
-                title = "已放弃录取";
-                message = "你已于 " + actionTime + " 放弃项目“" + projectTitle + "”的录取";
+                title = "Offer Declined";
+                message = "You declined the offer for " + projectLabel + " at " + actionTime + ".";
             }
             case "PROJECT_TERMINATION_REQUESTED" -> {
-                title = "退组申请已提交";
-                message = "你于 " + actionTime + " 提交了项目“" + projectTitle + "”的退出申请，等待导师处理";
+                title = "Exit Request Submitted";
+                message = "You requested to leave " + projectLabel + " at " + actionTime + ". Waiting for supervisor review.";
             }
             case "PROJECT_TERMINATION_APPROVED" -> {
-                title = "退出申请已通过";
-                message = teacherName + " 于 " + actionTime + " 同意了你退出项目“" + projectTitle + "”";
+                title = "Exit Request Approved";
+                message = teacherName + " approved your request to leave " + projectLabel + " at " + actionTime + ".";
             }
             case "PROJECT_TERMINATION_REJECTED" -> {
-                title = "退出申请被驳回";
-                message = teacherName + " 于 " + actionTime + " 驳回了你退出项目“" + projectTitle + "”的申请";
+                title = "Exit Request Rejected";
+                message = teacherName + " rejected your request to leave " + projectLabel + " at " + actionTime + ".";
             }
             default -> {
                 return null;
@@ -231,39 +232,40 @@ public class FlowNotificationService {
             return null;
         }
         String projectTitle = stringify(metadata.get("projectTitle"));
-        String studentName = stringify(metadata.get("studentName"));
+        String projectLabel = projectLabel(projectTitle, projectCode);
+        String studentName = valueOr(stringify(metadata.get("studentName")), "A student");
         String slot = stringify(metadata.get("selectedSlot"));
         String actionTime = formatTimelineTime(log.getCreatedAt());
         String title;
         String message;
         switch (category) {
             case "APPLICATION_SUBMITTED" -> {
-                title = "收到新申请";
-                message = studentName + " 于 " + actionTime + " 向项目“" + projectTitle + "”提交了申请";
+                title = "New Application";
+                message = studentName + " submitted an application for " + projectLabel + " at " + actionTime + ".";
             }
             case "APPLICATION_WITHDRAWN" -> {
-                title = "学生撤回申请";
-                message = studentName + " 于 " + actionTime + " 撤回了项目“" + projectTitle + "”的申请";
+                title = "Application Withdrawn";
+                message = studentName + " withdrew the application for " + projectLabel + " at " + actionTime + ".";
             }
             case "PROJECT_TERMINATION_REQUESTED" -> {
-                title = "收到退出申请";
-                message = studentName + " 于 " + actionTime + " 申请退出项目“" + projectTitle + "”，请在 Workspace 中处理";
+                title = "Exit Request Received";
+                message = studentName + " requested to leave " + projectLabel + " at " + actionTime + ". Please review it in Workspace.";
             }
             case "INTERVIEW_ACCEPTED" -> {
-                title = "学生接受面试";
-                message = studentName + " 于 " + actionTime + " 接受了项目“" + projectTitle + "”的面试" + (isBlank(slot) ? "" : "，时间：" + slot);
+                title = "Interview Accepted";
+                message = studentName + " accepted the interview for " + projectLabel + " at " + actionTime + selectedSlotSuffix(slot) + ".";
             }
             case "INTERVIEW_DECLINED" -> {
-                title = "学生拒绝面试";
-                message = studentName + " 于 " + actionTime + " 拒绝了项目“" + projectTitle + "”的面试邀请";
+                title = "Interview Declined";
+                message = studentName + " declined the interview invitation for " + projectLabel + " at " + actionTime + ".";
             }
             case "OFFER_ACCEPTED" -> {
-                title = "学生接受录取";
-                message = studentName + " 于 " + actionTime + " 接受了项目“" + projectTitle + "”的录取";
+                title = "Offer Accepted";
+                message = studentName + " accepted the offer for " + projectLabel + " at " + actionTime + ".";
             }
             case "OFFER_REJECTED" -> {
-                title = "学生放弃录取";
-                message = studentName + " 于 " + actionTime + " 放弃了项目“" + projectTitle + "”的录取";
+                title = "Offer Declined";
+                message = studentName + " declined the offer for " + projectLabel + " at " + actionTime + ".";
             }
             default -> {
                 return null;
@@ -291,18 +293,27 @@ public class FlowNotificationService {
 
     private String buildSlotSuffix(Map<String, Object> metadata, String selectedSlot) {
         if (!isBlank(selectedSlot)) {
-            return "，时间：" + selectedSlot;
+            return " for " + selectedSlot;
         }
         Object interviewSlots = metadata.get("interviewSlots");
         if (interviewSlots instanceof List<?> slots && !slots.isEmpty()) {
-            return "，候选时间：" + slots.stream().map(String::valueOf).collect(Collectors.joining(" / "));
+            return " with candidate slots: " + slots.stream().map(String::valueOf).collect(Collectors.joining(" / "));
         }
         return "";
     }
 
+    private String selectedSlotSuffix(String selectedSlot) {
+        return isBlank(selectedSlot) ? "" : " for " + selectedSlot;
+    }
+
+    private String projectLabel(String projectTitle, String projectCode) {
+        String label = valueOr(projectTitle, projectCode);
+        return isBlank(label) ? "this project" : "\"" + label + "\"";
+    }
+
     private String formatTimelineTime(LocalDateTime createdAt) {
         if (createdAt == null) {
-            return "未知时间";
+            return "an unknown time";
         }
         return createdAt.toLocalDate() + " " + createdAt.toLocalTime().withSecond(0).withNano(0);
     }

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { shouldSyncProfileFormAfterDocumentMutation } from './studentProfileFormState.js'
+import {
+  shouldDisableProfileSave,
+  shouldSyncProfileFormAfterDocumentMutation
+} from './studentProfileFormState.js'
 
 test('document refresh preserves unsaved profile edits', () => {
   const profileForm = {
@@ -23,4 +26,15 @@ test('document refresh may sync profile form when there are no unsaved edits', (
   const initialProfile = JSON.stringify(profileForm)
 
   assert.equal(shouldSyncProfileFormAfterDocumentMutation(profileForm, initialProfile), true)
+})
+
+test('profile save remains clickable when field validation needs user feedback', () => {
+  assert.equal(
+    shouldDisableProfileSave({
+      phoneInvalid: true,
+      emailInvalid: true,
+      addressInvalid: true
+    }),
+    false
+  )
 })

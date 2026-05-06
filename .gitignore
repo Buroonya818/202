@@ -1,5 +1,9 @@
 node_modules/
 _local_artifacts/
 .claude/
+.obsidian/
 /.vscode/
 backend/data/appdb.*
+backend/uploads/
+test-results/
+/workspace*/
