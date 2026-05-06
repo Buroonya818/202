@@ -170,11 +170,11 @@ npm run dev
 | --- | --- | --- | --- | --- |
 | Module 1 | cj | 登录、注册、账号认证、找回密码 | `frontend/cpt202-frontend/src/views/module1/` | `backend/src/main/java/com/cpt202/backend/module1/` |
 | Module 2 | 胡 | Dashboard、Profile、学生/教师个人资料 | `frontend/cpt202-frontend/src/views/module2/` | `backend/src/main/java/com/cpt202/backend/module2/` |
-| Module 3 | lby | 项目大厅、BrowseProjects、收藏 | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
-| Module 4 | hao | 学生端正式申请流程 | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
-| Module 5 | 徐 | 教师端主申请处理、offer / reject | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
+| Module 3 | 黄金龙 | Browse Projects hall, student favorites, and teacher project browsing | `frontend/cpt202-frontend/src/views/module3/` | `backend/src/main/java/com/cpt202/backend/module3/` |
+| Module 4 | hao | Student application flow, including student-side second-round submission | `frontend/cpt202-frontend/src/views/module4/` | `backend/src/main/java/com/cpt202/backend/module4/` |
+| Module 5 | xu | Teacher application decisions, teacher-side second-round opening, and direct acceptance | `frontend/cpt202-frontend/src/views/module5/` | `backend/src/main/java/com/cpt202/backend/module5/` |
 | Module 6 | lly | 教师端辅助工具：发布项目、面试安排、候选人资料 | `frontend/cpt202-frontend/src/views/module6/` | `backend/src/main/java/com/cpt202/backend/module6/` |
-| Module 7 | 黄金龙 | 第二轮征集志愿 / second round 规则 ,、项目详情/Q&A、Past Showcase | `frontend/cpt202-frontend/src/views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
+| Module 7 | 黄金龙 | Display pages only: Project Detail/Q&A and Past Showcase | `frontend/cpt202-frontend/src/views/module7/` | `backend/src/main/java/com/cpt202/backend/module7/` |
 | Module 8 | 邹嘉豪 | Workspace | `frontend/cpt202-frontend/src/views/module8/` | `backend/src/main/java/com/cpt202/backend/module8/` |
 | Module 9 | bce | 管理员后台、全局策略、管理员治理 | `frontend/cpt202-frontend/src/views/module9/` | `backend/src/main/java/com/cpt202/backend/module9/` |
 

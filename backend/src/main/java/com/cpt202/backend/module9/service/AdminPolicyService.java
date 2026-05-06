@@ -20,8 +20,7 @@ import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService.SecondRoundInitialization;
+import com.cpt202.backend.module9.service.AdminSecondRoundInitializationService.SecondRoundInitialization;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
 import com.cpt202.backend.repository.ApplicationRepository;
@@ -67,7 +66,7 @@ public class AdminPolicyService {
     private final OperationLogRepository operationLogRepository;
     private final EmergencyNoticeRepository emergencyNoticeRepository;
     private final OperationLogService operationLogService;
-    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final AdminSecondRoundInitializationService adminSecondRoundInitializationService;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
 
     public AdminPolicyService(
@@ -82,7 +81,7 @@ public class AdminPolicyService {
         OperationLogRepository operationLogRepository,
         EmergencyNoticeRepository emergencyNoticeRepository,
         OperationLogService operationLogService,
-        SecondRoundCollectionService secondRoundCollectionService,
+        AdminSecondRoundInitializationService adminSecondRoundInitializationService,
         ApplicationMembershipSupportService applicationMembershipSupportService
     ) {
         this.accountRepository = accountRepository;
@@ -96,7 +95,7 @@ public class AdminPolicyService {
         this.operationLogRepository = operationLogRepository;
         this.emergencyNoticeRepository = emergencyNoticeRepository;
         this.operationLogService = operationLogService;
-        this.secondRoundCollectionService = secondRoundCollectionService;
+        this.adminSecondRoundInitializationService = adminSecondRoundInitializationService;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
     }
 
@@ -252,7 +251,7 @@ public class AdminPolicyService {
 
     @Transactional
     public Result<Void> initializeSecondRound(HttpServletRequest request) {
-        SecondRoundInitialization initialization = secondRoundCollectionService.initializeSecondRound();
+        SecondRoundInitialization initialization = adminSecondRoundInitializationService.initializeSecondRound();
         List<Project> targetProjects = initialization.targetProjects();
         List<Account> unmatchedStudents = initialization.unmatchedStudents();
         List<Account> targetTeachers = initialization.targetTeachers();

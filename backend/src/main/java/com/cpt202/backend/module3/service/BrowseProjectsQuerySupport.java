@@ -23,7 +23,6 @@ import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
@@ -36,6 +35,7 @@ import com.cpt202.backend.repository.ProjectMemberRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.SystemPolicySettingsRepository;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
+import com.cpt202.backend.shared.service.SecondRoundPolicyService;
 import com.cpt202.backend.util.ResumeMetadataUtils;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -83,7 +83,7 @@ public class BrowseProjectsQuerySupport {
     private final ProjectMemberRepository projectMemberRepository;
     private final FavoriteProjectRepository favoriteProjectRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
-    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final SecondRoundPolicyService secondRoundPolicyService;
     private final ApplicationPhaseResolver applicationPhaseResolver;
 
     public BrowseProjectsQuerySupport(
@@ -98,7 +98,7 @@ public class BrowseProjectsQuerySupport {
         ProjectMemberRepository projectMemberRepository,
         FavoriteProjectRepository favoriteProjectRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
-        SecondRoundCollectionService secondRoundCollectionService,
+        SecondRoundPolicyService secondRoundPolicyService,
         ApplicationPhaseResolver applicationPhaseResolver
     ) {
         this.accountRepository = accountRepository;
@@ -112,7 +112,7 @@ public class BrowseProjectsQuerySupport {
         this.projectMemberRepository = projectMemberRepository;
         this.favoriteProjectRepository = favoriteProjectRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
-        this.secondRoundCollectionService = secondRoundCollectionService;
+        this.secondRoundPolicyService = secondRoundPolicyService;
         this.applicationPhaseResolver = applicationPhaseResolver;
     }
 
@@ -240,7 +240,7 @@ public class BrowseProjectsQuerySupport {
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         boolean hasAcceptedOffer = !memberships.isEmpty();
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
-        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
+        boolean secondRoundMode = secondRoundPolicyService.isSecondRoundActive(settings, !hasAcceptedOffer);
         boolean secondRoundChanceUsed = applications.stream()
             .anyMatch(application -> application.getApplicationRound() == ApplicationRound.SECOND_ROUND);
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;
@@ -267,7 +267,7 @@ public class BrowseProjectsQuerySupport {
         return projectRepository.findAll().stream()
             .filter(project -> project.getStatus() == ProjectStatus.AVAILABLE)
             .filter(project -> !Boolean.TRUE.equals(snapshot.settings().getSecondRoundEnabled())
-                || secondRoundCollectionService.isEligibleSecondRoundProject(project))
+                || secondRoundPolicyService.isEligibleSecondRoundProject(project))
             .sorted(studentProjectComparator(snapshot.student(), snapshot.settings().getRecommendationPolicy()))
             .toList();
     }
@@ -479,13 +479,13 @@ public class BrowseProjectsQuerySupport {
     private Comparator<Project> studentProjectComparator(Student student, RecommendationPolicy policy) {
         Comparator<Project> defaultComparator = defaultProjectComparator();
         if (policy == RecommendationPolicy.INTERDISCIPLINARY_HORIZON_BROADENING) {
-            return Comparator.comparingInt(secondRoundCollectionService::vacancyCount).reversed().thenComparing(defaultComparator);
+            return Comparator.comparingInt(secondRoundPolicyService::vacancyCount).reversed().thenComparing(defaultComparator);
         }
         if (policy == RecommendationPolicy.TECHNICAL_DEEP_DIVE) {
             return Comparator
                 .comparingInt((Project project) -> overlappingSkillCount(student, project))
                 .reversed()
-                .thenComparing(Comparator.comparingInt(secondRoundCollectionService::vacancyCount).reversed())
+                .thenComparing(Comparator.comparingInt(secondRoundPolicyService::vacancyCount).reversed())
                 .thenComparing(defaultComparator);
         }
         return defaultComparator;

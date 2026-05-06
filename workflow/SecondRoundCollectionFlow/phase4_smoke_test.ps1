@@ -277,7 +277,9 @@ function Run-SecondRoundSmoke {
     Assert-True -Condition ($visibleCodes -contains $projectCode) -Message 'student hall shows teacher-opened collection project'
     Assert-True -Condition (@($studentAfterProjectOpen.data.projects | Where-Object { -not $_.secondRoundProject }).Count -eq 0) -Message 'student hall only returns collection projects in second-round mode'
 
-    $resume = $studentAfterProjectOpen.data.student.resumeLinks[0]
+    $resumeMetadata = @($studentAfterProjectOpen.data.student.resumeMetadata)
+    Assert-True -Condition ($resumeMetadata.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace([string]$resumeMetadata[0].url)) -Message 'student hall response exposes resume metadata for application submission'
+    $resume = [string]$resumeMetadata[0].url
     $apply = Invoke-ApiJson -Method POST -Path '/api/flow/student/applications' -Token $studentToken -Body @{
         projectCode = $projectCode
         selectedResumeUrl = $resume

@@ -1,7 +1,7 @@
-package com.cpt202.backend.module7.controller;
+package com.cpt202.backend.module5.controller;
 
 import com.cpt202.backend.dto.Result;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
+import com.cpt202.backend.module5.service.TeacherSecondRoundService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,17 +10,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/flow")
-public class SecondRoundCollectionController {
+public class TeacherSecondRoundController {
 
-    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final TeacherSecondRoundService teacherSecondRoundService;
 
-    public SecondRoundCollectionController(SecondRoundCollectionService secondRoundCollectionService) {
-        this.secondRoundCollectionService = secondRoundCollectionService;
+    public TeacherSecondRoundController(TeacherSecondRoundService teacherSecondRoundService) {
+        this.teacherSecondRoundService = teacherSecondRoundService;
     }
 
     @PostMapping("/teacher/projects/{projectCode}/second-round-request")
     public Result<Void> requestSecondRound(HttpServletRequest request, @PathVariable String projectCode) {
-        return secondRoundCollectionService.requestSecondRound(getCurrentAccountId(request), projectCode);
+        return teacherSecondRoundService.requestSecondRound(getCurrentAccountId(request), projectCode);
     }
 
     private Long getCurrentAccountId(HttpServletRequest request) {

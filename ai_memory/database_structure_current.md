@@ -178,7 +178,7 @@ Teacher offer issuance creates or updates this row for normal applications and s
 - `created_at`
 - `updated_at`
 
-Student single/bulk withdrawal and admin student-account cleanup write `STUDENT_WITHDRAWN`. Admin second-round initialization delegates ordinary unfinished application closure to Module 7 and writes `WITHDRAWN_BY_SECOND_ROUND_OPEN`. Workspace approved exit writes `WITHDRAWN_AFTER_APPROVED_EXIT`. Student dashboard, student application tracker, BrowseProjects cards, and teacher dashboard derive `withdrawnDisplayType` from this table; the old hidden `APPLICATION.note` code is no longer active storage, and teacher dashboard no longer exposes a `note` field.
+Student single/bulk withdrawal and admin student-account cleanup write `STUDENT_WITHDRAWN`. Module 9 admin second-round initialization closes ordinary unfinished applications and writes `WITHDRAWN_BY_SECOND_ROUND_OPEN`. Workspace approved exit writes `WITHDRAWN_AFTER_APPROVED_EXIT`. Student dashboard, student application tracker, BrowseProjects cards, and teacher dashboard derive `withdrawnDisplayType` from this table; the old hidden `APPLICATION.note` code is no longer active storage, and teacher dashboard no longer exposes a `note` field.
 
 Retired local H2 columns:
 

@@ -13,7 +13,6 @@ import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationRound;
 import com.cpt202.backend.enums.ApplicationStatus;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
@@ -42,7 +41,7 @@ public class TeacherApplicationDecisionService {
     private final ApplicationInterviewRepository applicationInterviewRepository;
     private final ApplicationOfferRepository applicationOfferRepository;
     private final OperationLogService operationLogService;
-    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final TeacherSecondRoundService teacherSecondRoundService;
 
     public TeacherApplicationDecisionService(
         AccountRepository accountRepository,
@@ -51,7 +50,7 @@ public class TeacherApplicationDecisionService {
         ApplicationInterviewRepository applicationInterviewRepository,
         ApplicationOfferRepository applicationOfferRepository,
         OperationLogService operationLogService,
-        SecondRoundCollectionService secondRoundCollectionService
+        TeacherSecondRoundService teacherSecondRoundService
     ) {
         this.accountRepository = accountRepository;
         this.projectRepository = projectRepository;
@@ -59,7 +58,7 @@ public class TeacherApplicationDecisionService {
         this.applicationInterviewRepository = applicationInterviewRepository;
         this.applicationOfferRepository = applicationOfferRepository;
         this.operationLogService = operationLogService;
-        this.secondRoundCollectionService = secondRoundCollectionService;
+        this.teacherSecondRoundService = teacherSecondRoundService;
     }
 
     @Transactional
@@ -194,7 +193,7 @@ public class TeacherApplicationDecisionService {
                 return Result.failure(400, "Only applicants who accepted an interview slot can receive an offer");
             }
             if (application.getApplicationRound() == ApplicationRound.SECOND_ROUND) {
-                secondRoundCollectionService.acceptSecondRoundApplication(application);
+                teacherSecondRoundService.acceptSecondRoundApplication(application);
                 logFlowEvent(accountId, "OFFER_ISSUED", application, project, resolveActorName(account) + " directly accepted a second-round application", selectedInterviewSlot(interview), interviewSlots(interview));
             } else {
                 application.setStatus(ApplicationStatus.PROVISIONAL_ACCEPTED);

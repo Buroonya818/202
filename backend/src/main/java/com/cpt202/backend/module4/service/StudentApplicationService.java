@@ -26,7 +26,6 @@ import com.cpt202.backend.enums.ApplicationWithdrawalReason;
 import com.cpt202.backend.enums.ProjectMemberRole;
 import com.cpt202.backend.enums.ProjectMemberStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
@@ -42,6 +41,7 @@ import com.cpt202.backend.shared.service.ActionRateLimitService;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.shared.service.OperationLogService;
+import com.cpt202.backend.shared.service.SecondRoundPolicyService;
 import com.cpt202.backend.util.ResumeMetadataUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
@@ -89,7 +89,8 @@ public class StudentApplicationService {
     private final ActionRateLimitService actionRateLimitService;
     private final OperationLogService operationLogService;
     private final ApplicationMembershipSupportService applicationMembershipSupportService;
-    private final SecondRoundCollectionService secondRoundCollectionService;
+    private final StudentSecondRoundApplicationService studentSecondRoundApplicationService;
+    private final SecondRoundPolicyService secondRoundPolicyService;
     private final ApplicationPhaseResolver applicationPhaseResolver;
 
     public StudentApplicationService(
@@ -107,7 +108,8 @@ public class StudentApplicationService {
         ActionRateLimitService actionRateLimitService,
         OperationLogService operationLogService,
         ApplicationMembershipSupportService applicationMembershipSupportService,
-        SecondRoundCollectionService secondRoundCollectionService,
+        StudentSecondRoundApplicationService studentSecondRoundApplicationService,
+        SecondRoundPolicyService secondRoundPolicyService,
         ApplicationPhaseResolver applicationPhaseResolver
     ) {
         this.accountRepository = accountRepository;
@@ -124,7 +126,8 @@ public class StudentApplicationService {
         this.actionRateLimitService = actionRateLimitService;
         this.operationLogService = operationLogService;
         this.applicationMembershipSupportService = applicationMembershipSupportService;
-        this.secondRoundCollectionService = secondRoundCollectionService;
+        this.studentSecondRoundApplicationService = studentSecondRoundApplicationService;
+        this.secondRoundPolicyService = secondRoundPolicyService;
         this.applicationPhaseResolver = applicationPhaseResolver;
     }
 
@@ -164,7 +167,7 @@ public class StudentApplicationService {
         expireOverdueOffers(existingApplications);
         existingApplications = sortApplicationsByRecency(existingApplications);
         boolean hasActiveMembership = !projectMemberRepository.findByStudentStudentId(student.getStudentId()).isEmpty();
-        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasActiveMembership);
+        boolean secondRoundMode = secondRoundPolicyService.isSecondRoundActive(settings, !hasActiveMembership);
 
         Map<String, Application> currentApplicationsByProjectCode = mapCurrentEffectiveApplicationsByProject(existingApplications);
         Application currentProjectApplication = currentApplicationsByProjectCode.get(project.getProjectCode());
@@ -177,7 +180,7 @@ public class StudentApplicationService {
 
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         if (secondRoundMode) {
-            String validationMessage = secondRoundCollectionService.validateStudentSecondRoundSubmission(project, existingApplications);
+            String validationMessage = studentSecondRoundApplicationService.validateStudentSecondRoundSubmission(project, existingApplications);
             if (validationMessage != null) {
                 return Result.failure(400, validationMessage);
             }
@@ -194,7 +197,7 @@ public class StudentApplicationService {
         }
 
         if (secondRoundMode) {
-            return secondRoundCollectionService.submitStudentSecondRoundApplication(
+            return studentSecondRoundApplicationService.submitStudentSecondRoundApplication(
                 accountId,
                 student,
                 project,
@@ -373,7 +376,7 @@ public class StudentApplicationService {
         int occupiedApplicationCount = countOccupiedApplicationSlots(currentApplicationsByProjectCode.values());
         boolean hasAcceptedOffer = !memberships.isEmpty();
         boolean slided = !hasAcceptedOffer && !applications.isEmpty() && applications.stream().allMatch(this::isTerminalForStudent);
-        boolean secondRoundMode = secondRoundCollectionService.isSecondRoundActive(settings, !hasAcceptedOffer);
+        boolean secondRoundMode = secondRoundPolicyService.isSecondRoundActive(settings, !hasAcceptedOffer);
         boolean secondRoundChanceUsed = applications.stream()
             .anyMatch(application -> application.getApplicationRound() == ApplicationRound.SECOND_ROUND);
         int applicationSlotLimit = hasAcceptedOffer ? 0 : secondRoundMode ? 1 : MAX_ACTIVE_APPLICATIONS;

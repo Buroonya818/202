@@ -11,7 +11,6 @@ import com.cpt202.backend.entity.Teacher;
 import com.cpt202.backend.enums.AccountIdentity;
 import com.cpt202.backend.enums.ApplicationStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
-import com.cpt202.backend.module7.service.SecondRoundCollectionService;
 import com.cpt202.backend.repository.AccountRepository;
 import com.cpt202.backend.repository.ApplicationInterviewRepository;
 import com.cpt202.backend.repository.ApplicationOfferRepository;
@@ -27,6 +26,7 @@ import com.cpt202.backend.shared.service.ActionRateLimitService;
 import com.cpt202.backend.shared.service.ApplicationMembershipSupportService;
 import com.cpt202.backend.shared.service.ApplicationPhaseResolver;
 import com.cpt202.backend.shared.service.OperationLogService;
+import com.cpt202.backend.shared.service.SecondRoundPolicyService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
 class StudentApplicationServiceSecondRoundDelegationTest {
 
     @Test
-    void shouldDelegateSecondRoundSubmissionWriteToModule7() {
+    void shouldDelegateSecondRoundSubmissionWriteToModule4StudentSecondRoundService() {
         Long accountId = 101L;
         Long studentId = 202L;
         String resumeUrl = "/uploads/resumes/second-round.pdf";
@@ -103,7 +103,8 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         ActionRateLimitService actionRateLimitService = mock(ActionRateLimitService.class);
         OperationLogService operationLogService = mock(OperationLogService.class);
         ApplicationMembershipSupportService membershipSupportService = mock(ApplicationMembershipSupportService.class);
-        SecondRoundCollectionService secondRoundCollectionService = mock(SecondRoundCollectionService.class);
+        StudentSecondRoundApplicationService studentSecondRoundApplicationService = mock(StudentSecondRoundApplicationService.class);
+        SecondRoundPolicyService secondRoundPolicyService = mock(SecondRoundPolicyService.class);
         ApplicationPhaseResolver applicationPhaseResolver = mock(ApplicationPhaseResolver.class);
 
         when(accountRepository.findById(accountId)).thenReturn(Optional.of(account));
@@ -112,9 +113,9 @@ class StudentApplicationServiceSecondRoundDelegationTest {
         when(projectRepository.findById(project.getProjectCode())).thenReturn(Optional.of(project));
         when(applicationRepository.findByStudentStudentId(studentId)).thenReturn(List.of());
         when(projectMemberRepository.findByStudentStudentId(studentId)).thenReturn(List.of());
-        when(secondRoundCollectionService.isSecondRoundActive(settings, true)).thenReturn(true);
+        when(secondRoundPolicyService.isSecondRoundActive(settings, true)).thenReturn(true);
         Result<Void> delegatedResult = Result.success("Application submitted", null);
-        when(secondRoundCollectionService.submitStudentSecondRoundApplication(
+        when(studentSecondRoundApplicationService.submitStudentSecondRoundApplication(
             eq(accountId),
             same(student),
             same(project),
@@ -137,14 +138,15 @@ class StudentApplicationServiceSecondRoundDelegationTest {
             actionRateLimitService,
             operationLogService,
             membershipSupportService,
-            secondRoundCollectionService,
+            studentSecondRoundApplicationService,
+            secondRoundPolicyService,
             applicationPhaseResolver
         );
 
         Result<Void> result = service.submitApplication(accountId, request);
 
         assertThat(result).isSameAs(delegatedResult);
-        verify(secondRoundCollectionService).submitStudentSecondRoundApplication(
+        verify(studentSecondRoundApplicationService).submitStudentSecondRoundApplication(
             eq(accountId),
             same(student),
             same(project),
