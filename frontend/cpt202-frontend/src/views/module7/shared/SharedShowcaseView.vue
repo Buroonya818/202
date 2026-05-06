@@ -93,9 +93,8 @@
                 :key="project.projectCode"
                 class="project-card"
             >
-                <div class="card-cover-wrap" style="overflow: hidden; width: 100%;">
-                    <iframe v-if="project.cover && project.cover.endsWith('.pdf')" :src="project.cover + '#toolbar=0&navpanes=0&scrollbar=0&view=Fit'" class="card-cover pdf-cover" scrolling="no" frameborder="0" style="pointer-events: none; border: none;"></iframe>
-                    <img v-else :src="project.cover" :alt="project.title" class="card-cover">
+                <div class="card-cover-wrap">
+                    <img :src="coverPreview(project.cover)" :alt="project.title" class="card-cover">
 
                     <span v-if="project.isExcellent" class="excellent-badge">Top 5%</span>
                     <span class="year-badge">{{ project.year }}</span>
@@ -166,6 +165,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import api from '@/lib/api'
+import { showcaseCoverPreview } from './showcaseCover'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -199,6 +199,10 @@ function normalizeProject(project) {
         liked: project?.liked === true,
         isExcellent: project?.isExcellent === true
     }
+}
+
+function coverPreview(cover) {
+    return showcaseCoverPreview(cover)
 }
 
 async function fetchShowcase() {
@@ -474,21 +478,37 @@ onMounted(() => {
 
 .card-cover-wrap {
     position: relative;
-    height: 240px;
-    background: #f4f7fb;
+    width: 100%;
+    height: clamp(260px, 32vw, 340px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    background:
+        linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%),
+        repeating-linear-gradient(90deg, rgba(35, 53, 122, 0.035) 0 1px, transparent 1px 24px);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(143, 159, 187, 0.55) transparent;
+}
+
+.card-cover-wrap::-webkit-scrollbar {
+    width: 8px;
+}
+
+.card-cover-wrap::-webkit-scrollbar-thumb {
+    background: rgba(143, 159, 187, 0.55);
+    border-radius: 999px;
+}
+
+.card-cover-wrap::-webkit-scrollbar-track {
+    background: transparent;
 }
 
 .card-cover {
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: 100%;
     object-fit: cover;
     display: block;
-}
-
-.pdf-cover {
-    width: 100%;
-    height: 100%;
-    background: #ffffff;
+    background: transparent;
 }
 
 .excellent-badge,
