@@ -1,4 +1,4 @@
-package com.cpt202.backend.integration.admin;
+package com.cpt202.backend.module9;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Application;
