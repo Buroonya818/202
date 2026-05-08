@@ -7,3 +7,5 @@ backend/data/appdb.*
 backend/uploads/
 test-results/
 /workspace*/
+历史.txt
+docs/superpowers/
