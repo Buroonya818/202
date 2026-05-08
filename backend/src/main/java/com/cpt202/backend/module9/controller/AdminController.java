@@ -2,7 +2,6 @@ package com.cpt202.backend.module9.controller;
 
 import com.cpt202.backend.dto.Result;
 import com.cpt202.backend.dto.admin.AdminDashboardResponse;
-import com.cpt202.backend.dto.admin.BlindRecruitingToggleRequest;
 import com.cpt202.backend.dto.admin.EmergencyNoticePublishRequest;
 import com.cpt202.backend.dto.admin.EmergencyNoticeResponse;
 import com.cpt202.backend.dto.admin.AdminProjectQaProjectResponse;
@@ -57,12 +56,6 @@ public class AdminController {
     public Result<Void> initializeSecondRound(HttpServletRequest request) {
         ensureAdmin(request);
         return adminPolicyService.initializeSecondRound(request);
-    }
-
-    @PostMapping("/blind-recruiting")
-    public Result<Void> toggleBlindRecruiting(HttpServletRequest request, @Valid @RequestBody BlindRecruitingToggleRequest body) {
-        ensureAdmin(request);
-        return adminPolicyService.setBlindRecruiting(Boolean.TRUE.equals(body.getEnabled()));
     }
 
     @PostMapping("/recommendation-policy")

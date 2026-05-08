@@ -315,14 +315,6 @@ public class AdminPolicyService {
     }
 
     @Transactional
-    public Result<Void> setBlindRecruiting(boolean enabled) {
-        SystemPolicySettings settings = getSettings();
-        settings.setBlindRecruiting(enabled);
-        systemPolicySettingsRepository.save(settings);
-        return Result.success("Blind recruiting policy updated", null);
-    }
-
-    @Transactional
     public Result<Void> setRecommendationPolicy(RecommendationPolicy policy) {
         SystemPolicySettings settings = getSettings();
         settings.setRecommendationPolicy(policy == null ? RecommendationPolicy.DEFAULT : policy);
