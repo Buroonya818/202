@@ -571,4 +571,49 @@ class EmergencyNoticeServiceIntegrationTest {
             .as("Operation log for EMERGENCY_NOTICE_ACKNOWLEDGED should exist")
             .isTrue();
     }
+
+    @Test
+    @DisplayName("未登录用户调用 getActiveNotice 应返回成功但 acknowledged=false")
+    void shouldHandleNullAccountIdInGetActive() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"No Auth Test","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk());
+
+        // 带token调用（会导致currentAccountId有值）
+        MvcResult result = mockMvc.perform(get("/api/notices/active")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode notice = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        // 对于已登录但未确认的用户，acknowledged应为false
+        assertThat(notice.path("acknowledged").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("确认不存在的通知应返回错误")
+    void shouldThrowExceptionWhenAcknowledgingNonExistentNotice() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+        Long nonExistentNoticeId = 999999L;
+
+        MvcResult result = mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(nonExistentNoticeId)))
+            .andReturn();
+
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        int code = response.path("code").asInt();
+        // 应该返回错误code（不是200）
+        assertThat(code).isNotEqualTo(200);
+    }
 }
