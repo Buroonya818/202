@@ -14,9 +14,9 @@
 
     <section class="big-grid">
       <article class="big-stat accent-red">
-        <span>Submitted Students</span>
-        <strong>{{ dashboard.summary?.submittedStudents || 0 }}/{{ dashboard.policy?.studentPopulationTarget || 4000 }}</strong>
-        <p>{{ dashboard.summary?.applicationCount || 0 }} total applications currently stored</p>
+        <span>Students / Teachers</span>
+        <strong>{{ dashboard.summary?.studentAccounts || 0 }} / {{ dashboard.summary?.teacherAccounts || 0 }}</strong>
+        <p>Registered student and teacher accounts</p>
       </article>
       <article class="big-stat accent-blue">
         <span>Accepted Students</span>
