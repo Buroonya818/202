@@ -43,7 +43,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Connection, Document, Lock, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
+import { Connection, Document, Promotion, Search, Setting, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useEmergencyNotice } from '@/composables/useEmergencyNotice'
 import EmergencyNoticeDialog from '@/components/EmergencyNoticeDialog.vue'
@@ -57,7 +57,6 @@ const menuItems = [
   { label: 'Overview', path: '/admin/overview', icon: Setting },
   { label: 'Accounts', path: '/admin/accounts', icon: UserFilled },
   { label: 'Supplementary Round', path: '/admin/second-round', icon: SwitchButton },
-  { label: 'Blind Recruiting', path: '/admin/blind-recruiting', icon: Lock },
   { label: 'Project Q&A', path: '/admin/qa-moderation', icon: Connection },
   { label: 'Recommendation', path: '/admin/recommendation', icon: Promotion },
   { label: 'Operation Logs', path: '/admin/logs', icon: Document }

@@ -89,7 +89,6 @@ const router = createRouter({
         { path: 'overview', name: 'admin-overview', component: () => import('@/views/module9/admin/AdminWelcomeView.vue') },
         { path: 'accounts', name: 'admin-accounts', component: () => import('@/views/module9/admin/AdminAccountsView.vue') },
         { path: 'second-round', name: 'admin-second-round', component: () => import('@/views/module9/admin/AdminSecondRoundView.vue') },
-        { path: 'blind-recruiting', name: 'admin-blind-recruiting', component: () => import('@/views/module9/admin/AdminBlindRecruitingView.vue') },
         { path: 'qa-moderation', name: 'admin-qa-moderation', component: () => import('@/views/module9/admin/AdminQaModerationView.vue') },
         { path: 'recommendation', name: 'admin-recommendation', component: () => import('@/views/module9/admin/AdminRecommendationView.vue') },
         { path: 'logs', name: 'admin-logs', component: () => import('@/views/module9/admin/AdminOperationLogsView.vue') }
