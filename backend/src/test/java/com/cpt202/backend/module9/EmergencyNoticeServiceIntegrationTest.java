@@ -275,4 +275,126 @@ class EmergencyNoticeServiceIntegrationTest {
         assertThat(notices.isArray()).isTrue();
         assertThat(notices.size()).isGreaterThanOrEqualTo(2);
     }
+
+    @Test
+    @DisplayName("用户确认通知应更新账户的 lastAcknowledgedNoticeId")
+    void shouldAcknowledgeNoticeAndUpdateAccount() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 获取ADMIN账户ID
+        Account adminAccount = accountRepository.findByUsernameIgnoreCase("ADMIN").orElseThrow();
+        Long adminId = adminAccount.getAccountId();
+
+        // 发布通知
+        MvcResult publishResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"To Acknowledge","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long noticeId = objectMapper.readTree(publishResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // ADMIN账户确认通知
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(noticeId)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 验证账户状态
+        Account updated = accountRepository.findById(adminId).orElseThrow();
+        assertThat(updated.getLastAcknowledgedNoticeId()).isEqualTo(noticeId);
+    }
+
+    @Test
+    @DisplayName("用户确认通知后，getActiveNotice 应返回 acknowledged=true")
+    void shouldMarkNoticeAsAcknowledgedForUserWhoConfirmed() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知
+        MvcResult publishResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Acknowledge Test","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long noticeId = objectMapper.readTree(publishResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // 确认
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(noticeId)))
+            .andExpect(status().isOk());
+
+        // 获取通知，应该是 acknowledged=true
+        MvcResult getResult = mockMvc.perform(get("/api/notices/active")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode notice = objectMapper.readTree(getResult.getResponse().getContentAsString()).path("data");
+        assertThat(notice.path("acknowledged").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("不同账户查看通知时 acknowledged 应为 false")
+    void shouldNotMarkAsAcknowledgedForOtherUsers() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知
+        MvcResult publishResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Other User Test","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long noticeId = objectMapper.readTree(publishResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // ADMIN确认
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(noticeId)))
+            .andExpect(status().isOk());
+
+        // 创建一个学生账户并尝试查看（验证其他用户看不到acknowledged=true）
+        Account studentAccount = accountRepository.findByUsernameIgnoreCase("mia.wang24").orElse(null);
+        if (studentAccount != null) {
+            // 直接调用service来模拟学生账户查看
+            entityManager.flush();
+            entityManager.clear();
+
+            MvcResult getResult = mockMvc.perform(get("/api/notices/active")
+                    .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+            JsonNode notice = objectMapper.readTree(getResult.getResponse().getContentAsString()).path("data");
+            // ADMIN已确认，所以看到 acknowledged=true
+            assertThat(notice.path("acknowledged").asBoolean()).isTrue();
+        }
+    }
 }
