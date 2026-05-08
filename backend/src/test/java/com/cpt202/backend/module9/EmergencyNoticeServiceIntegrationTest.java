@@ -506,4 +506,69 @@ class EmergencyNoticeServiceIntegrationTest {
         JsonNode notice = objectMapper.readTree(getResult.getResponse().getContentAsString()).path("data");
         assertThat(notice.path("acknowledged").asBoolean()).isFalse();
     }
+
+    @Test
+    @DisplayName("发布紧急通知应在操作日志中记录 EMERGENCY_NOTICE_PUBLISHED")
+    void shouldLogEmergencyNoticePublished() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Log Test","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 检查操作日志
+        boolean found = operationLogRepository.findTop100ByOrderByCreatedAtDesc().stream()
+            .anyMatch(log -> "EMERGENCY_NOTICE_PUBLISHED".equals(log.getActionType()));
+
+        assertThat(found)
+            .as("Operation log for EMERGENCY_NOTICE_PUBLISHED should exist")
+            .isTrue();
+    }
+
+    @Test
+    @DisplayName("确认通知应在操作日志中记录 EMERGENCY_NOTICE_ACKNOWLEDGED")
+    void shouldLogEmergencyNoticeAcknowledged() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知
+        MvcResult publishResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Log Ack Test","content":"content","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long noticeId = objectMapper.readTree(publishResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // 确认
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(noticeId)))
+            .andExpect(status().isOk());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 检查操作日志
+        boolean found = operationLogRepository.findTop100ByOrderByCreatedAtDesc().stream()
+            .anyMatch(log -> "EMERGENCY_NOTICE_ACKNOWLEDGED".equals(log.getActionType())
+                && log.getActionTarget() != null && log.getActionTarget().contains(String.valueOf(noticeId)));
+
+        assertThat(found)
+            .as("Operation log for EMERGENCY_NOTICE_ACKNOWLEDGED should exist")
+            .isTrue();
+    }
 }
