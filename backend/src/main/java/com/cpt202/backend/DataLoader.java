@@ -153,6 +153,7 @@ public class DataLoader implements CommandLineRunner {
 
             List<StudentDTO> studentDTOs = initData.getStudents() == null ? List.of() : initData.getStudents();
             Account firstStudentAccount = null;
+            String firstStudentName = null;
             for (StudentDTO studentDTO : studentDTOs) {
                 Student student = Student.builder()
                     .name(decodeUnicodeEscapes(studentDTO.getName()))
@@ -180,6 +181,7 @@ public class DataLoader implements CommandLineRunner {
                 accountRepository.save(studentAccount);
                 if (firstStudentAccount == null) {
                     firstStudentAccount = studentAccount;
+                    firstStudentName = savedStudent.getName();
                 }
             }
 
@@ -241,10 +243,11 @@ public class DataLoader implements CommandLineRunner {
                 projectQuestionRepository.save(ProjectQuestion.builder()
                     .projectCode(firstSavedProject.getProjectCode())
                     .studentAccountId(firstStudentAccount.getAccountId())
-                    .studentName(firstStudentAccount.getStudent().getName())
+                    .studentName(firstStudentName)
                     .question("Is this project open to students from other departments? I have relevant skills but come from a different school.")
                     .hidden(false)
                     .build());
+                log.info("Seeded 1 demo Q&A question on project {}", firstSavedProject.getProjectCode());
             }
 
             log.info(
