@@ -31,7 +31,7 @@ const selectedPolicy = ref('DEFAULT')
 
 const options = [
   { value: 'DEFAULT', label: 'Default', description: 'Sort by most recently created available projects.' },
-  { value: 'INTERDISCIPLINARY_HORIZON_BROADENING', label: 'Interdisciplinary Horizon Broadening', description: 'Prioritize projects with more vacancies.' },
+  { value: 'INTERDISCIPLINARY_HORIZON_BROADENING', label: 'Interdisciplinary Horizon Broadening', description: 'Prioritize projects supervised by teachers from departments other than the student\'s own, encouraging cross-disciplinary exploration.' },
   { value: 'TECHNICAL_DEEP_DIVE', label: 'Technical Deep-Dive', description: 'Prioritize projects with the strongest student skill overlap.' }
 ]
 
