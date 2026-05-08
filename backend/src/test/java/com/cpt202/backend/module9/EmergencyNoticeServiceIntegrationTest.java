@@ -173,4 +173,48 @@ class EmergencyNoticeServiceIntegrationTest {
         String firstTitle = notices.get(0).path("title").asText();
         assertThat(firstTitle).isEqualTo("Notice 3");
     }
+
+    @Test
+    @DisplayName("发布新通知时应将前一个通知的 active 标记为 false")
+    void shouldDeactivatePreviousNoticeWhenPublishingNew() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布第一个通知
+        MvcResult firstResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"First Notice","content":"content1","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long firstNoticeId = objectMapper.readTree(firstResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        Thread.sleep(100);
+
+        // 发布第二个通知
+        MvcResult secondResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Second Notice","content":"content2","severity":"WARNING"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long secondNoticeId = objectMapper.readTree(secondResult.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 验证：第一个notice应该 active=false，第二个 active=true
+        var firstNotice = emergencyNoticeRepository.findById(firstNoticeId).orElseThrow();
+        var secondNotice = emergencyNoticeRepository.findById(secondNoticeId).orElseThrow();
+
+        assertThat(firstNotice.getActive()).isFalse();
+        assertThat(secondNotice.getActive()).isTrue();
+    }
 }
