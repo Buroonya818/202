@@ -2,6 +2,7 @@ package com.cpt202.backend;
 
 import com.cpt202.backend.entity.Account;
 import com.cpt202.backend.entity.Project;
+import com.cpt202.backend.entity.ProjectQuestion;
 import com.cpt202.backend.entity.ProjectShowcaseProfile;
 import com.cpt202.backend.entity.Student;
 import com.cpt202.backend.entity.SystemPolicySettings;
@@ -11,6 +12,7 @@ import com.cpt202.backend.enums.ProjectStatus;
 import com.cpt202.backend.enums.RecommendationPolicy;
 import com.cpt202.backend.enums.StudentGrade;
 import com.cpt202.backend.repository.AccountRepository;
+import com.cpt202.backend.repository.ProjectQuestionRepository;
 import com.cpt202.backend.repository.ProjectRepository;
 import com.cpt202.backend.repository.ProjectShowcaseProfileRepository;
 import com.cpt202.backend.repository.StudentRepository;
@@ -72,6 +74,7 @@ public class DataLoader implements CommandLineRunner {
     private final ProjectRepository projectRepository;
     private final ProjectShowcaseProfileRepository projectShowcaseProfileRepository;
     private final SystemPolicySettingsRepository systemPolicySettingsRepository;
+    private final ProjectQuestionRepository projectQuestionRepository;
     private final ObjectMapper objectMapper;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
@@ -84,6 +87,7 @@ public class DataLoader implements CommandLineRunner {
         ProjectRepository projectRepository,
         ProjectShowcaseProfileRepository projectShowcaseProfileRepository,
         SystemPolicySettingsRepository systemPolicySettingsRepository,
+        ProjectQuestionRepository projectQuestionRepository,
         ObjectMapper objectMapper,
         BCryptPasswordEncoder passwordEncoder,
         DataSource dataSource,
@@ -95,6 +99,7 @@ public class DataLoader implements CommandLineRunner {
         this.projectRepository = projectRepository;
         this.projectShowcaseProfileRepository = projectShowcaseProfileRepository;
         this.systemPolicySettingsRepository = systemPolicySettingsRepository;
+        this.projectQuestionRepository = projectQuestionRepository;
         this.objectMapper = objectMapper;
         this.passwordEncoder = passwordEncoder;
         this.jdbcTemplate = new JdbcTemplate(dataSource);
@@ -147,6 +152,7 @@ public class DataLoader implements CommandLineRunner {
             }
 
             List<StudentDTO> studentDTOs = initData.getStudents() == null ? List.of() : initData.getStudents();
+            Account firstStudentAccount = null;
             for (StudentDTO studentDTO : studentDTOs) {
                 Student student = Student.builder()
                     .name(decodeUnicodeEscapes(studentDTO.getName()))
@@ -172,6 +178,9 @@ public class DataLoader implements CommandLineRunner {
                     .isActive(true)
                     .build();
                 accountRepository.save(studentAccount);
+                if (firstStudentAccount == null) {
+                    firstStudentAccount = studentAccount;
+                }
             }
 
             log.info("Mock email activation: all imported accounts are activated by default");
@@ -197,6 +206,7 @@ public class DataLoader implements CommandLineRunner {
             );
 
             List<ProjectDTO> projectDTOs = initData.getProjects() == null ? List.of() : initData.getProjects();
+            Project firstSavedProject = null;
             for (ProjectDTO projectDTO : projectDTOs) {
                 Integer teacherIndex = projectDTO.getTeacherIndex();
                 if (teacherIndex == null || teacherIndex < 0 || teacherIndex >= savedTeachers.size()) {
@@ -221,7 +231,20 @@ public class DataLoader implements CommandLineRunner {
                     .build();
 
                 Project savedProject = projectRepository.save(project);
+                if (firstSavedProject == null) {
+                    firstSavedProject = savedProject;
+                }
                 saveShowcaseProfileIfPresent(savedProject, projectDTO);
+            }
+
+            if (firstSavedProject != null && firstStudentAccount != null) {
+                projectQuestionRepository.save(ProjectQuestion.builder()
+                    .projectCode(firstSavedProject.getProjectCode())
+                    .studentAccountId(firstStudentAccount.getAccountId())
+                    .studentName(firstStudentAccount.getStudent().getName())
+                    .question("Is this project open to students from other departments? I have relevant skills but come from a different school.")
+                    .hidden(false)
+                    .build());
             }
 
             log.info(
