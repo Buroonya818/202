@@ -397,4 +397,113 @@ class EmergencyNoticeServiceIntegrationTest {
             assertThat(notice.path("acknowledged").asBoolean()).isTrue();
         }
     }
+
+    @Test
+    @DisplayName("确认较新通知后，更早发布的通知应自动标记为已读")
+    void shouldMarkOlderNoticesAsAcknowledgedAfterConfirmingNewer() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知1
+        MvcResult result1 = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Notice 1","content":"content1","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long notice1Id = objectMapper.readTree(result1.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        Thread.sleep(100);
+
+        // 发布通知2
+        MvcResult result2 = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Notice 2","content":"content2","severity":"WARNING"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long notice2Id = objectMapper.readTree(result2.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // 确认通知2（较新的）
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(notice2Id)))
+            .andExpect(status().isOk());
+
+        // 获取列表，通知1应该显示为 acknowledged=true
+        MvcResult listResult = mockMvc.perform(get("/api/notices/recent")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode notices = objectMapper.readTree(listResult.getResponse().getContentAsString()).path("data");
+        JsonNode notice1 = null;
+        for (int i = 0; i < notices.size(); i++) {
+            if (notices.get(i).path("noticeId").asLong() == notice1Id) {
+                notice1 = notices.get(i);
+                break;
+            }
+        }
+
+        assertThat(notice1).isNotNull();
+        assertThat(notice1.path("acknowledged").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("确认较旧通知后，新发布的通知应显示为未读")
+    void shouldNotMarkNewerNoticesAsAcknowledged() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布通知1
+        MvcResult result1 = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Older Notice","content":"content1","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        Long notice1Id = objectMapper.readTree(result1.getResponse().getContentAsString())
+            .path("data").path("noticeId").asLong();
+
+        // 确认通知1
+        mockMvc.perform(post("/api/notices/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"noticeId":%d}
+                    """.formatted(notice1Id)))
+            .andExpect(status().isOk());
+
+        Thread.sleep(100);
+
+        // 发布通知2（更新的）
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Newer Notice","content":"content2","severity":"WARNING"}
+                    """))
+            .andExpect(status().isOk());
+
+        // 获取活跃通知，应该是 acknowledged=false
+        MvcResult getResult = mockMvc.perform(get("/api/notices/active")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode notice = objectMapper.readTree(getResult.getResponse().getContentAsString()).path("data");
+        assertThat(notice.path("acknowledged").asBoolean()).isFalse();
+    }
 }
