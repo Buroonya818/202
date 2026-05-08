@@ -435,16 +435,10 @@ function joinList(values) {
 }
 
 function maskName(application) {
-  if (dashboard.value?.policy?.blindRecruiting) {
-    return `Candidate ${application.applicationId}`
-  }
   return application.student?.name || 'Anonymous Candidate'
 }
 
 function academicLine(student = {}) {
-  if (dashboard.value?.policy?.blindRecruiting) {
-    return 'Hidden under blind recruiting'
-  }
   return [student.department, student.major, student.grade].filter(Boolean).join(' / ') || 'Academic profile missing'
 }
 

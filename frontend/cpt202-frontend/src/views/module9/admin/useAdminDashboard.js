@@ -21,10 +21,6 @@ export function useAdminDashboard() {
     return api.post('/admin/second-round/initialize')
   }
 
-  async function toggleBlindRecruiting(enabled) {
-    return api.post('/admin/blind-recruiting', { enabled })
-  }
-
   async function updateRecommendationPolicy(policy) {
     return api.post('/admin/recommendation-policy', { policy })
   }
@@ -71,7 +67,6 @@ export function useAdminDashboard() {
     fetchDashboard,
     deleteAccount,
     initializeSecondRound,
-    toggleBlindRecruiting,
     updateRecommendationPolicy,
     fetchQaProjects,
     fetchProjectQuestions,
