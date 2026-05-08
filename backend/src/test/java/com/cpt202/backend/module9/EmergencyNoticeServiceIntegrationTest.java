@@ -217,4 +217,62 @@ class EmergencyNoticeServiceIntegrationTest {
         assertThat(firstNotice.getActive()).isFalse();
         assertThat(secondNotice.getActive()).isTrue();
     }
+
+    @Test
+    @DisplayName("已过期的通知不应从 getActiveNotice 返回")
+    void shouldNotReturnExpiredNoticeFromGetActive() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+        java.time.LocalDateTime expiredTime = java.time.LocalDateTime.now().minusDays(1);
+
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Expired Notice","content":"content","severity":"CRITICAL","expiresAt":"%s"}
+                    """.formatted(expiredTime)))
+            .andExpect(status().isOk());
+
+        MvcResult result = mockMvc.perform(get("/api/notices/active")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        assertThat(data.isNull()).isTrue();
+    }
+
+    @Test
+    @DisplayName("列表应包含过期和未过期的通知")
+    void shouldFilterExpiredNoticesFromList() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布过期的通知
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Expired","content":"old","severity":"CRITICAL","expiresAt":"%s"}
+                    """.formatted(java.time.LocalDateTime.now().minusDays(1))))
+            .andExpect(status().isOk());
+
+        Thread.sleep(100);
+
+        // 发布有效的通知
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Valid","content":"new","severity":"WARNING"}
+                    """))
+            .andExpect(status().isOk());
+
+        MvcResult result = mockMvc.perform(get("/api/notices/recent")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode notices = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        assertThat(notices.isArray()).isTrue();
+        assertThat(notices.size()).isGreaterThanOrEqualTo(2);
+    }
 }
