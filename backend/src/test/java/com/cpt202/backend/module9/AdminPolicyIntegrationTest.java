@@ -289,8 +289,12 @@ class AdminPolicyIntegrationTest {
         Project expectedVacancyProject = expectedTopProject(studentAccount, RecommendationPolicy.INTERDISCIPLINARY_HORIZON_BROADENING);
         assertThat(vacancySortedProjects.get(0).get("projectCode").asText()).isEqualTo(expectedVacancyProject.getProjectCode());
         assertThat(vacancySortedProjects.get(0).get("title").asText()).isEqualTo(expectedVacancyProject.getTitle());
-        assertThat(vacancySortedProjects.get(0).get("capacity").asInt() - vacancySortedProjects.get(0).get("currentMembers").asInt())
-            .isEqualTo(vacancyCount(expectedVacancyProject));
+        String studentDept = studentAccount.getStudent().getDepartment() == null
+            ? "" : studentAccount.getStudent().getDepartment();
+        String topTeacherDept = expectedVacancyProject.getTeacher() == null
+            || expectedVacancyProject.getTeacher().getDepartment() == null
+            ? "" : expectedVacancyProject.getTeacher().getDepartment();
+        assertThat(topTeacherDept).isNotEqualToIgnoringCase(studentDept);
         assertThat(fetchRecommendationPolicy(studentToken)).isEqualTo("INTERDISCIPLINARY_HORIZON_BROADENING");
 
         mockMvc.perform(post("/api/admin/recommendation-policy")
@@ -354,7 +358,15 @@ class AdminPolicyIntegrationTest {
             .comparing(Project::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
             .thenComparing(Project::getProjectCode, Comparator.nullsLast(String::compareTo));
         if (policy == RecommendationPolicy.INTERDISCIPLINARY_HORIZON_BROADENING) {
-            return Comparator.comparingInt(this::vacancyCount).reversed().thenComparing(defaultComparator);
+            String studentDept = (studentAccount.getStudent() == null || studentAccount.getStudent().getDepartment() == null)
+                ? "" : studentAccount.getStudent().getDepartment();
+            return Comparator
+                .comparingInt((Project p) -> {
+                    String td = (p.getTeacher() == null || p.getTeacher().getDepartment() == null)
+                        ? "" : p.getTeacher().getDepartment();
+                    return studentDept.equalsIgnoreCase(td) ? 1 : 0;
+                })
+                .thenComparing(defaultComparator);
         }
         if (policy == RecommendationPolicy.TECHNICAL_DEEP_DIVE) {
             return Comparator

@@ -479,7 +479,14 @@ public class BrowseProjectsQuerySupport {
     private Comparator<Project> studentProjectComparator(Student student, RecommendationPolicy policy) {
         Comparator<Project> defaultComparator = defaultProjectComparator();
         if (policy == RecommendationPolicy.INTERDISCIPLINARY_HORIZON_BROADENING) {
-            return Comparator.comparingInt(secondRoundPolicyService::vacancyCount).reversed().thenComparing(defaultComparator);
+            String studentDept = student.getDepartment() == null ? "" : student.getDepartment();
+            return Comparator
+                .comparingInt((Project p) -> {
+                    String td = (p.getTeacher() == null || p.getTeacher().getDepartment() == null)
+                        ? "" : p.getTeacher().getDepartment();
+                    return studentDept.equalsIgnoreCase(td) ? 1 : 0;
+                })
+                .thenComparing(defaultComparator);
         }
         if (policy == RecommendationPolicy.TECHNICAL_DEEP_DIVE) {
             return Comparator
