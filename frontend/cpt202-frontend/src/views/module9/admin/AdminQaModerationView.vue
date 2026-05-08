@@ -85,7 +85,17 @@
             >
               Hide
             </el-button>
-            <span v-else class="read-only-label">Read-only</span>
+            <el-button
+              v-else
+              :icon="View"
+              type="success"
+              plain
+              size="small"
+              :loading="unhidingQuestionId === row.id"
+              @click="unhideQuestion(row)"
+            >
+              Restore
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -96,7 +106,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Hide, Refresh, Search } from '@element-plus/icons-vue'
+import { Hide, Refresh, Search, View } from '@element-plus/icons-vue'
 import { useAdminDashboard } from './useAdminDashboard'
 
 const {
@@ -104,7 +114,8 @@ const {
   projectQuestions,
   fetchQaProjects,
   fetchProjectQuestions,
-  hideProjectQuestion
+  hideProjectQuestion,
+  unhideProjectQuestion
 } = useAdminDashboard()
 
 const projectSearch = ref('')
@@ -112,6 +123,7 @@ const selectedProjectCode = ref('')
 const loadingProjects = ref(false)
 const loadingQuestions = ref(false)
 const hidingQuestionId = ref(null)
+const unhidingQuestionId = ref(null)
 
 const filteredProjects = computed(() => {
   const keyword = projectSearch.value.trim().toLowerCase()
@@ -198,6 +210,20 @@ async function hideQuestion(question) {
     ElMessage.error(error.response?.data?.message || 'Failed to hide Q&A item.')
   } finally {
     hidingQuestionId.value = null
+  }
+}
+
+async function unhideQuestion(question) {
+  unhidingQuestionId.value = question.id
+  try {
+    const response = await unhideProjectQuestion(selectedProjectCode.value, question.id)
+    ElMessage.success(response.data?.message || 'Q&A item restored.')
+    await fetchQaProjects()
+    await loadQuestions(selectedProjectCode.value)
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Failed to restore Q&A item.')
+  } finally {
+    unhidingQuestionId.value = null
   }
 }
 

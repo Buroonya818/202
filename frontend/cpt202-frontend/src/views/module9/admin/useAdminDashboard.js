@@ -45,6 +45,10 @@ export function useAdminDashboard() {
     return api.patch(`/admin/projects/${encodeURIComponent(projectCode)}/questions/${questionId}/hide`)
   }
 
+  async function unhideProjectQuestion(projectCode, questionId) {
+    return api.patch(`/admin/projects/${encodeURIComponent(projectCode)}/questions/${questionId}/unhide`)
+  }
+
   async function publishEmergencyNotice(payload) {
     return api.post('/admin/emergency-notices', payload)
   }
@@ -71,6 +75,7 @@ export function useAdminDashboard() {
     fetchQaProjects,
     fetchProjectQuestions,
     hideProjectQuestion,
+    unhideProjectQuestion,
     publishEmergencyNotice,
     fetchOperationLogs,
     exportFullProjectsCsv

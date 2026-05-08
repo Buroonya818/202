@@ -375,6 +375,20 @@ public class AdminPolicyService {
         return Result.success("Project Q&A item hidden", null);
     }
 
+    @Transactional
+    public Result<Void> unhideProjectQuestion(String projectCode, Long questionId) {
+        if (!projectRepository.existsById(projectCode)) {
+            return Result.failure(404, "Project not found");
+        }
+
+        ProjectQuestion question = projectQuestionRepository.findById(questionId)
+            .filter(item -> projectCode.equals(item.getProjectCode()))
+            .orElseThrow(() -> new IllegalArgumentException("Question not found"));
+        question.setHidden(false);
+        projectQuestionRepository.save(question);
+        return Result.success("Question restored to visible", null);
+    }
+
     @Transactional(readOnly = true)
     public Result<List<OperationLogResponse>> getOperationLogs() {
         return Result.success(

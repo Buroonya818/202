@@ -89,6 +89,16 @@ public class AdminController {
         return adminPolicyService.hideProjectQuestion(projectCode, questionId);
     }
 
+    @PatchMapping("/projects/{projectCode}/questions/{questionId}/unhide")
+    public Result<Void> unhideProjectQuestion(
+        HttpServletRequest request,
+        @PathVariable String projectCode,
+        @PathVariable Long questionId
+    ) {
+        ensureAdmin(request);
+        return adminPolicyService.unhideProjectQuestion(projectCode, questionId);
+    }
+
     @PostMapping("/emergency-notices")
     public Result<EmergencyNoticeResponse> publishEmergencyNotice(
         HttpServletRequest request,

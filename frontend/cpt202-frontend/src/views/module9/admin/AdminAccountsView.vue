@@ -83,7 +83,7 @@ async function confirmDelete(account) {
     await ElMessageBox.confirm(
       `Final confirmation: deleting ${account.displayName} cannot be undone and will update related projects, applications, and memberships. Continue?`,
       'Permanent Deletion',
-      { confirmButtonText: 'Delete', cancelButtonText: 'Cancel', type: 'error' }
+      { confirmButtonText: 'Delete', cancelButtonText: 'Cancel', type: 'warning' }
     )
     const response = await deleteAccount(account.accountId)
     ElMessage.success(response.data?.message || 'Account deleted.')
