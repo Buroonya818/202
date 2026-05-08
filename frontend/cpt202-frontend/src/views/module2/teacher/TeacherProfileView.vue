@@ -23,26 +23,29 @@
       </div>
 
       <div class="form-grid">
-        <label class="field">
-          <span>Full Name</span>
+        <div class="form-group">
+          <label>Full Name *</label>
           <input v-model="profile.name" type="text">
-        </label>
-        <label class="field">
-          <span>Department</span>
+          <p v-if="errors.name" class="field-error">This field is required.</p>
+        </div>
+        <div class="form-group">
+          <label>Department *</label>
           <input v-model="profile.department" type="text">
-        </label>
-        <label class="field">
-          <span>Email</span>
+          <p v-if="errors.department" class="field-error">This field is required.</p>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
           <input v-model="profile.email" type="email">
-        </label>
-        <label class="field">
-          <span>Phone</span>
+          <p v-if="errors.email" class="field-error">This field is required.</p>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
           <input v-model="profile.phone" type="text">
-        </label>
-        <label class="field field-full">
-          <span>Profile Summary</span>
+        </div>
+        <div class="form-group form-group-full">
+          <label>Profile Summary</label>
           <textarea v-model="profile.profileSummary" rows="5"></textarea>
-        </label>
+        </div>
       </div>
 
       <div class="action-row">
@@ -75,6 +78,9 @@ const avatarInputRef = ref(null)
 const cropDialogVisible = ref(false)
 const cropSource = ref('')
 const cropPreview = ref('')
+const initialProfile = ref('')
+const errors = reactive({ name: false, department: false, email: false })
+const changed = computed(() => JSON.stringify(profile) !== initialProfile.value)
 const profile = reactive({
   name: '',
   department: '',
@@ -151,7 +157,7 @@ async function load() {
   const info = response.data?.data || {}
 
   profile.name = info.name || ''
-  profile.department = info.department || ''
+  profile.department = (info.department === 'UNASSIGNED' ? '' : info.department) || ''
   profile.email = info.email || ''
   profile.phone = info.phone || ''
   profile.profileSummary = info.profileSummary || ''
@@ -161,27 +167,40 @@ async function load() {
 
   userStore.setUserInfo(info)
   localStorage.setItem('user-info', JSON.stringify(info))
+  initialProfile.value = JSON.stringify(profile)
+  resetErrors()
+}
+
+function resetErrors() {
+  errors.name = false
+  errors.department = false
+  errors.email = false
+}
+
+function validateRequired() {
+  resetErrors()
+  errors.name = !profile.name.trim()
+  errors.department = !profile.department.trim()
+  errors.email = !profile.email.trim()
+  return !(errors.name || errors.department || errors.email)
 }
 
 async function save() {
-  const name = profile.name.trim()
-  const department = profile.department.trim()
-
-  if (!name) {
-    ElMessage.warning('Please enter your real name.')
+  if (!validateRequired()) {
+    ElMessage.warning('Please complete all required profile fields.')
     return
   }
 
-  if (!department) {
-    ElMessage.warning('Please enter your department.')
+  if (!changed.value) {
+    ElMessage.warning('No changes detected.')
     return
   }
 
   try {
     await api.post('/auth/profile', {
-      name,
-      department,
-      email: profile.email?.trim() || null,
+      name: profile.name.trim(),
+      department: profile.department.trim(),
+      email: profile.email.trim(),
       phone: profile.phone?.trim() || null,
       profileSummary: profile.profileSummary?.trim() || null,
       preferredLanguage: profile.preferredLanguage,
@@ -270,13 +289,14 @@ p {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.field {
-  display: grid;
+.form-group {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   color: #52576d;
 }
 
-.field-full {
+.form-group-full {
   grid-column: 1 / -1;
 }
 
@@ -291,6 +311,12 @@ textarea {
 
 .action-row {
   margin-top: 18px;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  color: #e53935;
+  font-size: 13px;
 }
 
 .crop-dialog-body {
