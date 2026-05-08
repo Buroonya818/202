@@ -90,6 +90,7 @@ onBeforeUnmount(() => {
 .sidebar {
   position: fixed; top: 0; left: 0; width: 280px; height: 100vh; background: #fffdfa;
   border-right: 1px solid #ede4da; padding: 28px 20px; overflow-y: auto;
+  z-index: 100;
 }
 .logo h1 { margin: 0 0 8px; font-size: 40px; font-weight: 800; color: #2c2d52; }
 .logo p, .menu-title { margin: 0; color: #948d85; font-size: 13px; font-weight: 700; }
