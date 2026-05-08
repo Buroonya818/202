@@ -9,3 +9,15 @@ test-results/
 /workspace*/
 历史.txt
 docs/superpowers/
+agent_handoffs/
+ai_memory/
+新版PBI/
+AGENTS.md
+AGENT_*.md
+PROJECT_OVERVIEW.md
+CURRENT_TASK.md
+database.md
+database_schema.md
+project_introduction_for_teammates/
+workflow/
+工作流指挥文件
