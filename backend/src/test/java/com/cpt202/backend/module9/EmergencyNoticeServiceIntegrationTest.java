@@ -68,4 +68,109 @@ class EmergencyNoticeServiceIntegrationTest {
         // 从token解析或查询当前用户（ADMIN账号ID固定为1）
         return 1L;
     }
+
+    @Test
+    @DisplayName("发布紧急通知应成功返回完整的通知数据")
+    void shouldPublishEmergencyNoticeSuccessfully() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+        String noticeTitle = "Critical System Maintenance";
+        String noticeContent = "System will be down for 2 hours";
+
+        MvcResult result = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"%s","content":"%s","severity":"CRITICAL"}
+                    """.formatted(noticeTitle, noticeContent)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andReturn();
+
+        JsonNode responseData = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+
+        assertThat(responseData.path("title").asText()).isEqualTo(noticeTitle);
+        assertThat(responseData.path("content").asText()).isEqualTo(noticeContent);
+        assertThat(responseData.path("severity").asText()).isEqualTo("CRITICAL");
+        assertThat(responseData.path("active").asBoolean()).isTrue();
+        assertThat(responseData.path("noticeId").asLong()).isGreaterThan(0);
+        assertThat(responseData.path("publishedAt").asText()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("发布通知后应能获取该活跃通知")
+    void shouldGetActiveNoticeWhenExists() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+        String noticeTitle = "Database Migration";
+
+        // 发布通知
+        MvcResult publishResult = mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"%s","content":"Planned maintenance","severity":"WARNING"}
+                    """.formatted(noticeTitle)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        // 获取活跃通知（使用同一账户）
+        MvcResult getResult = mockMvc.perform(get("/api/notices/active")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andReturn();
+
+        JsonNode notice = objectMapper.readTree(getResult.getResponse().getContentAsString()).path("data");
+        assertThat(notice.path("title").asText()).isEqualTo(noticeTitle);
+        assertThat(notice.path("active").asBoolean()).isTrue();
+        assertThat(notice.path("acknowledged").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("列表应返回最近的通知并按降序排列")
+    void shouldListRecentNoticesInDescendingOrder() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN", "Xjtu2026!");
+
+        // 发布3个通知
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Notice 1","content":"content1","severity":"CRITICAL"}
+                    """))
+            .andExpect(status().isOk());
+
+        Thread.sleep(100);
+
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Notice 2","content":"content2","severity":"WARNING"}
+                    """))
+            .andExpect(status().isOk());
+
+        Thread.sleep(100);
+
+        mockMvc.perform(post("/api/admin/emergency-notices")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"title":"Notice 3","content":"content3","severity":"INFO"}
+                    """))
+            .andExpect(status().isOk());
+
+        // 获取列表
+        MvcResult result = mockMvc.perform(get("/api/notices/recent")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andReturn();
+
+        JsonNode notices = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        assertThat(notices.isArray()).isTrue();
+
+        // 验证顺序：最新的在前
+        String firstTitle = notices.get(0).path("title").asText();
+        assertThat(firstTitle).isEqualTo("Notice 3");
+    }
 }
