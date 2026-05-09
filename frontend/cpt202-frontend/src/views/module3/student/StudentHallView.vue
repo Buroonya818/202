@@ -72,10 +72,9 @@
     </section>
 
     <section class="project-grid">
-      <div v-for="(project, index) in sortedProjects" :key="project.projectCode" class="project-card" :class="{ featured: index === 0 }">
+      <div v-for="project in sortedProjects" :key="project.projectCode" class="project-card">
         <div class="card-top">
           <div>
-            <span v-if="index === 0" class="badge">Featured</span>
             <span v-if="isSecondRoundMode() && project.secondRoundProject" class="badge clearing-badge">Supplementary</span>
             <h4>{{ text(project.title) }}</h4>
             <p>{{ teacherLine(project.teacher) }}</p>

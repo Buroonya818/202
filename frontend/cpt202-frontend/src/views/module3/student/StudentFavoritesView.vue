@@ -1,14 +1,6 @@
 <template>
   <section :class="{ 'clearing-mode': isSecondRoundMode() }">
-    <el-alert
-      v-if="isSecondRoundMode()"
-      title="Supplementary Round is open"
-      type="warning"
-      description="Favorites follow the same application rules as Browse Projects. Supplementary badges appear only after the round opens."
-      show-icon
-      :closable="false"
-      class="phase-banner"
-    />
+
     <el-alert
       v-if="hasAcceptedOffer()"
       title="You have accepted an offer"
