@@ -29,7 +29,7 @@ public class ProfileUpdateRequestDTO {
     private List<Map<String, Object>> resumeMetadata;
 
     @Pattern(
-        regexp = "^\\+?[0-9\\-()\\s]{7,20}$",
+        regexp = "^(\\+?[0-9\\-()\\s]{7,20})?$",
         message = "Invalid phone number format"
     )
     private String phone;

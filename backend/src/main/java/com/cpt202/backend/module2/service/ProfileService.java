@@ -303,11 +303,16 @@ public class ProfileService {
             }
             account.setEmail(request.getEmail().trim());
         }
-        if (request.getPhone() != null && !request.getPhone().isBlank()) {
-            if (accountRepository.existsByPhoneAndAccountIdNot(request.getPhone().trim(), accountId)) {
-                return Result.failure(400, "Phone already exists");
+        if (request.getPhone() != null) {
+            String newPhone = request.getPhone().trim();
+            if (newPhone.isEmpty()) {
+                account.setPhone(null);
+            } else {
+                if (accountRepository.existsByPhoneAndAccountIdNot(newPhone, accountId)) {
+                    return Result.failure(400, "Phone already exists");
+                }
+                account.setPhone(newPhone);
             }
-            account.setPhone(request.getPhone().trim());
         }
         if (request.getPreferredLanguage() != null) {
             account.setPreferredLanguage(request.getPreferredLanguage());

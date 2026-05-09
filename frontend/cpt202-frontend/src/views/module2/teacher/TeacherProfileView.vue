@@ -37,10 +37,12 @@
           <label>Email *</label>
           <input v-model="profile.email" type="email">
           <p v-if="errors.email" class="field-error">This field is required.</p>
+          <p v-else-if="emailInvalid" class="field-error">Enter a valid email address.</p>
         </div>
         <div class="form-group">
           <label>Phone</label>
           <input v-model="profile.phone" type="text">
+          <p v-if="phoneInvalid" class="field-error">Enter a valid phone number.</p>
         </div>
         <div class="form-group form-group-full">
           <label>Profile Summary</label>
@@ -94,6 +96,8 @@ const profile = reactive({
 
 const hasCustomAvatar = computed(() => !!profile.avatarUrl)
 const avatarPreview = computed(() => resolveAvatarUrl(profile.avatarUrl || userStore.avatarUrl, DEFAULT_TEACHER_AVATAR))
+const emailInvalid = computed(() => !!profile.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email))
+const phoneInvalid = computed(() => !!profile.phone && !/^\+?[0-9\-()\s]{7,20}$/.test(profile.phone))
 
 function triggerAvatarUpload() {
   avatarInputRef.value?.click()
@@ -191,6 +195,15 @@ async function save() {
     return
   }
 
+  if (emailInvalid.value) {
+    ElMessage.warning('Please enter a valid email address.')
+    return
+  }
+  if (phoneInvalid.value) {
+    ElMessage.warning('Please enter a valid phone number.')
+    return
+  }
+
   if (!changed.value) {
     ElMessage.warning('No changes detected.')
     return
@@ -201,7 +214,7 @@ async function save() {
       name: profile.name.trim(),
       department: profile.department.trim(),
       email: profile.email.trim(),
-      phone: profile.phone?.trim() || null,
+      phone: profile.phone?.trim() ?? null,
       profileSummary: profile.profileSummary?.trim() || null,
       preferredLanguage: profile.preferredLanguage,
       avatarUrl: profile.removeAvatar ? null : profile.avatarUrl,
