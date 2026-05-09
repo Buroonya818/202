@@ -370,7 +370,7 @@ function syncProfileForm() {
   profileForm.name = text(student.name) || userStore.name || ''
   profileForm.email = student.email || ''
   profileForm.phone = student.phone || ''
-  profileForm.department = text(student.department) || ''
+  profileForm.department = (text(student.department) === 'UNASSIGNED' ? '' : text(student.department)) || ''
   profileForm.major = text(student.major) || ''
   profileForm.grade = student.grade || ''
   profileForm.studentNo = student.studentNo || ''
