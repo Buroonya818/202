@@ -124,11 +124,4 @@ public class WorkspaceClosureService {
         }
         return null;
     }
-
-    // 被老师拒绝退出的成员不强制做评价，也不计入评价完成度。
-    public boolean isEvaluationExempt(ProjectMember member) {
-        return member != null
-            && member.getStatus() == ProjectMemberStatus.ACTIVE
-            && !WorkspaceText.isBlank(member.getTeacherFeedback());
-    }
 }

@@ -124,14 +124,6 @@
             </div>
           </section>
 
-          <section v-if="isEvaluationExempt(project)" class="flow-section evaluation-section muted-section">
-            <div>
-              <span class="tool-label">Evaluation</span>
-              <h4>Exempt</h4>
-              <p>This project remains available, but evaluation is not required after the rejected exit request.</p>
-            </div>
-          </section>
-
           <section class="flow-section exit-card">
             <div>
               <span class="tool-label">Exit Request</span>
@@ -466,10 +458,6 @@ function projectDisplayStatus(project) {
   return project?.closure?.closureStatus || project?.memberStatus || 'ACTIVE'
 }
 
-function isEvaluationExempt(project) {
-  return project?.memberStatus === 'ACTIVE' && !!project?.teacherFeedback
-}
-
 function canUploadProject(project) {
   return !!project?.closure?.canUpload && project.memberStatus !== 'PENDING_TERMINATION' && !isCompleted(project)
 }
@@ -486,9 +474,7 @@ function currentActionText(project) {
   }
 
   if (status === 'EVALUATION_OPEN') {
-    return isEvaluationExempt(project)
-      ? 'The outcome decision is complete. Evaluation is not required for your membership.'
-      : 'The outcome is locked. Complete the final evaluation when ready.'
+    return 'The outcome is locked. Complete the final evaluation when ready.'
   }
 
   if (project?.closure?.posterUrl) {
@@ -537,11 +523,9 @@ function evaluationText(project) {
 }
 
 function shouldShowEvaluation(project) {
-  return !isEvaluationExempt(project) && (
-    project?.closure?.closureStatus === 'EVALUATION_OPEN' ||
+  return project?.closure?.closureStatus === 'EVALUATION_OPEN' ||
     isCompleted(project) ||
     isStudentEvaluated(project)
-  )
 }
 
 function canViewTeacherEvaluation(project) {
@@ -549,8 +533,7 @@ function canViewTeacherEvaluation(project) {
 }
 
 function canSubmitStudentEvaluation(project) {
-  return !isEvaluationExempt(project)
-    && !!project?.closure?.canSubmitStudentEvaluation
+  return !!project?.closure?.canSubmitStudentEvaluation
     && !isStudentEvaluated(project)
 }
 

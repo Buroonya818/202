@@ -172,7 +172,6 @@ public class WorkspaceMapper {
         List<ProjectMember> members = projectMemberRepository.findByProjectProjectCode(project.getProjectCode());
         Set<Long> activeMemberIds = members.stream()
             .filter(member -> member.getStatus() == ProjectMemberStatus.ACTIVE)
-            .filter(member -> !workspaceClosureService.isEvaluationExempt(member))
             .map(ProjectMember::getMemberId)
             .collect(Collectors.toSet());
         List<Evaluation> evaluations = evaluationRepository.findByProjectMemberProjectProjectCode(project.getProjectCode());

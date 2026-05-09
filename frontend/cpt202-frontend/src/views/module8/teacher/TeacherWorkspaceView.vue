@@ -122,7 +122,7 @@ async function enrichProjectEvaluationState(project) {
         const members = detail.teamMembers || []
 
         const evaluableMembers = members.filter((member) => {
-            return member.status !== 'PENDING_TERMINATION' && !member.teacherFeedback
+            return member.status !== 'PENDING_TERMINATION'
         })
 
         const allTeacherEvaluated = (

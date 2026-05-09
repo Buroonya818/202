@@ -372,8 +372,8 @@ class WorkspaceOutcomeIntegrationTest {
     }
 
     @Test
-    @DisplayName("Rejected exit members should be exempt from both sides of workspace evaluation")
-    void shouldExemptRejectedExitMemberFromWorkspaceEvaluation() throws Exception {
+    @DisplayName("Rejected exit members should still participate in workspace evaluation")
+    void shouldAllowRejectedExitMemberToParticipateInWorkspaceEvaluation() throws Exception {
         String studentToken = loginAndGetToken("yuki.chen24", "Password123!");
         String teacherToken = loginAndGetToken("prof.sun", "Password123!");
         String projectCode = findFirstAvailableProjectCodeForTeacher("prof.sun");
@@ -399,7 +399,7 @@ class WorkspaceOutcomeIntegrationTest {
             Map.of("approved", false, "feedback", "Please stay on the project and finish the poster.")
         ));
 
-        uploadStudentPoster(studentToken, projectCode, "rejected-exit-exempt.pdf");
+        uploadStudentPoster(studentToken, projectCode, "rejected-exit-evaluation.pdf");
         assertBusinessSuccess(postJson(
             "/api/flow/teacher/workspace/projects/" + projectCode + "/poster-publication",
             teacherToken,
@@ -409,26 +409,32 @@ class WorkspaceOutcomeIntegrationTest {
         JsonNode studentEvaluationAttempt = postJson(
             "/api/flow/student/workspace/projects/" + projectCode + "/evaluation",
             studentToken,
-            Map.of("rating", 4, "review", "Should be exempt", "survey", Map.of())
+            Map.of("rating", 4, "review", "I stayed on the project and should still evaluate it.", "survey", Map.of())
         );
-        assertBusinessFailure(studentEvaluationAttempt, 400);
+        assertBusinessSuccess(studentEvaluationAttempt);
 
         JsonNode teacherEvaluationAttempt = postJson(
             "/api/flow/teacher/workspace/projects/" + projectCode + "/members/" + memberId + "/evaluation",
             teacherToken,
-            Map.of("teacherAdvice", "Should be exempt", "survey", Map.of())
+            Map.of("teacherAdvice", "Thank you for staying on the project.", "survey", Map.of())
         );
-        assertBusinessFailure(teacherEvaluationAttempt, 400);
+        assertBusinessSuccess(teacherEvaluationAttempt);
 
         JsonNode studentWorkspace = getJson("/api/flow/student/workspace", studentToken);
         JsonNode studentProject = findWorkspaceProjectByProjectCode(studentWorkspace.path("data").path("activeProjects"), projectCode);
         assertThat(studentProject.path("teacherFeedback").asText()).isEqualTo("Please stay on the project and finish the poster.");
+        assertThat(studentProject.path("evaluation").path("studentEvaluated").asBoolean()).isTrue();
+        assertThat(studentProject.path("evaluation").path("teacherEvaluated").asBoolean()).isTrue();
+        assertThat(studentProject.path("evaluation").path("teacherAdvice").asText()).isEqualTo("Thank you for staying on the project.");
+        assertThat(studentProject.path("closure").path("studentEvaluationCompletedCount").asInt()).isEqualTo(1);
+        assertThat(studentProject.path("closure").path("teacherEvaluationCompletedCount").asInt()).isEqualTo(1);
 
         JsonNode teacherProject = getJson("/api/flow/teacher/workspace/projects/" + projectCode, teacherToken);
         JsonNode teacherMember = findTeacherWorkspaceMemberById(teacherProject.path("data").path("teamMembers"), memberId);
         assertThat(teacherMember.path("teacherFeedback").asText()).isEqualTo("Please stay on the project and finish the poster.");
+        assertThat(teacherMember.path("evaluation").path("teacherEvaluated").asBoolean()).isTrue();
         assertThat(teacherProject.path("data").path("closure").path("studentEvaluationCompletedCount").asInt()).isZero();
-        assertThat(teacherProject.path("data").path("closure").path("teacherEvaluationCompletedCount").asInt()).isZero();
+        assertThat(teacherProject.path("data").path("closure").path("teacherEvaluationCompletedCount").asInt()).isEqualTo(1);
     }
 
     private void uploadStudentPoster(String token, String projectCode, String filename) throws Exception {

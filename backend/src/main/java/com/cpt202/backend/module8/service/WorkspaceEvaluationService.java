@@ -60,9 +60,6 @@ public class WorkspaceEvaluationService {
         if (!workspaceClosureService.canSubmitEvaluation(closure)) {
             return Result.failure(400, "Project evaluation is not open");
         }
-        if (workspaceClosureService.isEvaluationExempt(member)) {
-            return Result.failure(400, "This member is exempt from project evaluation");
-        }
         // 前端也会校验一次，这里是后端兜底，防止直接调 API 写入脏数据。
         if (body == null || body.rating() == null || body.rating() < 1 || body.rating() > 5) {
             return Result.failure(400, "Teacher rating must be between 1 and 5");
@@ -107,10 +104,6 @@ public class WorkspaceEvaluationService {
         if (!workspaceClosureService.canSubmitEvaluation(closure)) {
             return Result.failure(400, "Project evaluation is not open");
         }
-        if (workspaceClosureService.isEvaluationExempt(member)) {
-            return Result.failure(400, "This member is exempt from project evaluation");
-        }
-
         // 老师评价目前最重要的内容是 teacherAdvice，学生端会看到这段反馈。
         String advice = body == null ? null : WorkspaceText.normalizeNullableText(body.teacherAdvice());
         if (advice == null) {

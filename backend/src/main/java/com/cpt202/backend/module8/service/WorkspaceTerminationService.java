@@ -160,7 +160,7 @@ public class WorkspaceTerminationService {
             return Result.success("Termination approved", null);
         }
 
-        // 拒绝退出：成员继续留在项目里，teacherFeedback 会作为评价豁免的依据。
+        // 拒绝退出：成员继续留在项目里，teacherFeedback 只作为退出处理反馈展示。
         member.setStatus(ProjectMemberStatus.ACTIVE);
         member.setTeacherFeedback(feedback);
         projectMemberRepository.save(member);

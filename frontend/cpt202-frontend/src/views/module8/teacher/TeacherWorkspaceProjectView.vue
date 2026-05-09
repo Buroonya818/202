@@ -146,7 +146,7 @@
                                         </button>
 
                                         <button
-                                            v-if="canEvaluateProject && !isEvaluationExempt(member)"
+                                            v-if="canEvaluateProject"
                                             type="button"
                                             class="primary-btn evaluation-submit-btn"
                                             :disabled="!member.evaluation?.teacherEvaluated && route.query.mode === 'readonly'"
@@ -311,7 +311,7 @@ const teamMembers = computed(() => workspaceProject.value.teamMembers || [])
 
 const evaluableMembers = computed(() => {
     return teamMembers.value.filter((member) => {
-        return member.status !== 'PENDING_TERMINATION' && !isEvaluationExempt(member)
+        return member.status !== 'PENDING_TERMINATION'
     })
 })
 
@@ -427,10 +427,6 @@ function memberStatusClass(member) {
     }
 
     return statusClass(member.status)
-}
-
-function isEvaluationExempt(member) {
-    return member?.status === 'ACTIVE' && !!member?.teacherFeedback
 }
 
 async function uploadPoster(file) {
@@ -594,7 +590,7 @@ function openFirstPendingEvaluation() {
     }
 
     const pendingMember = teamMembers.value.find((member) => {
-        return member.status !== 'PENDING_TERMINATION' && !isEvaluationExempt(member) && !member.evaluation?.teacherEvaluated
+        return member.status !== 'PENDING_TERMINATION' && !member.evaluation?.teacherEvaluated
     })
 
     if (!pendingMember) {
