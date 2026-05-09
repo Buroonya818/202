@@ -85,12 +85,12 @@
 
           <article class="profile-card">
             <h3>Self Introduction</h3>
-            <p>{{ application.student?.selfIntroduction || application.coverLetter || 'No self introduction available.' }}</p>
+            <p>{{ candidateSelfIntroduction(application) }}</p>
           </article>
 
           <article class="profile-card">
             <h3>Application Motivation</h3>
-            <p>{{ application.coverLetter || 'No motivation submitted.' }}</p>
+            <p>{{ candidateApplicationMotivation(application) }}</p>
           </article>
 
           <article class="profile-card">
@@ -138,6 +138,7 @@ import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { applicationPhaseText, deriveApplicationPhase } from '@/composables/studentFlowShared'
 import { candidateProfileBackRoute } from './teacherCandidateProfileNavigation'
+import { candidateApplicationMotivation, candidateSelfIntroduction } from './teacherCandidateProfileText'
 
 const route = useRoute()
 const router = useRouter()

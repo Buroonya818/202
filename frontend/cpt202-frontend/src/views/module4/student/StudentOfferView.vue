@@ -97,7 +97,10 @@
               <label class="detail-label">Available Slots</label>
               <el-radio-group v-model="selectedSlots[application.applicationId]">
                 <el-radio v-for="slot in application.interviewSlots || []" :key="slot" :value="slot">
-                  {{ formatInterviewSlot(slot) }}
+                  <span class="slot-option-text">
+                    <span>{{ formatInterviewSlotParts(slot).date }}</span>
+                    <strong>{{ formatInterviewSlotParts(slot).time }}</strong>
+                  </span>
                 </el-radio>
               </el-radio-group>
             </div>
@@ -230,6 +233,7 @@ import { ElMessage } from 'element-plus'
 import api from '@/lib/api'
 import { useStudentApplications } from '@/composables/useStudentApplications'
 import { useStudentDelegatedReviews } from '@/composables/useStudentDelegatedReviews'
+import { formatInterviewSlot, formatInterviewSlotParts, splitReadableSlot } from './studentInterviewSlots'
 
 const {
   applicationsData,
@@ -295,24 +299,6 @@ watch(
 
 function currentInterviewSlot(application) {
   return application.selectedInterviewSlot || selectedSlots[application.applicationId] || application.interviewSlots?.[0]
-}
-
-function formatInterviewSlot(value) {
-  const formatted = formatDateTime(value)
-  if (formatted !== '-') return formatted
-  return String(value || '').trim() || '-'
-}
-
-function splitReadableSlot(value) {
-  const slot = String(value || '').trim()
-  const match = slot.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(.+)$/i)
-  if (!match) {
-    return null
-  }
-  return {
-    date: match[1],
-    time: match[2]
-  }
 }
 
 function interviewDate(application) {
@@ -453,11 +439,27 @@ onMounted(fetchDashboard)
   height: auto;
   margin-right: 0;
   white-space: normal;
+  width: 100%;
 }
 
 .slot-picker :deep(.el-radio__label) {
   line-height: 1.45;
   overflow-wrap: anywhere;
+  min-width: 0;
+  white-space: normal;
+  width: 100%;
+}
+
+.slot-option-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.slot-option-text strong {
+  color: #28305f;
 }
 
 .detail-link {

@@ -198,15 +198,19 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useStudentDashboard } from '@/composables/useStudentDashboard'
 import api from '@/lib/api'
 import { DEFAULT_STUDENT_AVATAR, cropImageToSquare, readFileAsDataUrl, resolveAvatarUrl } from '@/lib/avatar'
-import { shouldDisableProfileSave, shouldSyncProfileFormAfterDocumentMutation } from './studentProfileFormState'
+import {
+  shouldDisableProfileSave,
+  shouldSyncProfileFormAfterDocumentMutation,
+  shouldWarnBeforeLeavingProfile
+} from './studentProfileFormState'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -245,6 +249,7 @@ const emailInvalid = computed(() => !!profileForm.email && !/^[^\s@]+@[^\s@]+\.[
 const addressInvalid = computed(() => !!profileForm.contactAddress && profileForm.contactAddress.length > 255)
 const changed = computed(() => JSON.stringify(profileForm) !== initialProfile.value)
 const saveDisabled = computed(() => shouldDisableProfileSave({ saving: saving.value }))
+const shouldWarnBeforeLeaving = computed(() => shouldWarnBeforeLeavingProfile(profileForm, initialProfile.value))
 
 function resetErrors() {
   errors.name = false
@@ -306,6 +311,7 @@ function cancelCrop() {
 }
 
 async function confirmCrop() {
+  const hadUnsavedProfileChanges = shouldWarnBeforeLeaving.value
   try {
     const croppedDataUrl = await cropImageToSquare(cropSource.value || cropPreview.value, 320)
     const responseBlob = await fetch(croppedDataUrl)
@@ -323,6 +329,9 @@ async function confirmCrop() {
     userStore.setUserInfo(data)
     profileForm.avatarUrl = data.avatarUrl
     profileForm.removeAvatar = false
+    if (!hadUnsavedProfileChanges) {
+      markCurrentProfileAsSaved()
+    }
     cropDialogVisible.value = false
     ElMessage.success('Avatar updated successfully.')
   } catch (error) {
@@ -387,6 +396,10 @@ function syncProfileFormAfterDocumentMutation() {
   if (shouldSyncProfileFormAfterDocumentMutation(profileForm, initialProfile.value)) {
     syncProfileForm()
   }
+}
+
+function markCurrentProfileAsSaved() {
+  initialProfile.value = JSON.stringify(profileForm)
 }
 
 async function handleResumeFileChange(event) {
@@ -486,9 +499,43 @@ function resetProfileForm() {
   router.push('/student/dashboard')
 }
 
+function handleBeforeUnload(event) {
+  if (!shouldWarnBeforeLeaving.value) {
+    return
+  }
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+onBeforeRouteLeave(async () => {
+  if (!shouldWarnBeforeLeaving.value) {
+    return true
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      'You have unsaved profile changes. Leave this page and discard them?',
+      'Unsaved Changes',
+      {
+        confirmButtonText: 'Leave',
+        cancelButtonText: 'Stay',
+        type: 'warning'
+      }
+    )
+    return true
+  } catch {
+    return false
+  }
+})
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
   await fetchDashboard()
   syncProfileForm()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 </script>
 

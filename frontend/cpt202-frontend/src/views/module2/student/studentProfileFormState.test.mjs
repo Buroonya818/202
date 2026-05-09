@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   shouldDisableProfileSave,
+  shouldWarnBeforeLeavingProfile,
   shouldSyncProfileFormAfterDocumentMutation
 } from './studentProfileFormState.js'
 
@@ -35,6 +36,46 @@ test('profile save remains clickable when field validation needs user feedback',
       emailInvalid: true,
       addressInvalid: true
     }),
+    false
+  )
+})
+
+test('profile navigation warns when form has unsaved edits', () => {
+  const storedProfile = {
+    name: 'Stored Name',
+    email: 'stored@example.com'
+  }
+  const profileForm = {
+    name: 'Unsaved Name',
+    email: 'stored@example.com'
+  }
+
+  assert.equal(
+    shouldWarnBeforeLeavingProfile(profileForm, JSON.stringify(storedProfile)),
+    true
+  )
+})
+
+test('profile navigation does not warn after saved data becomes the baseline', () => {
+  const profileForm = {
+    name: 'Saved Name',
+    email: 'saved@example.com'
+  }
+
+  assert.equal(
+    shouldWarnBeforeLeavingProfile(profileForm, JSON.stringify(profileForm)),
+    false
+  )
+})
+
+test('profile navigation does not warn before the saved baseline is loaded', () => {
+  const profileForm = {
+    name: '',
+    email: ''
+  }
+
+  assert.equal(
+    shouldWarnBeforeLeavingProfile(profileForm, ''),
     false
   )
 })

@@ -5,3 +5,8 @@ export function shouldSyncProfileFormAfterDocumentMutation(profileForm, initialP
 export function shouldDisableProfileSave({ saving = false } = {}) {
   return !!saving
 }
+
+export function shouldWarnBeforeLeavingProfile(profileForm, initialProfile) {
+  if (!initialProfile) return false
+  return JSON.stringify(profileForm) !== initialProfile
+}
