@@ -81,7 +81,7 @@ async function enableSecondRound() {
     await ElMessageBox.confirm(
       'Final confirmation: initialize the supplementary round now?',
       'Confirm Initialization',
-      { confirmButtonText: 'Initialize', cancelButtonText: 'Cancel', type: 'error' }
+      { confirmButtonText: 'Initialize', cancelButtonText: 'Cancel', type: 'warning' }
     )
     const response = await initializeSecondRound()
     ElMessage.success(response.data?.message || 'Supplementary Round enabled.')
