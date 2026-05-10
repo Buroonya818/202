@@ -29,6 +29,15 @@
         + Publish Project
       </button>
     </section>
+    
+    <section v-if="secondRoundEnabled" class="phase-banner">
+      <el-alert
+        title="Supplementary Round has begun."
+        type="warning"
+        show-icon
+        :closable="false"
+      />
+    </section>
 
     <section v-if="activeProject" class="project-context-inline">
       <div class="project-info">
